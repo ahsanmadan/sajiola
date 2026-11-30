@@ -37,4 +37,4 @@ Tipe yang diterima CI: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test
 
 ## Batas proteksi GitHub
 
-Repo saat ini private pada paket GitHub yang tidak mengizinkan branch protection/rulesets. CI dapat melaporkan status, tetapi tidak dapat memblokir merge atau push langsung secara teknis. Jangan mengubah repo menjadi public. Terapkan disiplin PR secara manual sampai paket GitHub yang mendukung proteksi tersedia.
+Lindungi `develop` dan `main` dengan ruleset yang mewajibkan pull request, pemeriksaan CI, dan riwayat linear, serta memblokir force-push dan penghapusan branch. Sampai ruleset aktif, CI hanya melaporkan status dan tidak memblokir merge atau push langsung; gunakan disiplin PR secara manual.
