@@ -1,219 +1,272 @@
-function AssetPlaceholder({ label }: { label: string }) {
-  return (
-    <div
-      className="asset-placeholder"
-      role="img"
-      aria-label={`Aset belum tersedia: ${label}`}
-    >
-      <span className="asset-placeholder__mark" aria-hidden="true">
-        ＋
-      </span>
-      <span className="asset-placeholder__label">Aset belum tersedia</span>
-      <span className="asset-placeholder__detail">{label}</span>
-    </div>
-  );
-}
+import Image from "next/image";
+import { InstagramLogo, TiktokLogo } from "@phosphor-icons/react/ssr";
+import { FaqAccordion } from "./components/faq-accordion";
 
-const faqs = [
+const flexibilityPoints = [
   {
-    question: "Apa itu Sajiola?",
-    answer:
-      "Sajiola adalah platform web yang sedang dikembangkan untuk membantu pengelolaan usaha katering, dengan layanan Langganan dan Katering Acara.",
+    title: "Atur layanan sesuai usaha Anda",
+    description:
+      "Sesuaikan Langganan dan Katering Acara dengan kebutuhan usaha.",
   },
   {
-    question: "Apakah Sajiola sudah bisa digunakan?",
-    answer:
-      "Sajiola masih dalam pengembangan dan belum tersedia untuk penggunaan publik.",
+    title: "Pantau lewat dashboard",
+    description:
+      "Lihat ringkasan usaha dan laporan operasional dalam satu tampilan.",
   },
   {
-    question: "Apa yang dimaksud dengan preview di halaman ini?",
-    answer:
-      "Preview adalah tempat untuk menampilkan aset produk saat tersedia. Kotak abu-abu menandai aset yang belum disiapkan; bukan tampilan produk live.",
-  },
-  {
-    question: "Apakah pembayaran dan notifikasi sudah terhubung ke layanan produksi?",
-    answer:
-      "Belum. Rancangan pembayaran menggunakan Xendit Sandbox dengan uang virtual. Notifikasi masih dirancang memakai mock provider dan ledger simulasi.",
+    title: "Toko online untuk pelanggan",
+    description:
+      "Tampilkan katalog dan pilihan layanan katering melalui halaman usaha Anda.",
   },
 ];
+
+const focusRing =
+  "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#8ab69a]";
+const ctaClasses =
+  "inline-block max-w-full self-center cursor-pointer overflow-hidden whitespace-nowrap rounded-full border-2 border-black bg-black px-5 py-2 text-base font-bold tracking-[-0.01em] text-white no-underline transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:bg-black disabled:opacity-100 group-hover/trial:bg-[#3f3f43] motion-reduce:transition-none";
 
 export default function Home() {
   return (
     <>
-      <a className="skip-link" href="#konten">
+      <a
+        className={`fixed left-3 top-3 z-20 -translate-y-[160%] rounded-lg bg-ink px-4 py-3 text-white transition-transform focus:translate-y-0 ${focusRing} motion-reduce:transition-none`}
+        href="#konten"
+      >
         Langsung ke konten
       </a>
 
-      <header className="site-header">
-        <div className="shell site-header__inner">
-          <a aria-label="Sajiola, beranda" className="wordmark" href="#awal">
-            sajiola<span>.</span>
+      <header className="sticky top-0 z-10 border-b border-line/70 bg-page/95 backdrop-blur-[14px]">
+        <div className="mx-auto flex min-h-[4.5rem] w-[calc(100%_-_3rem)] max-w-[1520px] items-center gap-4 max-[680px]:min-h-16 max-[680px]:w-[calc(100%_-_2rem)] max-[680px]:gap-2">
+          <a
+            aria-label="Sajiola, beranda"
+            className={`inline-flex shrink-0 items-center no-underline ${focusRing}`}
+            href="#awal"
+          >
+            <Image
+              alt=""
+              className="block h-auto w-[8.75rem] max-[680px]:w-[6.5rem]"
+              height={105}
+              src="/assets/sajiola-logo.png"
+              width={268}
+            />
           </a>
-          <nav aria-label="Navigasi utama" className="site-nav">
-            <a href="#layanan">Layanan</a>
-            <a href="#cara-kerja">Cara kerja</a>
-            <a href="#faq">FAQ</a>
+          <nav
+            aria-label="Navigasi utama"
+            className="group/site-nav relative ml-[clamp(1rem,2vw,1.5rem)] flex items-center gap-0.5 before:pointer-events-none before:absolute before:left-0 before:top-0 before:h-full before:w-[calc(100%_+_4rem)] before:-translate-x-8 before:content-[''] max-[680px]:ml-2 max-[680px]:gap-[0.4rem]"
+          >
+            <a
+              className={`relative z-[1] px-3 py-2 text-lg text-muted no-underline transition-[opacity,color] duration-300 ease-out hover:text-accent-strong hover:opacity-100 focus-visible:opacity-100 ${focusRing} lg:group-hover/site-nav:opacity-50 lg:group-hover/site-nav:hover:opacity-100 max-[680px]:px-0 max-[680px]:text-base motion-reduce:transition-none`}
+              href="#layanan"
+            >
+              Layanan
+            </a>
+            <a
+              className={`relative z-[1] px-3 py-2 text-lg text-muted no-underline transition-[opacity,color] duration-300 ease-out hover:text-accent-strong hover:opacity-100 focus-visible:opacity-100 ${focusRing} lg:group-hover/site-nav:opacity-50 lg:group-hover/site-nav:hover:opacity-100 max-[680px]:px-0 max-[680px]:text-base motion-reduce:transition-none`}
+              href="#product-pages-title"
+            >
+              Fitur
+            </a>
+            <a
+              className={`relative z-[1] px-3 py-2 text-lg text-muted no-underline transition-[opacity,color] duration-300 ease-out hover:text-accent-strong hover:opacity-100 focus-visible:opacity-100 ${focusRing} lg:group-hover/site-nav:opacity-50 lg:group-hover/site-nav:hover:opacity-100 max-[680px]:px-0 max-[680px]:text-base motion-reduce:transition-none`}
+              href="#faq-title"
+            >
+              FAQ
+            </a>
           </nav>
-          <a className="button button--small" href="#layanan">
-            Kenali Sajiola
-          </a>
+          <div className="ml-auto flex items-center gap-[clamp(1rem,2vw,2rem)] max-[680px]:hidden">
+            <span
+              aria-label="Login, belum tersedia untuk publik"
+              className="cursor-pointer whitespace-nowrap py-2 text-base text-black hover:underline hover:underline-offset-4"
+              title="Login belum tersedia untuk publik"
+            >
+              Login
+            </span>
+            <span className="group/trial inline-flex items-center">
+              <button
+                aria-label="Mulai gratis, belum tersedia untuk publik"
+                className={ctaClasses}
+                disabled
+                type="button"
+              >
+                Mulai gratis
+              </button>
+            </span>
+          </div>
         </div>
       </header>
 
       <main id="konten">
-        <section aria-labelledby="hero-title" className="hero shell" id="awal">
-          <div className="hero__copy">
-            <p className="eyebrow">Platform pengelolaan katering</p>
-            <h1 id="hero-title">Satu platform.<br />Dua layanan.</h1>
-            <p className="hero__description">
-              Sajiola sedang dikembangkan untuk membantu usaha katering
-              merencanakan layanan Langganan berbasis porsi dan Katering Acara.
+        <section
+          aria-labelledby="hero-title"
+          className="sm:-mt-hero-top mx-auto flex min-h-[min(52rem,calc(100dvh_-_4.5rem))] w-full max-w-[1720px] flex-col items-center justify-center bg-[#f2f2f2] bg-cover bg-no-repeat px-4 pb-[clamp(4rem,8vh,6rem)] pt-8 text-center"
+          id="awal"
+        >
+          <div className="mx-auto flex w-full max-w-[74rem] flex-col items-center">
+            <p className="mb-[1.35rem] text-[0.95rem] font-semibold text-accent">
+              PLATFORM KATERING
             </p>
-            <div className="hero__actions">
-              <a className="button" href="#cara-kerja">
-                Jelajahi cara kerja
-              </a>
-              <a className="text-link" href="#preview">
-                Lihat area preview
-              </a>
+            <h1
+              className="mb-[1.4rem] max-w-[24ch] text-balance text-[clamp(3rem,4.2vw,4.5rem)] font-normal leading-[1.02] tracking-[-0.055em] max-[680px]:text-[clamp(2.8rem,11vw,3.5rem)]"
+              id="hero-title"
+            >
+              Satu platform untuk katering langganan dan acara
+            </h1>
+            <p className="mb-7 max-w-[55rem] text-[clamp(1.05rem,1.4vw,1.2rem)] leading-[1.65] text-muted max-[680px]:text-base">
+              Rancang layanan langganan berbasis porsi dan kelola pesanan acara
+              di satu tempat.
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-5 max-[680px]:gap-4">
+              <span className="group/trial inline-flex items-center">
+                <button
+                  aria-label="Mulai gratis, belum tersedia untuk publik"
+                  className={`${ctaClasses} !min-w-[10.25rem] !px-6 !py-3 !text-lg`}
+                  disabled
+                  type="button"
+                >
+                  Mulai gratis
+                </button>
+              </span>
             </div>
-            <p className="development-note">
-              Dalam pengembangan · Belum tersedia untuk penggunaan publik
+            <p className="mt-[1.35rem] text-sm text-muted">
+              Sudah punya akun?{" "}
+              <span className="cursor-pointer text-ink underline underline-offset-4">
+                Login untuk mengatur Sajiola-mu
+              </span>
             </p>
           </div>
-          <div className="hero__visual" id="preview">
-            <AssetPlaceholder label="Visual utama Sajiola" />
-            <span className="preview-caption">Area visual utama</span>
-          </div>
         </section>
 
-        <section aria-labelledby="services-title" className="section shell" id="layanan">
-          <div className="section-intro">
-            <h2 id="services-title">Dua layanan. Kebutuhan yang berbeda.</h2>
-            <p>
-              Sajiola dirancang untuk membedakan pola Langganan dan Acara,
-              sambil menjaga gambaran operasional tetap terhubung.
-            </p>
-          </div>
-          <div className="service-list">
-            <article className="service-item">
-              <span className="service-item__index" aria-hidden="true">01</span>
-              <div>
-                <h3>Katering Langganan</h3>
-                <p>
-                  Rancangan pengelolaan jatah per porsi, kalender pemenuhan,
-                  serta tindakan Pause, Resume, dan Lewati Tanggal.
-                </p>
-              </div>
-              <span className="service-item__tag">Berbasis porsi</span>
-            </article>
-            <article className="service-item">
-              <span className="service-item__index" aria-hidden="true">02</span>
-              <div>
-                <h3>Katering Acara</h3>
-                <p>
-                  Rancangan alur pesanan acara dengan kapasitas, konfirmasi,
-                  serta tahapan DP dan pelunasan.
-                </p>
-              </div>
-              <span className="service-item__tag">Berbasis pesanan</span>
-            </article>
-          </div>
-        </section>
-
-        <section aria-labelledby="flow-title" className="flow-section" id="cara-kerja">
-          <div className="shell flow-section__inner">
-            <div className="section-intro section-intro--narrow">
-              <h2 id="flow-title">Rencanakan alurnya, sebelum hari layanan.</h2>
-              <p>
-                Ini gambaran konsep, bukan jaminan bahwa seluruh proses sudah
-                berjalan otomatis.
-              </p>
-            </div>
-            <ol className="flow-list">
-              <li>
-                <span className="flow-list__number">01</span>
-                <h3>Atur layanan</h3>
-                <p>Siapkan katalog, paket, dan pilihan layanan.</p>
-              </li>
-              <li>
-                <span className="flow-list__number">02</span>
-                <h3>Kelola pesanan</h3>
-                <p>Pisahkan kebutuhan Langganan dan Katering Acara.</p>
-              </li>
-              <li>
-                <span className="flow-list__number">03</span>
-                <h3>Periksa kapasitas</h3>
-                <p>Rancangan kapasitas dapat dipilih harian atau per-slot.</p>
-              </li>
-              <li>
-                <span className="flow-list__number">04</span>
-                <h3>Siapkan pemenuhan</h3>
-                <p>Rencanakan fulfillment dan pengantaran per kebutuhan.</p>
-              </li>
-            </ol>
-          </div>
-        </section>
-
-        <section aria-labelledby="preview-title" className="section shell preview-section">
-          <div className="section-intro">
-            <h2 id="preview-title">Ruang untuk melihat Sajiola.</h2>
-            <p>
-              Preview antarmuka akan ditambahkan setelah aset produk siap.
-              Untuk sekarang, area kosong ditandai apa adanya.
-            </p>
-          </div>
-          <div className="preview-grid">
-            <AssetPlaceholder label="Preview konsep Langganan" />
-            <AssetPlaceholder label="Preview konsep Katering Acara" />
-          </div>
-          <p className="preview-disclaimer">
-            Preview produk belum tersedia. Tidak ada screenshot atau tampilan
-            aplikasi rekaan di halaman ini.
-          </p>
-        </section>
-
-        <section aria-labelledby="status-title" className="status-section">
-          <div className="shell status-section__inner">
-            <div>
-              <h2 id="status-title">Dibangun dengan batas yang jelas.</h2>
-              <p>
-                Kami membedakan rancangan produk dari integrasi dan layanan
-                yang sudah tersedia.
-              </p>
-            </div>
-            <ul className="status-list">
-              <li><span>Pembayaran</span><strong>Xendit Sandbox · uang virtual</strong></li>
-              <li><span>Notifikasi</span><strong>Mock provider · simulasi</strong></li>
-              <li><span>Akses produk</span><strong>Belum tersedia untuk publik</strong></li>
-            </ul>
-          </div>
-        </section>
-
-        <section aria-labelledby="faq-title" className="section shell faq-section" id="faq">
-          <div className="section-intro section-intro--narrow">
-            <h2 id="faq-title">Pertanyaan yang wajar.</h2>
-            <p>Informasi tentang status dan batas Sajiola saat ini.</p>
-          </div>
-          <div className="faq-list">
-            {faqs.map((faq) => (
-              <details className="faq-item" key={faq.question}>
-                <summary>{faq.question}<span aria-hidden="true" /></summary>
-                <p>{faq.answer}</p>
-              </details>
+        <section
+          aria-labelledby="layanan"
+          className="mx-auto w-[calc(100%_-_3rem)] max-w-[74rem] py-[clamp(5rem,10vw,9rem)] max-[680px]:w-[calc(100%_-_2rem)]"
+        >
+          <h2
+            className="richtext scroll-mt-24 mb-[clamp(2.25rem,5vw,4rem)] max-w-[16ch] text-t5 text-balance max-[680px]:text-[clamp(2.2rem,10vw,3rem)]"
+            id="layanan"
+          >
+            Atur layanan sesuai kebutuhan usaha Anda.
+          </h2>
+          <div className="grid grid-cols-3 gap-6 max-[680px]:grid-cols-1">
+            {flexibilityPoints.map((point) => (
+              <article key={point.title}>
+                <div aria-hidden="true" className="aspect-[4/5] bg-[#f2f2f2]" />
+                <div className="mt-5 border-t border-line pt-5">
+                  <h3 className="mb-2 text-[1.35rem] font-[620] tracking-[-0.035em]">
+                    {point.title}
+                  </h3>
+                  <p className="richtext mb-0 pt-2 text-body-base text-ink opacity-body">
+                    {point.description}
+                  </p>
+                </div>
+              </article>
             ))}
           </div>
         </section>
 
+        <section
+          aria-labelledby="product-pages-title"
+          className="mx-auto w-[calc(100%_-_3rem)] max-w-[74rem] pb-[clamp(5rem,10vw,9rem)] max-[680px]:w-[calc(100%_-_2rem)]"
+        >
+          <h2
+            className="richtext scroll-mt-24 max-w-[24ch] text-t5 text-balance"
+            id="product-pages-title"
+          >
+            Segala yang Anda butuhkan
+            <br />
+            untuk mengelola usaha katering
+          </h2>
+          <p className="richtext mb-0 mt-4 max-w-[65ch] pt-2 text-body-base text-ink opacity-body">
+            Sajiola dirancang dengan halaman Langganan, pesanan Acara, dashboard
+            laporan, dan toko online untuk pelanggan.
+          </p>
+        </section>
+
+        <div aria-hidden="true" className="w-full overflow-hidden bg-[#f4f5f1] px-0 py-24">
+          <div className="h-[clamp(32rem,55vw,48rem)] w-full max-[680px]:h-[28rem]" />
+        </div>
+
+        <FaqAccordion />
+
+        <section
+          aria-labelledby="closing-cta-title"
+          className="flex min-h-[32rem] w-full flex-col items-center justify-center bg-[#015f1d] px-6 py-24 text-center text-white max-[680px]:min-h-[28rem] max-[680px]:py-16"
+        >
+          <h2
+            className="richtext max-w-[20ch] text-t5 text-balance text-white"
+            id="closing-cta-title"
+          >
+            Kelola usaha katering dengan cara Anda
+          </h2>
+          <span className="group/closing-cta mt-8 inline-flex items-center">
+            <button
+              aria-label="Mulai gratis, belum tersedia untuk publik"
+              className="inline-block min-w-[15rem] max-w-full cursor-pointer overflow-hidden whitespace-nowrap rounded-full border-2 border-white bg-white px-7 py-3 text-lg font-bold tracking-[-0.01em] text-black transition-colors duration-150 ease-out group-hover/closing-cta:bg-[#f2f2f2] disabled:opacity-100 motion-reduce:transition-none"
+              disabled
+              type="button"
+            >
+              Mulai gratis
+            </button>
+          </span>
+          <p className="mb-0 mt-4 text-sm text-white/75">
+            Sudah punya akun?{" "}
+              <span className="cursor-pointer text-white underline underline-offset-4 transition-colors duration-150 hover:no-underline hover:text-white/75 motion-reduce:transition-none">
+              Login untuk mengatur Sajiola-mu
+            </span>
+          </p>
+        </section>
       </main>
 
-      <footer className="site-footer">
-        <div className="shell site-footer__inner">
-          <a aria-label="Sajiola, kembali ke atas" className="wordmark" href="#awal">
-            sajiola<span>.</span>
-          </a>
-          <p>Platform pengelolaan katering · Dalam pengembangan</p>
-          <a className="footer-link" href="#awal">Kembali ke atas</a>
+      <footer className="bg-white text-ink">
+        <div className="mx-auto w-[calc(100%_-_3rem)] max-w-[1520px] max-[680px]:w-[calc(100%_-_2rem)]">
+          <div className="grid min-h-[24rem] grid-cols-[0.86fr_4fr] gap-12 border-b border-line py-20 max-[680px]:min-h-0 max-[680px]:grid-cols-1 max-[680px]:gap-10 max-[680px]:py-10">
+            <div>
+              <Image
+                alt="Sajiola"
+                className="h-[3.25rem] w-[3.25rem]"
+                height={128}
+                src="/assets/sajiola-mark.png"
+                width={128}
+              />
+            </div>
+
+            <nav aria-label="Navigasi footer" className="grid grid-cols-4 gap-8 max-[680px]:grid-cols-2">
+              <div className="flex flex-col items-start gap-3">
+                <span className="mb-1 text-xl font-medium">Sajiola</span>
+                <span className="text-lg text-muted">Beranda</span>
+                <span className="text-lg text-muted">Layanan</span>
+              </div>
+              <div className="flex flex-col items-start gap-3">
+                <span className="mb-1 text-xl font-medium">Produk</span>
+                <span className="text-lg text-muted">Langganan</span>
+                <span className="text-lg text-muted">Katering Acara</span>
+                <span className="text-lg text-muted">Dashboard</span>
+              </div>
+              <div className="flex flex-col items-start gap-3">
+                <span className="mb-1 text-xl font-medium">Pelanggan</span>
+                <span className="text-lg text-muted">Toko Online</span>
+              </div>
+              <div className="flex flex-col items-start gap-3">
+                <span className="mb-1 text-xl font-medium">Bantuan</span>
+                <span className="text-lg text-muted">FAQ</span>
+              </div>
+            </nav>
+          </div>
+
+          <div className="flex min-h-[8.5rem] items-center justify-between gap-6 py-5 max-[680px]:min-h-0 max-[680px]:flex-col max-[680px]:items-start max-[680px]:gap-5">
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-base text-muted">
+              <span>© 2026 Sajiola</span>
+              <span>Kebijakan Privasi</span>
+              <span>Syarat &amp; Ketentuan</span>
+            </div>
+            <div aria-label="Media sosial Sajiola" className="flex items-center gap-5">
+              <span aria-label="Instagram" className="grid size-9 place-items-center rounded-full bg-black text-white" role="img">
+                <InstagramLogo aria-hidden="true" size={22} weight="fill" />
+              </span>
+              <span aria-label="TikTok" className="grid size-9 place-items-center rounded-full bg-black text-white" role="img">
+                <TiktokLogo aria-hidden="true" size={22} weight="fill" />
+              </span>
+            </div>
+          </div>
         </div>
       </footer>
     </>
