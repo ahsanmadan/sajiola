@@ -29,6 +29,12 @@ function main() {
     return;
   }
 
+  if (isPullRequest && !isConventionalCommitSubject(process.env.PR_TITLE ?? "")) {
+    console.error("Pull request titles must use Conventional Commits.");
+    process.exitCode = 1;
+    return;
+  }
+
   const baseSha = isPullRequest
     ? process.env.PR_BASE_SHA
     : process.env.PUSH_BEFORE_SHA;
@@ -55,7 +61,7 @@ function main() {
   }
 
   const range = getCommitRange(baseSha, headSha, baseCommitExists);
-  const subjects = execFileSync("git", ["log", "--format=%s", range], {
+  const subjects = execFileSync("git", ["log", "--no-merges", "--format=%s", range], {
     encoding: "utf8",
   })
     .split(/\r?\n/)

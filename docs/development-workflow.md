@@ -1,40 +1,49 @@
-# Git workflow Sajiola
+# Alur kerja Git Sajiola
 
-## Branches
+## Branch
 
-- `main` adalah cabang rilis. Promosikan dari `develop` hanya setelah seluruh aplikasi dalam scope selesai dan lulus verifikasi.
-- `develop` adalah cabang integrasi.
-- Buat satu branch pendek per fitur/perbaikan yang koheren dari `develop`, misalnya `feat/landing-page-sajiola` atau `fix/mobile-navigation`.
-- Hindari satu branch untuk beberapa fitur yang tidak terkait. Hapus branch setelah PR digabung.
+- `develop` adalah cabang integrasi; `main` adalah cabang rilis.
+- Buat satu branch berumur pendek dari `develop` untuk setiap fitur/perbaikan, misalnya `feat/menu-langganan` atau `fix/navigasi-mobile`.
+- Setelah squash ke `develop`, mulai pekerjaan berikutnya dari branch baru. Jangan lanjutkan branch yang sudah di-squash.
+- Branch yang selesai tetap disimpan sesuai arahan dosen; auto-delete branch GitHub nonaktif.
 
-## Pull requests
+## Commit
 
-- PR fitur/perbaikan menargetkan `develop`.
-- PR rilis menargetkan `main` dan bersumber dari `develop`.
-- Pembuat PR dapat menggabungkan sendiri setelah pemeriksaan CI lulus; approval anggota tim lain tidak diwajibkan.
-- Gunakan **Rebase and merge** supaya commit Conventional tetap ada tanpa merge commit tambahan.
-- Workflow CI dipasang sebagai satu commit bootstrap awal ke `develop` karena belum ada CI untuk memeriksa PR pemasangan CI. Setelah bootstrap, perubahan fitur/perbaikan masuk lewat PR.
-
-## Commit messages
-
-Gunakan subset Conventional Commits:
+CI memeriksa judul PR dan pesan commit dengan pola Conventional Commits. Formatnya:
 
 ```text
-feat(landing-page): add public marketing page
-fix(navigation): prevent mobile overflow
-docs(workflow): document branch rules
-ci(actions): validate pull requests
+tipe: penjelasan singkat
 ```
 
-Tipe yang diterima CI: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`. Scope opsional. Buat tiap commit sebagai perubahan logis yang bisa dipahami atau dibatalkan sendiri; hindari `wip`, `update`, dan pesan yang tidak menjelaskan perubahan.
+Gunakan tipe yang sesuai, misalnya `feat`, `fix`, `docs`, `style`, `refactor`, `chore`. CI juga menerima `perf`, `test`, `build`, `ci`, dan `revert` bila memang cocok.
 
-## CI dan CD
+Contoh:
 
-- CI berjalan untuk PR ke `develop`/`main` dan push ke `develop`/`main`.
-- Pemeriksaan saat ini: format commit, typecheck seluruh workspace, dan build seluruh workspace.
-- Lint dan suite test produk belum tersedia; tambahkan ke CI ketika repo memilikinya.
-- CD/deploy belum dikonfigurasi. Provider dan environment preview/staging/production belum dipilih.
+```text
+feat: tambah halaman menu langganan
+fix: cegah navigasi melebar di ponsel
+docs: jelaskan alur pull request
+```
 
-## Batas proteksi GitHub
+Satu commit sebaiknya menjelaskan satu langkah yang mudah dipahami. Boleh ada beberapa commit selama pengerjaan branch fitur; commit-commit itu tetap terlihat pada PR, tetapi ke `develop` digabung menjadi satu commit. Hindari pesan seperti `update`, `wip`, atau `perubahan lagi` karena CI akan menolaknya.
 
-Repo saat ini private pada paket GitHub yang tidak mengizinkan branch protection/rulesets. CI dapat melaporkan status, tetapi tidak dapat memblokir merge atau push langsung secara teknis. Jangan mengubah repo menjadi public. Terapkan disiplin PR secara manual sampai paket GitHub yang mendukung proteksi tersedia.
+## Pull request
+
+- PR fitur/perbaikan dibuat dari branch fitur ke `develop`.
+- Judul PR mengikuti format commit, misalnya `feat: tambah halaman menu langganan`. Judul ini menjadi judul commit squash di `develop`.
+- Isi PR cukup menjelaskan perubahan dan cara memeriksanya. Gunakan template PR sebagai pengingat.
+- Jika pekerjaan belum selesai, buat **Draft PR**. Ubah menjadi siap ditinjau setelah perubahan selesai.
+- Sebelum merge, pastikan `Validate` lulus, branch sudah mengikuti target, dan semua percakapan review selesai.
+- Merge PR ke `develop` dengan **Squash and merge**. Periksa judul dan pesan commit yang akan dibuat. Jangan hapus branch setelah merge.
+
+## Rilis
+
+- PR rilis dibuat dari `develop` ke `main` setelah versi yang akan dirilis siap.
+- Merge PR rilis dengan **Create a merge commit**. Merge commit menjaga hubungan riwayat `develop` dan `main` untuk rilis berikutnya.
+- `main` tetap mewajibkan PR, `Validate`, dan penyelesaian percakapan; force-push dan penghapusan branch tetap diblokir.
+
+## Pemeriksaan otomatis
+
+GitHub Actions menjalankan pemeriksaan judul PR/pesan commit, typecheck, dan build. Commit merge otomatis pada rilis `main` tidak diperiksa sebagai commit biasa; commit perubahan di dalamnya tetap diperiksa. `Validate` wajib lulus untuk PR ke `develop` maupun `main`. Jangan melewati atau menonaktifkan pemeriksaan.
+
+CD/deployment belum dikonfigurasi.
