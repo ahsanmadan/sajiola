@@ -90,30 +90,57 @@ export function DashboardSidebar({ current }: { current: string }) {
         role="complementary"
       >
         <Highlight className="flex size-full flex-col">
-          <div className="flex items-center justify-between px-5 pb-4 pt-5 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:gap-2 group-data-[collapsible=icon]:px-3">
-            <Link
-              aria-label="Sajiola"
-              className={`inline-flex ${focusRing}`}
-              href="/"
-            >
-              <Image
-                alt=""
-                className="block h-auto w-9"
-                height={70}
-                src="/assets/sajiola-mark.png"
-                width={68}
-              />
-            </Link>
-            <button
-              aria-controls="dashboard-nav"
-              aria-expanded={open}
-              aria-label={open ? "Sembunyikan navigasi" : "Tampilkan navigasi"}
-              className={`rounded-lg p-2 text-white/70 hover:bg-white/[0.08] hover:text-white ${focusRing}`}
-              onClick={toggleSidebar}
-              type="button"
-            >
-              <SidebarSimple aria-hidden="true" size={20} />
-            </button>
+          <div className="flex items-center justify-between px-5 pb-4 pt-5 group-data-[collapsible=icon]:px-3">
+            {open ? (
+              <Link
+                aria-label="Sajiola"
+                className={`inline-flex ${focusRing}`}
+                href="/"
+              >
+                <Image
+                  alt=""
+                  className="block h-auto w-9"
+                  height={70}
+                  src="/assets/sajiola-mark.png"
+                  width={68}
+                />
+              </Link>
+            ) : (
+              <button
+                aria-controls="dashboard-nav"
+                aria-expanded={false}
+                aria-label="Perluas navigasi"
+                className={`group/logo grid size-9 cursor-pointer place-items-center rounded-full text-white/70 hover:bg-white/[0.08] hover:text-white ${focusRing}`}
+                onClick={toggleSidebar}
+                title="Perluas navigasi"
+                type="button"
+              >
+                <Image
+                  alt=""
+                  className="col-start-1 row-start-1 block h-auto w-7 transition-opacity group-hover/logo:opacity-0 group-focus-visible/logo:opacity-0"
+                  height={70}
+                  src="/assets/sajiola-mark.png"
+                  width={68}
+                />
+                <SidebarSimple
+                  aria-hidden="true"
+                  className="col-start-1 row-start-1 opacity-0 transition-opacity group-hover/logo:opacity-100 group-focus-visible/logo:opacity-100"
+                  size={20}
+                />
+              </button>
+            )}
+            {open ? (
+              <button
+                aria-controls="dashboard-nav"
+                aria-expanded
+                aria-label="Sembunyikan navigasi"
+                className={`rounded-lg p-2 text-white/70 hover:bg-white/[0.08] hover:text-white ${focusRing}`}
+                onClick={toggleSidebar}
+                type="button"
+              >
+                <SidebarSimple aria-hidden="true" size={20} />
+              </button>
+            ) : null}
           </div>
 
           <nav
