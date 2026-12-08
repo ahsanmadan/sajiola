@@ -1,0 +1,177 @@
+"use client";
+
+import {
+  Container,
+  Highlight,
+  useSidebar,
+} from "@animate-ui/react/primitives/sidebar";
+import Image from "next/image";
+import Link from "next/link";
+import {
+  ArrowsClockwise,
+  BowlFood,
+  ChartLineUp,
+  GearSix,
+  Receipt,
+  SidebarSimple,
+  SquaresFour,
+  Users,
+} from "@phosphor-icons/react";
+
+const navItems = [
+  { href: "/dashboard", label: "Ringkasan", icon: SquaresFour },
+  { href: "/dashboard/pesanan", label: "Pesanan", icon: Receipt },
+  { href: "/dashboard/langganan", label: "Langganan", icon: ArrowsClockwise },
+  { href: "/dashboard/menu", label: "Menu dan Porsi", icon: BowlFood },
+  { href: "/dashboard/pelanggan", label: "Pelanggan", icon: Users },
+  { href: "/dashboard/laporan", label: "Laporan", icon: ChartLineUp },
+];
+
+const focusRing =
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70";
+
+function NavLink({
+  href,
+  label,
+  icon: Icon,
+  active,
+}: {
+  href: string;
+  label: string;
+  icon: typeof SquaresFour;
+  active?: boolean;
+}) {
+  const { open } = useSidebar();
+
+  return (
+    <Link
+      aria-current={active ? "page" : undefined}
+      className={`flex items-center gap-3 overflow-hidden rounded-lg px-3 py-2 text-sm no-underline transition-[width,height,padding] ${focusRing} ${
+        active
+          ? "bg-white/[0.12] font-medium text-white"
+          : "text-white/70 hover:bg-white/[0.08] hover:text-white"
+      } group-data-[collapsible=icon]:p-2 group-data-[collapsible=icon]:size-9`}
+      data-sidebar="menu-button"
+      href={href}
+      title={open ? undefined : label}
+    >
+      <Icon aria-hidden="true" className="shrink-0" size={19} />
+      <span className="truncate">{label}</span>
+    </Link>
+  );
+}
+
+export function DashboardSidebar({ current }: { current: string }) {
+  const { open, toggleSidebar } = useSidebar();
+
+  return (
+    <>
+      <header className="flex items-center justify-between bg-[#0a0a0a] px-4 py-3 md:hidden">
+        <Link aria-label="Sajiola" className={`inline-flex ${focusRing}`} href="/">
+          <Image
+            alt=""
+            className="block h-auto w-9"
+            height={70}
+            src="/assets/sajiola-mark.png"
+            width={68}
+          />
+        </Link>
+        <Link
+          aria-label="Pengaturan"
+          className={`rounded-lg p-2 text-white/70 hover:bg-white/[0.08] hover:text-white ${focusRing}`}
+          href="/dashboard/pengaturan"
+        >
+          <GearSix aria-hidden="true" size={20} />
+        </Link>
+      </header>
+
+      <Container
+        className="sticky top-0 hidden h-dvh w-[13.75rem] flex-col group-data-[collapsible=icon]:w-[3.75rem] md:flex"
+        role="complementary"
+      >
+        <Highlight className="flex size-full flex-col">
+          <div className="flex items-center justify-between px-5 pb-4 pt-5 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:gap-2 group-data-[collapsible=icon]:px-3">
+            <Link
+              aria-label="Sajiola"
+              className={`inline-flex ${focusRing}`}
+              href="/"
+            >
+              <Image
+                alt=""
+                className="block h-auto w-9"
+                height={70}
+                src="/assets/sajiola-mark.png"
+                width={68}
+              />
+            </Link>
+            <button
+              aria-controls="dashboard-nav"
+              aria-expanded={open}
+              aria-label={open ? "Sembunyikan navigasi" : "Tampilkan navigasi"}
+              className={`rounded-lg p-2 text-white/70 hover:bg-white/[0.08] hover:text-white ${focusRing}`}
+              onClick={toggleSidebar}
+              type="button"
+            >
+              <SidebarSimple aria-hidden="true" size={20} />
+            </button>
+          </div>
+
+          <nav
+            aria-label="Navigasi dashboard"
+            className="flex flex-1 flex-col overflow-y-auto"
+            id="dashboard-nav"
+          >
+            <p
+              className="px-3 pb-1 pt-2 text-xs font-medium text-white/50 group-data-[collapsible=icon]:hidden"
+              data-sidebar="group-label"
+            >
+              Usaha
+            </p>
+            <ul className="flex flex-col gap-0.5 px-3">
+              {navItems.map((item) => (
+                <li className="relative" key={item.href}>
+                  <NavLink
+                    active={item.href === current}
+                    href={item.href}
+                    icon={item.icon}
+                    label={item.label}
+                  />
+                </li>
+              ))}
+            </ul>
+          </nav>
+
+          <div className="border-t border-white/10 px-3 py-3">
+            <div className="relative">
+              <NavLink
+                active={current === "/dashboard/pengaturan"}
+                href="/dashboard/pengaturan"
+                icon={GearSix}
+                label="Pengaturan"
+              />
+            </div>
+            <div className="mt-2 flex items-center gap-3 rounded-lg px-3 py-2">
+              <span
+                aria-hidden="true"
+                className="grid size-8 shrink-0 place-items-center rounded-full bg-white/10 text-xs font-semibold text-white"
+              >
+                PU
+              </span>
+              <span
+                className="min-w-0 group-data-[collapsible=icon]:hidden"
+                data-sidebar="user-label"
+              >
+                <span className="block truncate text-sm text-white">
+                  Pemilik Usaha
+                </span>
+                <span className="block truncate text-xs text-white/70">
+                  Aisyah Food Healthy
+                </span>
+              </span>
+            </div>
+          </div>
+        </Highlight>
+      </Container>
+    </>
+  );
+}
