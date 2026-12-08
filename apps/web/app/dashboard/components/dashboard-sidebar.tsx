@@ -117,7 +117,7 @@ export function DashboardSidebar({ current }: { current: string }) {
               >
                 <Image
                   alt=""
-                  className="col-start-1 row-start-1 block h-auto w-7 transition-opacity group-hover/logo:opacity-0 group-focus-visible/logo:opacity-0"
+                  className="col-start-1 row-start-1 block h-auto w-[25px] transition-opacity group-hover/logo:opacity-0 group-focus-visible/logo:opacity-0"
                   height={70}
                   src="/assets/sajiola-mark.png"
                   width={68}
