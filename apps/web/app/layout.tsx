@@ -1,9 +1,12 @@
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
+import { Inter } from "next/font/google";
 import "./globals.css";
 
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
+
 export const metadata: Metadata = {
-  title: "Sajiola — Pengelolaan katering Langganan dan Acara",
+  title: "Sajiola | Pengelolaan katering Langganan dan Acara",
   description:
     "Kenali rancangan Sajiola untuk membantu usaha katering mengelola layanan Langganan dan Katering Acara. Sajiola sedang dalam pengembangan.",
   icons: {
@@ -13,7 +16,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html className="scheme-light scroll-smooth scroll-pt-24 max-[680px]:scroll-pt-20 motion-reduce:scroll-auto" lang="id">
+    <html className={`${inter.variable} scheme-light scroll-smooth scroll-pt-24 max-[680px]:scroll-pt-20 motion-reduce:scroll-auto`} lang="id">
       <body className="m-0 bg-page font-sans text-base leading-relaxed text-ink antialiased selection:bg-accent-soft selection:text-ink">
         {children}
       </body>

@@ -1,7 +1,9 @@
+@layer ui-sdk;
 @import "tailwindcss";
+@import "@ui-sdk/core/web.css" layer(components);
 
 @theme {
-  --font-sans: "Aptos", "Segoe UI", system-ui, sans-serif;
+  --font-sans: var(--font-inter), Helvetica, Arial, sans-serif;
 
   --color-page: #ffffff;
   --color-surface-muted: #ffffff;
