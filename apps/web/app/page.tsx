@@ -98,13 +98,11 @@ export default function Home() {
       <main id="konten">
         <section
           aria-labelledby="hero-title"
-          className="sm:-mt-hero-top mx-auto flex min-h-[min(52rem,calc(100dvh_-_4.5rem))] w-full max-w-[1720px] flex-col items-center justify-center bg-[#f2f2f2] bg-cover bg-no-repeat px-4 pb-[clamp(4rem,8vh,6rem)] pt-8 text-center"
+          className="sm:-mt-hero-top mx-auto flex min-h-[min(52rem,calc(100dvh_-_4.5rem))] w-full max-w-[1720px] flex-col items-center justify-center bg-[#f2f2f2] bg-cover bg-center bg-no-repeat px-4 pb-[clamp(4rem,8vh,6rem)] pt-8 text-center"
           id="awal"
+          style={{ backgroundImage: "url(/assets/hero-dasbor.png)" }}
         >
           <div className="mx-auto flex w-full max-w-[74rem] flex-col items-center">
-            <p className="mb-[1.35rem] text-[0.95rem] font-semibold text-accent">
-              PLATFORM KATERING
-            </p>
             <h1
               className="mb-[1.4rem] max-w-[24ch] text-balance text-[clamp(3rem,4.2vw,4.5rem)] font-normal leading-[1.02] tracking-[-0.055em] max-[680px]:text-[clamp(2.8rem,11vw,3.5rem)]"
               id="hero-title"
@@ -144,7 +142,7 @@ export default function Home() {
             className="richtext scroll-mt-24 mb-[clamp(2.25rem,5vw,4rem)] max-w-[16ch] text-t5 text-balance max-[680px]:text-[clamp(2.2rem,10vw,3rem)]"
             id="layanan"
           >
-            Atur layanan sesuai kebutuhan usaha Anda.
+            Atur layanan sesuai kebutuhan usaha Anda
           </h2>
           <div className="grid grid-cols-3 gap-6 max-[680px]:grid-cols-1">
             {flexibilityPoints.map((point) => (
