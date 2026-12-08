@@ -121,13 +121,7 @@ export function DashboardSidebar({ current }: { current: string }) {
             className="flex flex-1 flex-col overflow-y-auto"
             id="dashboard-nav"
           >
-            <p
-              className="px-3 pb-1 pt-2 text-xs font-medium text-white/50 group-data-[collapsible=icon]:hidden"
-              data-sidebar="group-label"
-            >
-              Usaha
-            </p>
-            <ul className="flex flex-col gap-0.5 px-3">
+            <ul className="flex flex-col gap-0.5 px-3 pt-2">
               {navItems.map((item) => (
                 <li className="relative" key={item.href}>
                   <NavLink
