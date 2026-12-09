@@ -5,6 +5,12 @@ import {
   Highlight,
   useSidebar,
 } from "@animate-ui/react/primitives/sidebar";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipShortcut,
+  TooltipTrigger,
+} from "@ui-sdk/react/tooltip";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -29,6 +35,31 @@ const navItems = [
 
 const focusRing =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70";
+
+const keyCap =
+  "flex h-5 min-w-5 items-center justify-center rounded-[5px] bg-[#2f2f2f] px-1 text-[10px] font-medium text-[#aaaaaa] uppercase";
+
+function TooltipHint({
+  label,
+  sideOffset,
+}: {
+  label: string;
+  sideOffset: number;
+}) {
+  return (
+    <TooltipContent
+      className="flex items-center gap-2 rounded-[10px] bg-[#0a0a0a] py-[5px] pr-[5px] pl-2 text-[13px] leading-5 font-[450] text-[#eeeeee] shadow-[0_0_0_1px_rgba(220,220,220,0.18),0_1px_2px_0_rgba(0,0,0,0.15),0_3px_6px_-5px_rgba(0,0,0,0.15),0_8px_24px_-8px_rgba(0,0,0,0.84)]"
+      side="right"
+      sideOffset={sideOffset}
+    >
+      <span>{label}</span>
+      <span className="flex items-center gap-1">
+        <TooltipShortcut className={keyCap} shortcut="mod" />
+        <TooltipShortcut className={keyCap} shortcut="b" />
+      </span>
+    </TooltipContent>
+  );
+}
 
 function NavLink({
   href,
@@ -106,40 +137,45 @@ export function DashboardSidebar({ current }: { current: string }) {
                 />
               </Link>
             ) : (
-              <button
-                aria-controls="dashboard-nav"
-                aria-expanded={false}
-                aria-label="Perluas navigasi"
-                className={`group/logo grid size-9 cursor-pointer place-items-center rounded-full text-white/70 hover:bg-white/[0.08] hover:text-white ${focusRing}`}
-                onClick={toggleSidebar}
-                title="Perluas navigasi"
-                type="button"
-              >
-                <Image
-                  alt=""
-                  className="col-start-1 row-start-1 block h-auto w-[25px] transition-opacity group-hover/logo:opacity-0 group-focus-visible/logo:opacity-0"
-                  height={70}
-                  src="/assets/sajiola-mark.png"
-                  width={68}
-                />
-                <SidebarSimple
-                  aria-hidden="true"
-                  className="col-start-1 row-start-1 opacity-0 transition-opacity group-hover/logo:opacity-100 group-focus-visible/logo:opacity-100"
-                  size={20}
-                />
-              </button>
+              <Tooltip shortcut="mod+b">
+                <TooltipTrigger
+                  aria-controls="dashboard-nav"
+                  aria-expanded={false}
+                  aria-label="Perluas navigasi"
+                  className={`group/logo grid size-9 cursor-pointer place-items-center rounded-full border-0 bg-transparent p-0 text-white/70 hover:bg-white/[0.08] hover:text-white ${focusRing}`}
+                  onClick={toggleSidebar}
+                  type="button"
+                >
+                  <Image
+                    alt=""
+                    className="col-start-1 row-start-1 block h-auto w-[25px] transition-opacity group-hover/logo:opacity-0 group-focus-visible/logo:opacity-0"
+                    height={70}
+                    src="/assets/sajiola-mark.png"
+                    width={68}
+                  />
+                  <SidebarSimple
+                    aria-hidden="true"
+                    className="col-start-1 row-start-1 size-5 opacity-0 transition-opacity group-hover/logo:opacity-100 group-focus-visible/logo:opacity-100"
+                    size={20}
+                  />
+                </TooltipTrigger>
+                <TooltipHint label="Perluas navigasi" sideOffset={16} />
+              </Tooltip>
             )}
             {open ? (
-              <button
-                aria-controls="dashboard-nav"
-                aria-expanded
-                aria-label="Sembunyikan navigasi"
-                className={`rounded-lg p-2 text-white/70 hover:bg-white/[0.08] hover:text-white ${focusRing}`}
-                onClick={toggleSidebar}
-                type="button"
-              >
-                <SidebarSimple aria-hidden="true" size={20} />
-              </button>
+              <Tooltip shortcut="mod+b">
+                <TooltipTrigger
+                  aria-controls="dashboard-nav"
+                  aria-expanded
+                  aria-label="Sembunyikan navigasi"
+                  className={`size-9 rounded-lg border-0 bg-transparent p-2 text-white/70 hover:bg-white/[0.08] hover:text-white ${focusRing}`}
+                  onClick={toggleSidebar}
+                  type="button"
+                >
+                  <SidebarSimple aria-hidden="true" className="size-5" size={20} />
+                </TooltipTrigger>
+                <TooltipHint label="Sembunyikan navigasi" sideOffset={20} />
+              </Tooltip>
             ) : null}
           </div>
 
