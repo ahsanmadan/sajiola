@@ -77,17 +77,23 @@ function NavLink({
   return (
     <Link
       aria-current={active ? "page" : undefined}
-      className={`flex items-center gap-3 overflow-hidden rounded-lg px-3 py-2 text-sm no-underline transition-[width,height,padding] ${focusRing} ${
+      className={`relative flex items-center gap-3 overflow-hidden rounded-lg px-3 py-2 text-sm no-underline transition-[width,height,padding] ${focusRing} ${
         active
-          ? "bg-white/[0.12] font-medium text-white"
+          ? "font-medium text-white"
           : "text-white/70 hover:bg-white/[0.08] hover:text-white"
       } group-data-[collapsible=icon]:p-2 group-data-[collapsible=icon]:size-9`}
       data-sidebar="menu-button"
       href={href}
       title={open ? undefined : label}
     >
-      <Icon aria-hidden="true" className="shrink-0" size={19} />
-      <span className="truncate">{label}</span>
+      {active ? (
+        <span
+          aria-hidden="true"
+          className="absolute inset-0 rounded-lg bg-white/[0.12]"
+        />
+      ) : null}
+      <Icon aria-hidden="true" className="relative shrink-0" size={19} />
+      <span className="relative truncate">{label}</span>
     </Link>
   );
 }
