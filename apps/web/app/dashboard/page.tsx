@@ -50,13 +50,7 @@ export default function DashboardRingkasan() {
           </h2>
           <span className="text-sm text-muted">Hari ini</span>
         </div>
-        <div className="px-5 py-14 text-center">
-          <p className="text-base font-medium text-ink">Belum ada pesanan</p>
-          <p className="mx-auto mt-1 max-w-[32rem] text-sm text-muted">
-            Pesanan langganan dan katering acara akan muncul di sini setelah
-            pelanggan melakukan pemesanan.
-          </p>
-        </div>
+        <div className="px-5 py-14" />
       </section>
     </div>
   );
