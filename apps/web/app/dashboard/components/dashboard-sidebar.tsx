@@ -130,7 +130,7 @@ export function DashboardSidebar({ current }: { current: string }) {
               >
                 <Image
                   alt=""
-                  className="block h-auto w-9"
+                  className="block h-auto w-[25px]"
                   height={70}
                   src="/assets/sajiola-mark.png"
                   width={68}
