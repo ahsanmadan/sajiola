@@ -98,7 +98,7 @@ export default function Home() {
       <main id="konten">
         <section
           aria-labelledby="hero-title"
-          className="sm:-mt-hero-top mx-auto flex min-h-[min(52rem,calc(100dvh_-_4.5rem))] w-full max-w-[1720px] flex-col items-center justify-center bg-[#f2f2f2] bg-cover bg-center bg-no-repeat px-4 pb-[clamp(4rem,8vh,6rem)] pt-8 text-center"
+          className="sm:-mt-hero-top mx-auto flex aspect-[20/9] w-full max-w-[1720px] flex-col items-center justify-center bg-[#f2f2f2] bg-cover bg-center bg-no-repeat px-4 pt-[2%] pb-[7%] text-center max-[680px]:aspect-auto max-[680px]:min-h-[min(52rem,calc(100dvh_-_4.5rem))] max-[680px]:pt-8 max-[680px]:pb-[clamp(4rem,8vh,6rem)]"
           id="awal"
           style={{ backgroundImage: "url(/assets/hero-dasbor.png)" }}
         >
@@ -109,11 +109,11 @@ export default function Home() {
             >
               Satu platform untuk katering langganan dan acara
             </h1>
-            <p className="mb-7 max-w-[55rem] text-[clamp(1.05rem,1.4vw,1.2rem)] leading-[1.65] text-muted max-[680px]:text-base">
+            <p className="mb-12 max-w-[55rem] text-[clamp(1.05rem,1.4vw,1.2rem)] leading-[1.65] text-muted max-[680px]:text-base">
               Rancang layanan langganan berbasis porsi dan kelola pesanan acara
               di satu tempat.
             </p>
-            <div className="flex flex-wrap items-center justify-center gap-5 max-[680px]:gap-4">
+            <div className="flex translate-y-4 flex-wrap items-center justify-center gap-5 max-[680px]:gap-4">
               <span className="group/trial inline-flex items-center">
                 <button
                   aria-label="Mulai gratis, belum tersedia untuk publik"
@@ -125,7 +125,7 @@ export default function Home() {
                 </button>
               </span>
             </div>
-            <p className="mt-[1.35rem] text-sm text-muted">
+            <p className="mt-[1.35rem] translate-y-4 text-sm text-muted">
               Sudah punya akun?{" "}
               <span className="cursor-pointer text-ink underline underline-offset-4">
                 Login untuk mengatur Sajiola-mu
