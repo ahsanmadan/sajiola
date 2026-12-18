@@ -25,7 +25,7 @@ import {
 } from "@phosphor-icons/react";
 
 const navItems = [
-  { href: "/dashboard", label: "Ringkasan", icon: SquaresFour },
+  { href: "/dashboard", label: "Beranda", icon: SquaresFour },
   { href: "/dashboard/pesanan", label: "Pesanan", icon: Receipt },
   { href: "/dashboard/langganan", label: "Langganan", icon: ArrowsClockwise },
   { href: "/dashboard/menu", label: "Menu dan Porsi", icon: BowlFood },
