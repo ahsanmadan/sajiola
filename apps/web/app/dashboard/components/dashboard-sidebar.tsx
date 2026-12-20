@@ -15,6 +15,7 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowsClockwise,
+  Bell,
   BowlFood,
   ChartLineUp,
   GearSix,
@@ -77,23 +78,23 @@ function NavLink({
   return (
     <Link
       aria-current={active ? "page" : undefined}
-      className={`relative flex items-center gap-3 overflow-hidden rounded-lg px-3 py-2 text-sm no-underline transition-[width,height,padding] ${focusRing} ${
+      className={`relative isolate flex items-center gap-3 overflow-hidden rounded-lg px-3 py-2 text-sm no-underline transition-[width,height,padding] ${focusRing} ${
         active
           ? "font-medium text-white"
-          : "text-white/70 hover:bg-white/[0.08] hover:text-white"
+          : "text-white/60 hover:bg-white/[0.08] hover:text-white"
       } group-data-[collapsible=icon]:p-2 group-data-[collapsible=icon]:size-9`}
       data-sidebar="menu-button"
       href={href}
       title={open ? undefined : label}
     >
+      <Icon aria-hidden="true" className="relative shrink-0" size={19} />
+      <span className="relative truncate">{label}</span>
       {active ? (
         <span
           aria-hidden="true"
-          className="absolute inset-0 rounded-lg bg-white/[0.12]"
+          className="absolute inset-0 -z-10 rounded-lg bg-white/[0.12]"
         />
       ) : null}
-      <Icon aria-hidden="true" className="relative shrink-0" size={19} />
-      <span className="relative truncate">{label}</span>
     </Link>
   );
 }
@@ -104,7 +105,7 @@ export function DashboardSidebar({ current }: { current: string }) {
   return (
     <>
       <header className="flex items-center justify-between bg-[#0a0a0a] px-4 py-3 md:hidden">
-        <Link aria-label="Sajiola" className={`inline-flex ${focusRing}`} href="/">
+        <Link aria-label="Sajiola" className={`inline-flex ${focusRing}`} href="/dashboard">
           <Image
             alt=""
             className="block h-auto w-9"
@@ -132,7 +133,7 @@ export function DashboardSidebar({ current }: { current: string }) {
               <Link
                 aria-label="Sajiola"
                 className={`inline-flex ${focusRing}`}
-                href="/"
+                href="/dashboard"
               >
                 <Image
                   alt=""
@@ -204,7 +205,8 @@ export function DashboardSidebar({ current }: { current: string }) {
             </ul>
           </nav>
 
-          <div className="border-t border-white/10 px-3 py-3">
+          <div className="px-3 pt-3 pb-3">
+            <div aria-hidden="true" className="mb-3 h-px bg-white/10" />
             <div className="relative">
               <NavLink
                 active={current === "/dashboard/pengaturan"}
@@ -213,12 +215,22 @@ export function DashboardSidebar({ current }: { current: string }) {
                 label="Pengaturan"
               />
             </div>
+            {/* TBD: halaman notifikasi belum ada, tombol ini belum punya tujuan. */}
+            <button
+              aria-label="Notifikasi"
+              className={`relative mt-0.5 flex items-center gap-3 overflow-hidden rounded-lg px-3 py-2 text-sm text-white/60 no-underline hover:bg-white/[0.08] hover:text-white ${focusRing} group-data-[collapsible=icon]:size-9 group-data-[collapsible=icon]:p-2`}
+              type="button"
+            >
+              <Bell aria-hidden="true" className="relative shrink-0" size={19} />
+              <span className="relative truncate">Notifikasi</span>
+            </button>
             <div className="mt-2 flex items-center gap-3 rounded-lg px-3 py-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
+              {/* TBD: foto profil usaha belum ada, sementara memakai inisial. */}
               <span
                 aria-hidden="true"
                 className="grid size-8 shrink-0 place-items-center rounded-full bg-white/10 text-xs font-semibold text-white"
               >
-                PU
+                AF
               </span>
               <span
                 className="min-w-0 group-data-[collapsible=icon]:hidden"
