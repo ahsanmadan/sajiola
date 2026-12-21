@@ -8,6 +8,12 @@ export function isConventionalCommitSubject(subject) {
   return subjectPattern.test(subject);
 }
 
+export function getCommitRange(baseSha, headSha, baseCommitExists) {
+  return /^0+$/.test(baseSha) || !baseCommitExists
+    ? headSha
+    : `${baseSha}..${headSha}`;
+}
+
 function main() {
   const isPullRequest = process.env.EVENT_NAME === "pull_request";
   const baseRef = isPullRequest
@@ -19,6 +25,12 @@ function main() {
 
   if (isPullRequest && baseRef === "main" && headRef !== "develop") {
     console.error("Release PRs to main must come from develop.");
+    process.exitCode = 1;
+    return;
+  }
+
+  if (isPullRequest && !isConventionalCommitSubject(process.env.PR_TITLE ?? "")) {
+    console.error("Pull request titles must use Conventional Commits.");
     process.exitCode = 1;
     return;
   }
@@ -36,10 +48,20 @@ function main() {
     return;
   }
 
-  const range = /^0+$/.test(baseSha)
-    ? `${headSha}^..${headSha}`
-    : `${baseSha}..${headSha}`;
-  const subjects = execFileSync("git", ["log", "--format=%s", range], {
+  let baseCommitExists = /^0+$/.test(baseSha);
+  if (!baseCommitExists) {
+    try {
+      execFileSync("git", ["cat-file", "-e", `${baseSha}^{commit}`], {
+        stdio: "ignore",
+      });
+      baseCommitExists = true;
+    } catch {
+      baseCommitExists = false;
+    }
+  }
+
+  const range = getCommitRange(baseSha, headSha, baseCommitExists);
+  const subjects = execFileSync("git", ["log", "--no-merges", "--format=%s", range], {
     encoding: "utf8",
   })
     .split(/\r?\n/)

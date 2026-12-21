@@ -1,19 +1,11 @@
 ## Ringkasan
 
-Jelaskan tujuan perubahan dan masalah yang diselesaikan.
+Apa yang berubah, dan kenapa?
 
-## Cakupan PR
+## Cara memeriksa
 
-- [ ] Satu fitur atau perubahan koheren
-- [ ] Tidak mencampur pekerjaan lain yang tidak terkait
+Tuliskan perintah atau langkah uji yang dilakukan. Untuk perubahan UI, sertakan screenshot bila membantu.
 
-## Verifikasi
+## Catatan
 
-- [ ] `pnpm check-types`
-- [ ] `pnpm build`
-- [ ] Uji manual relevan selesai
-- [ ] Screenshot dilampirkan jika mengubah UI
-
-## Catatan risiko / TBD
-
-Tuliskan dampak, keputusan yang belum dibuat, atau batas pengujian.
+Risiko atau hal yang masih belum selesai (jika ada).

@@ -1,16 +1,15 @@
 # Sajiola
 
-Monorepo pnpm dan Turborepo untuk frontend Next.js (`apps/web`) dan backend NestJS (`apps/api`).
+## Informasi proyek
 
-Gunakan Node.js dan Corepack, lalu jalankan:
+Sajiola adalah rancangan platform web untuk membantu usaha katering mengelola layanan Langganan dan Katering Acara.
 
-```sh
-corepack pnpm install
-corepack enable --install-directory node_modules/.bin pnpm
-corepack pnpm dev
-```
+Proyek ini dikerjakan oleh Kelompok 2 untuk kebutuhan akademik. Produk masih dalam pengembangan dan belum tersedia untuk penggunaan umum. Repositori ini tidak dimaksudkan sebagai produk siap pakai atau untuk digunakan ulang oleh pihak lain. Repositori tidak menyertakan lisensi penggunaan ulang.
 
-Frontend: http://localhost:3000. Pemeriksaan API: http://localhost:3001/health.
-Build production: `corepack pnpm build`; pemeriksaan tipe: `corepack pnpm check-types`.
+## Anggota kelompok
 
-Kerangka ini belum mengintegrasikan Tailwind, shadcn/ui, Clerk, Drizzle, PostgreSQL, atau Xendit.
+| Nama | NIM | Peran |
+|---|---|---|
+| Ardiman | 2411083003 | Project Manager, System Analyst |
+| Ahsan Ramadan | 2411081002 | Lead Programmer, Front-end Developer, Back-end Developer |
+| Fikri Syahputra | 2411082005 | Quality Assurance, Dokumentasi |
