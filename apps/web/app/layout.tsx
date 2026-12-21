@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   description:
     "Kenali rancangan Sajiola untuk membantu usaha katering mengelola layanan Langganan dan Katering Acara. Sajiola sedang dalam pengembangan.",
   icons: {
-    icon: "/assets/sajiola-mark.png",
+    icon: "/assets/sajiola-inisial-hijau-muda.png",
   },
 };
 

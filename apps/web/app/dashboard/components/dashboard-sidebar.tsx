@@ -109,9 +109,9 @@ export function DashboardSidebar({ current }: { current: string }) {
           <Image
             alt=""
             className="block h-auto w-9"
-            height={70}
-            src="/assets/sajiola-mark.png"
-            width={68}
+            height={1024}
+            src="/assets/sajiola-inisial-hijau-muda.png"
+            width={1024}
           />
         </Link>
         <Link
@@ -138,9 +138,9 @@ export function DashboardSidebar({ current }: { current: string }) {
                 <Image
                   alt=""
                   className="block h-auto w-[25px]"
-                  height={70}
-                  src="/assets/sajiola-mark.png"
-                  width={68}
+                  height={1024}
+                  src="/assets/sajiola-inisial-hijau-muda.png"
+                  width={1024}
                 />
               </Link>
             ) : (
@@ -156,9 +156,9 @@ export function DashboardSidebar({ current }: { current: string }) {
                   <Image
                     alt=""
                     className="col-start-1 row-start-1 block h-auto w-[25px] transition-opacity group-hover/logo:opacity-0 group-focus-visible/logo:opacity-0"
-                    height={70}
-                    src="/assets/sajiola-mark.png"
-                    width={68}
+                    height={1024}
+                    src="/assets/sajiola-inisial-hijau-muda.png"
+                    width={1024}
                   />
                   <SidebarSimple
                     aria-hidden="true"

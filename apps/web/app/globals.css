@@ -18,6 +18,13 @@
   --color-accent-strong: #234d35;
   --color-accent-soft: #dce9de;
   --color-on-accent: #ffffff;
+  --color-auth-page: #0b0c0d;
+  --color-auth-surface: #ffffff;
+  --color-auth-ink: #202223;
+  --color-auth-muted: #6d7175;
+  --color-auth-field: #f1f1f1;
+  --color-auth-border: #dfe3e5;
+  --color-auth-focus: #458fff;
 
   --text-t5: clamp(3rem, 4vw, 4rem);
   --text-t5--line-height: 1.08;
