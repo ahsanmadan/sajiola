@@ -7,16 +7,22 @@ const flexibilityPoints = [
     title: "Atur layanan sesuai usaha Anda",
     description:
       "Sesuaikan Langganan dan Katering Acara dengan kebutuhan usaha.",
+    src: "/assets/landing/atur-layanan.webp",
+    alt: "Pemilik katering menata nasi box di dapur",
   },
   {
     title: "Pantau lewat dashboard",
     description:
       "Lihat ringkasan usaha dan laporan operasional dalam satu tampilan.",
+    src: "/assets/landing/pantau-dashboard.webp",
+    alt: "Pemilik katering memeriksa pesanan lewat tablet di dapur",
   },
   {
     title: "Toko online untuk pelanggan",
     description:
       "Tampilkan katalog dan pilihan layanan katering melalui halaman usaha Anda.",
+    src: "/assets/landing/toko-online.webp",
+    alt: "Pelanggan tersenyum memegang kotak katering di rumah",
   },
 ];
 
@@ -147,7 +153,16 @@ export default function Home() {
           <div className="grid grid-cols-3 gap-6 max-[680px]:grid-cols-1">
             {flexibilityPoints.map((point) => (
               <article key={point.title}>
-                <div aria-hidden="true" className="aspect-[4/5] bg-[#f2f2f2]" />
+                <div className="relative aspect-[4/5] overflow-hidden bg-[#f2f2f2]">
+                  <Image
+                    alt={point.alt}
+                    className="object-cover"
+                    fill
+                    quality={90}
+                    sizes="(max-width: 680px) 100vw, 33vw"
+                    src={point.src}
+                  />
+                </div>
                 <div className="mt-5 border-t border-line pt-5">
                   <h3 className="mb-2 text-[1.35rem] font-[620] tracking-[-0.035em]">
                     {point.title}
@@ -179,8 +194,25 @@ export default function Home() {
           </p>
         </section>
 
-        <div aria-hidden="true" className="w-full overflow-hidden bg-[#f4f5f1] px-0 py-24">
-          <div className="h-[clamp(32rem,55vw,48rem)] w-full max-[680px]:h-[28rem]" />
+        <div aria-hidden="true" className="w-full overflow-hidden">
+          <div className="relative h-[clamp(32rem,55vw,48rem)] w-full max-[680px]:h-[28rem]">
+            <Image
+              alt=""
+              className="object-cover object-[85%_50%] max-[560px]:hidden"
+              fill
+              quality={90}
+              sizes="100vw"
+              src="/assets/landing/penyiapan-pesanan.webp"
+            />
+            <Image
+              alt=""
+              className="hidden object-cover max-[560px]:block"
+              fill
+              quality={90}
+              sizes="100vw"
+              src="/assets/landing/penyiapan-pesanan-potong.webp"
+            />
+          </div>
         </div>
 
         <FaqAccordion />
