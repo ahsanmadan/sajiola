@@ -2,9 +2,17 @@
 
 import { Provider as SidebarProvider } from "@animate-ui/react/primitives/sidebar";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { DashboardSidebar } from "./dashboard-sidebar";
 import { PengaturanSidebar } from "./pengaturan-sidebar";
+
+const posisiGulir = new Map<string, number>();
 
 export function DashboardShell({
   defaultOpen,
@@ -20,6 +28,60 @@ export function DashboardShell({
   const [panelPengaturan, setPanelPengaturan] = useState(diPengaturan);
   const [animasiMasuk, setAnimasiMasuk] = useState(false);
   const pathnameSebelumnya = useRef(pathname);
+  const mainRef = useRef<HTMLElement>(null);
+  const pathnameAktif = useRef(pathname);
+
+  useEffect(() => {
+    const main = mainRef.current;
+    if (!main) return;
+    const bacaPosisi = () =>
+      getComputedStyle(main).overflowY === "auto"
+        ? main.scrollTop
+        : window.scrollY;
+    const simpan = () =>
+      posisiGulir.set(pathnameAktif.current, bacaPosisi());
+    const klik = (e: MouseEvent) => {
+      if (
+        e.defaultPrevented ||
+        e.button !== 0 ||
+        e.metaKey ||
+        e.ctrlKey ||
+        e.shiftKey ||
+        e.altKey
+      ) {
+        return;
+      }
+      const a = (e.target as Element | null)?.closest("a[href]");
+      if (!a || (a as HTMLAnchorElement).target === "_blank") return;
+      const url = new URL((a as HTMLAnchorElement).href);
+      if (url.origin === location.origin && url.pathname !== location.pathname) {
+        simpan();
+      }
+    };
+    document.addEventListener("click", klik, true);
+    window.addEventListener("popstate", simpan, true);
+    return () => {
+      document.removeEventListener("click", klik, true);
+      window.removeEventListener("popstate", simpan, true);
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    pathnameAktif.current = pathname;
+    const main = mainRef.current;
+    if (!main) return;
+    const ke = posisiGulir.get(pathname) ?? 0;
+    const pulihkan = () => {
+      if (getComputedStyle(main).overflowY === "auto") {
+        main.scrollTo({ top: ke, behavior: "instant" });
+      } else {
+        window.scrollTo({ top: ke, behavior: "instant" });
+      }
+    };
+    pulihkan();
+    const raf = requestAnimationFrame(pulihkan);
+    return () => cancelAnimationFrame(raf);
+  }, [pathname]);
 
   useEffect(() => {
     const sebelumnya = pathnameSebelumnya.current;
@@ -66,7 +128,10 @@ export function DashboardShell({
           closing={!diPengaturan}
         />
       ) : null}
-      <main className="relative min-w-0 flex-1 bg-white md:mb-1 md:ml-1 md:mr-1 md:mt-1 md:min-h-0 md:overflow-y-auto md:scroll-smooth md:rounded-2xl">
+      <main
+        className="relative min-w-0 flex-1 bg-white md:mb-1 md:ml-1 md:mr-1 md:mt-1 md:min-h-0 md:overflow-y-auto md:scroll-smooth md:rounded-2xl"
+        ref={mainRef}
+      >
         {children}
       </main>
     </SidebarProvider>

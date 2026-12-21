@@ -32,7 +32,7 @@ export function MenuPilihan({
       />
       <MenuContent
         align={kanan ? "end" : "start"}
-        className="z-40 mt-1 min-w-44 overflow-hidden rounded-xl border border-[#e3e3e3] bg-white p-1 shadow-[0_4px_16px_rgba(0,0,0,0.12)]"
+        className="z-40 mt-1 min-w-44 origin-(--transform-origin) overflow-hidden rounded-xl border border-[#e3e3e3] bg-white p-1 shadow-[0_4px_16px_rgba(0,0,0,0.12)] transition-[opacity,scale] duration-150 ease-out data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:scale-95 data-ending-style:opacity-0 motion-reduce:transition-none"
         sideOffset={4}
       >
         {pilihan.map((item) => (

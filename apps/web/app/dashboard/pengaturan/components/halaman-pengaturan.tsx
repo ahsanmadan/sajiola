@@ -10,7 +10,7 @@ export function HalamanPengaturan({
   children?: ReactNode;
 }) {
   return (
-    <div className="mx-auto w-full max-w-[784px] px-8 py-10">
+    <div className="masuk-halaman mx-auto w-full max-w-[784px] px-8 py-10">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl leading-8 font-semibold tracking-[-0.02em] text-[#101010]">
           {judul}

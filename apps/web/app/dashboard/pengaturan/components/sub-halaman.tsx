@@ -19,7 +19,7 @@ export function SubHalaman({
   children?: ReactNode;
 }) {
   return (
-    <div className="mx-auto w-full max-w-[784px] px-8 py-10">
+    <div className="masuk-halaman mx-auto w-full max-w-[784px] px-8 py-10">
       <button
         className="inline-flex items-center gap-2 rounded-full text-[13px] leading-5 text-[#4a4a4a] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#101010]"
         onClick={onKembali}

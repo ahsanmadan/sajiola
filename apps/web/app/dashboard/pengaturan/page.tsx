@@ -102,7 +102,7 @@ export default function DashboardPengaturan() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[784px] px-8 py-10">
+    <div className="masuk-halaman mx-auto w-full max-w-[784px] px-8 py-10">
       <div className="flex flex-wrap items-center gap-3">
         <span
           aria-hidden="true"

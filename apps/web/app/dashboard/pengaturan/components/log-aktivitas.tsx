@@ -385,7 +385,7 @@ export function HalamanLogAktivitas({
   }
 
   return (
-    <div className="px-4 pt-4 pb-10">
+    <div className="masuk-halaman px-4 pt-4 pb-10">
       <div className="flex items-center gap-2">
         <button
           aria-label="Kembali ke Umum"

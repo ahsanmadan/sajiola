@@ -32,9 +32,9 @@ export function Dialog({
       }}
       open={buka}
     >
-      <DialogBackdrop className="fixed inset-0 z-50 bg-black/40" />
+      <DialogBackdrop className="fixed inset-0 z-50 bg-black/40 transition-opacity duration-200 data-starting-style:opacity-0 data-ending-style:opacity-0 motion-reduce:transition-none" />
       <DialogContent
-        className={`z-50 max-h-[calc(100dvh-2rem)] gap-0 overflow-y-auto rounded-[20px] border-0 bg-white shadow-[0_16px_48px_rgba(0,0,0,0.24)] focus:outline-none ${
+        className={`z-50 max-h-[calc(100dvh-2rem)] origin-(--transform-origin) gap-0 overflow-y-auto rounded-[20px] border-0 bg-white shadow-[0_16px_48px_rgba(0,0,0,0.24)] transition-[opacity,scale] duration-200 ease-out focus:outline-none data-starting-style:scale-[0.98] data-starting-style:opacity-0 data-ending-style:scale-[0.98] data-ending-style:opacity-0 motion-reduce:transition-none ${
           lebar
             ? "w-[min(980px,calc(100vw-2rem))] p-6"
             : "w-[min(620px,calc(100vw-2rem))] p-5"
