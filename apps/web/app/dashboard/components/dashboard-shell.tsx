@@ -1,0 +1,139 @@
+"use client";
+
+import { Provider as SidebarProvider } from "@animate-ui/react/primitives/sidebar";
+import { usePathname } from "next/navigation";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { DashboardSidebar } from "./dashboard-sidebar";
+import { PengaturanSidebar } from "./pengaturan-sidebar";
+
+const posisiGulir = new Map<string, number>();
+
+export function DashboardShell({
+  defaultOpen,
+  children,
+}: {
+  defaultOpen: boolean;
+  children: ReactNode;
+}) {
+  const pathname = usePathname();
+  const diPengaturan = pathname.startsWith("/dashboard/pengaturan");
+  const [open, setOpen] = useState(() => (diPengaturan ? false : defaultOpen));
+  const terbuka = open;
+  const [panelPengaturan, setPanelPengaturan] = useState(diPengaturan);
+  const [animasiMasuk, setAnimasiMasuk] = useState(false);
+  const pathnameSebelumnya = useRef(pathname);
+  const mainRef = useRef<HTMLElement>(null);
+  const pathnameAktif = useRef(pathname);
+
+  useEffect(() => {
+    const main = mainRef.current;
+    if (!main) return;
+    const bacaPosisi = () =>
+      getComputedStyle(main).overflowY === "auto"
+        ? main.scrollTop
+        : window.scrollY;
+    const simpan = () =>
+      posisiGulir.set(pathnameAktif.current, bacaPosisi());
+    const klik = (e: MouseEvent) => {
+      if (
+        e.defaultPrevented ||
+        e.button !== 0 ||
+        e.metaKey ||
+        e.ctrlKey ||
+        e.shiftKey ||
+        e.altKey
+      ) {
+        return;
+      }
+      const a = (e.target as Element | null)?.closest("a[href]");
+      if (!a || (a as HTMLAnchorElement).target === "_blank") return;
+      const url = new URL((a as HTMLAnchorElement).href);
+      if (url.origin === location.origin && url.pathname !== location.pathname) {
+        simpan();
+      }
+    };
+    document.addEventListener("click", klik, true);
+    window.addEventListener("popstate", simpan, true);
+    return () => {
+      document.removeEventListener("click", klik, true);
+      window.removeEventListener("popstate", simpan, true);
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    pathnameAktif.current = pathname;
+    const main = mainRef.current;
+    if (!main) return;
+    const ke = posisiGulir.get(pathname) ?? 0;
+    const pulihkan = () => {
+      if (getComputedStyle(main).overflowY === "auto") {
+        main.scrollTo({ top: ke, behavior: "instant" });
+      } else {
+        window.scrollTo({ top: ke, behavior: "instant" });
+      }
+    };
+    pulihkan();
+    const raf = requestAnimationFrame(pulihkan);
+    return () => cancelAnimationFrame(raf);
+  }, [pathname]);
+
+  useEffect(() => {
+    const sebelumnya = pathnameSebelumnya.current;
+    pathnameSebelumnya.current = pathname;
+
+    if (diPengaturan) {
+      const masukDariLuar =
+        !sebelumnya.startsWith("/dashboard/pengaturan") &&
+        sebelumnya !== pathname;
+      setPanelPengaturan(true);
+      setOpen(false);
+      if (masukDariLuar) setAnimasiMasuk(true);
+      return;
+    }
+
+    setAnimasiMasuk(false);
+    const timer = window.setTimeout(() => setPanelPengaturan(false), 200);
+    return () => window.clearTimeout(timer);
+  }, [diPengaturan, pathname]);
+
+  return (
+    <SidebarProvider
+      className="group isolate flex min-h-dvh flex-col bg-[#0a0a0a] md:h-dvh md:flex-row md:overflow-hidden"
+      data-collapsible={terbuka ? "" : "icon"}
+      onOpenChange={setOpen}
+      open={terbuka}
+    >
+      {diPengaturan ? null : (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-x-0 bottom-0 -z-10 h-[25rem] bg-no-repeat"
+          style={{
+            backgroundImage:
+              "linear-gradient(rgba(70,131,17,0) 81.93%, rgba(70,131,17,0.4) 96.87%, rgba(176,202,16,0.4) 100%)",
+            backgroundPosition: "0 100%",
+            backgroundSize: "100% 100vh",
+          }}
+        />
+      )}
+      <DashboardSidebar current={pathname} />
+      {panelPengaturan ? (
+        <PengaturanSidebar
+          animasiMasuk={animasiMasuk}
+          closing={!diPengaturan}
+        />
+      ) : null}
+      <main
+        className="relative min-w-0 flex-1 bg-white md:mb-1 md:ml-1 md:mr-1 md:mt-1 md:min-h-0 md:overflow-y-auto md:scroll-smooth md:rounded-2xl"
+        ref={mainRef}
+      >
+        {children}
+      </main>
+    </SidebarProvider>
+  );
+}

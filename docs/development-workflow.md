@@ -46,4 +46,8 @@ Satu commit sebaiknya menjelaskan satu langkah yang mudah dipahami. Boleh ada be
 
 GitHub Actions menjalankan pemeriksaan judul PR/pesan commit, typecheck, dan build. Commit merge otomatis pada rilis `main` tidak diperiksa sebagai commit biasa; commit perubahan di dalamnya tetap diperiksa. `Validate` wajib lulus untuk PR ke `develop` maupun `main`. Jangan melewati atau menonaktifkan pemeriksaan.
 
+feat/dashboard
+Lindungi `develop` dan `main` dengan ruleset yang mewajibkan pull request, pemeriksaan CI, dan riwayat linear, serta memblokir force-push dan penghapusan branch. Sampai ruleset aktif, CI hanya melaporkan status dan tidak memblokir merge atau push langsung; gunakan disiplin PR secara manual.
+=======
 CD/deployment belum dikonfigurasi.
+develop

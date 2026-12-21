@@ -8,6 +8,10 @@
     ],
     "strict": true,
     "noEmit": true,
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./*"]
+    },
     "module": "esnext",
     "moduleResolution": "bundler",
     "jsx": "react-jsx",
