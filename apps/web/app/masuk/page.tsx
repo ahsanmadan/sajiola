@@ -235,13 +235,17 @@ export default function MasukPage() {
               <p className="text-[14px] leading-5 text-auth-ink">
                 Baru di Sajiola?{" "}
                 <AnimatedButton
-                  className="inline-flex cursor-default items-center gap-1 border-0 bg-transparent p-0 text-[14px] leading-5 font-[500] text-[#2c6ecb]"
-                  disabled
+                  asChild
+                  className="inline-flex items-center gap-1 border-0 bg-transparent p-0 text-[14px] leading-5 font-[500] text-[#2c6ecb]"
                   hoverScale={1.02}
-                  tapScale={1}
-                  type="button"
+                  tapScale={0.98}
                 >
-                  Mulai →
+                  <Link
+                    className={`rounded-sm no-underline ${ringFokus}`}
+                    href="/onboarding"
+                  >
+                    Mulai →
+                  </Link>
                 </AnimatedButton>
               </p>
             </Effect>
