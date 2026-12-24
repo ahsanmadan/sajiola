@@ -105,7 +105,7 @@ export function DashboardShell({
 
   return (
     <SidebarProvider
-      className="group isolate flex min-h-dvh flex-col bg-[#0a0a0a] md:h-dvh md:flex-row md:overflow-hidden"
+      className="sajiola-scroll-theme group isolate flex min-h-dvh flex-col bg-[#0a0a0a] md:h-dvh md:flex-row md:overflow-hidden"
       data-collapsible={terbuka ? "" : "icon"}
       onOpenChange={setOpen}
       open={terbuka}

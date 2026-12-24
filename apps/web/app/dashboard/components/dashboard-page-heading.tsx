@@ -1,12 +1,15 @@
 import type { ReactNode } from "react";
+import { PageTransitionShared } from "@/components/animate-ui/components/page-transition";
 
 export function DashboardPageHeading({
   title,
   icon,
+  sharedName,
   size = "base",
 }: {
   title: string;
   icon: ReactNode;
+  sharedName?: string;
   size?: "base" | "large";
 }) {
   return (
@@ -17,7 +20,16 @@ export function DashboardPageHeading({
           : "text-base leading-[1.2]"
       }`}
     >
-      {icon}
+      {sharedName ? (
+        <PageTransitionShared
+          className="relative grid size-5 shrink-0 place-items-center"
+          name={sharedName}
+        >
+          {icon}
+        </PageTransitionShared>
+      ) : (
+        icon
+      )}
       {title}
     </h1>
   );
