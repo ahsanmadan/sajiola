@@ -11,6 +11,8 @@ import {
   Storefront,
   Trash,
 } from "@phosphor-icons/react";
+import { Location01Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { useEffect, useState } from "react";
 import { Dialog } from "@/components/animate-ui/dialog";
 import { BidangPilih } from "../components/bidang-pilih";
@@ -390,7 +392,18 @@ export default function PengaturanLokasi() {
   }
 
   return (
-    <HalamanPengaturan judul="Lokasi">
+    <HalamanPengaturan
+      ikon={
+        <HugeiconsIcon
+          aria-hidden="true"
+          color="currentColor"
+          icon={Location01Icon}
+          size={20}
+          strokeWidth={1.5}
+        />
+      }
+      judul="Lokasi"
+    >
       <Bagian
         judul="Semua lokasi"
         keterangan="Menggunakan 1 dari 2 lokasi aktif yang tersedia"

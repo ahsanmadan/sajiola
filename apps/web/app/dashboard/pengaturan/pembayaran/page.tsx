@@ -10,6 +10,8 @@ import {
   Timer,
   Wallet,
 } from "@phosphor-icons/react";
+import { CreditCardIcon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { useState } from "react";
 import { Dialog } from "@/components/animate-ui/dialog";
 import { BidangPilih } from "../components/bidang-pilih";
@@ -247,6 +249,15 @@ export default function PengaturanPembayaran() {
   return (
     <HalamanPengaturan
       aksi={<TombolPil garis onClick={() => setDialogKatalog(true)}>Lihat katalog</TombolPil>}
+      ikon={
+        <HugeiconsIcon
+          aria-hidden="true"
+          color="currentColor"
+          icon={CreditCardIcon}
+          size={20}
+          strokeWidth={1.5}
+        />
+      }
       judul="Pembayaran"
     >
       <Bagian

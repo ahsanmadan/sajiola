@@ -1,51 +1,54 @@
 "use client";
 
-import { CaretLeft, MagnifyingGlass, Storefront } from "@phosphor-icons/react";
 import {
-  Bell,
-  CreditCard,
-  MapPin,
-  Scroll,
-  Truck,
-  User,
-  Users,
-} from "@phosphor-icons/react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+  ArrowLeft01Icon,
+  CreditCardIcon,
+  FileSecurityIcon,
+  Location01Icon,
+  Notification03Icon,
+  Search01Icon,
+  Store01Icon,
+  TruckDeliveryIcon,
+  UserGroupIcon,
+  UserIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import {
   FlipButton,
   FlipButtonBack,
   FlipButtonFront,
 } from "@/components/animate-ui/buttons/flip";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 const menuPengaturan = [
-  { href: "/dashboard/pengaturan", label: "Umum", icon: Storefront },
-  { href: "/dashboard/pengaturan/pengguna", label: "Pengguna", icon: Users },
+  { href: "/dashboard/pengaturan", label: "Umum", icon: Store01Icon },
+  { href: "/dashboard/pengaturan/pengguna", label: "Pengguna", icon: UserGroupIcon },
   {
     href: "/dashboard/pengaturan/pembayaran",
     label: "Pembayaran",
-    icon: CreditCard,
+    icon: CreditCardIcon,
   },
   {
     href: "/dashboard/pengaturan/pelanggan",
     label: "Akun pelanggan",
-    icon: User,
+    icon: UserIcon,
   },
   {
     href: "/dashboard/pengaturan/pengiriman",
     label: "Pengiriman dan pengantaran",
-    icon: Truck,
+    icon: TruckDeliveryIcon,
   },
-  { href: "/dashboard/pengaturan/lokasi", label: "Lokasi", icon: MapPin },
+  { href: "/dashboard/pengaturan/lokasi", label: "Lokasi", icon: Location01Icon },
   {
     href: "/dashboard/pengaturan/notifikasi",
     label: "Notifikasi",
-    icon: Bell,
+    icon: Notification03Icon,
   },
   {
     href: "/dashboard/pengaturan/kebijakan",
     label: "Kebijakan",
-    icon: Scroll,
+    icon: FileSecurityIcon,
   },
 ];
 
@@ -91,11 +94,13 @@ export function PengaturanSidebar({
               className={`group/header rounded-lg text-white no-underline ${focusRing}`}
               href="/dashboard"
             >
-              <CaretLeft
+              <HugeiconsIcon
                 aria-hidden="true"
                 className="shrink-0 text-white/70 transition-colors group-hover/header:text-white"
+                color="currentColor"
+                icon={ArrowLeft01Icon}
                 size={18}
-                weight="bold"
+                strokeWidth={1.5}
               />
               <span className="grid h-8 items-center [transform-style:preserve-3d]">
                 <FlipButtonFront
@@ -117,10 +122,13 @@ export function PengaturanSidebar({
 
         <div className="px-4 pb-3">
           <div className="relative">
-            <MagnifyingGlass
+            <HugeiconsIcon
               aria-hidden="true"
               className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-white/50"
+              color="currentColor"
+              icon={Search01Icon}
               size={16}
+              strokeWidth={1.5}
             />
             <input
               aria-label="Cari pengaturan"
@@ -168,14 +176,17 @@ export function PengaturanSidebar({
                     }`}
                     href={item.href}
                   >
-                    <Icon
+                    <HugeiconsIcon
                       aria-hidden="true"
                       className={`shrink-0 transition-[color,opacity] duration-150 ease-[cubic-bezier(0.25,0.1,0.25,1)] ${
                         aktif
                           ? "text-[#fcfcfc] opacity-100"
                           : "text-[#8c8c8c] opacity-90 group-hover/item:text-[#dcdcdc] group-hover/item:opacity-100 group-focus-visible/item:text-[#dcdcdc] group-focus-visible/item:opacity-100"
                       }`}
+                      color="currentColor"
+                      icon={Icon}
                       size={20}
+                      strokeWidth={1.5}
                     />
                     <span className="min-w-0 flex-1">{item.label}</span>
                   </Link>
