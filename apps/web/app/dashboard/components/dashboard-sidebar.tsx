@@ -99,6 +99,30 @@ function NavLink({
   );
 }
 
+function NavSubLink({
+  href,
+  label,
+  active,
+}: {
+  href: string;
+  label: string;
+  active: boolean;
+}) {
+  return (
+    <Link
+      aria-current={active ? "page" : undefined}
+      className={`flex h-[30px] items-center rounded-lg pr-3 pl-[43px] text-[13px] no-underline transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70 ${
+        active
+          ? "bg-white/[0.12] font-medium text-white"
+          : "text-white/60 hover:bg-white/[0.08] hover:text-white"
+      }`}
+      href={href}
+    >
+      {label}
+    </Link>
+  );
+}
+
 export function DashboardSidebar({ current }: { current: string }) {
   const { open, toggleSidebar } = useSidebar();
 
@@ -192,16 +216,74 @@ export function DashboardSidebar({ current }: { current: string }) {
             id="dashboard-nav"
           >
             <ul className="flex flex-col gap-0.5 px-3 pt-2">
-              {navItems.map((item) => (
-                <li className="relative" key={item.href}>
-                  <NavLink
-                    active={item.href === current}
-                    href={item.href}
-                    icon={item.icon}
-                    label={item.label}
-                  />
-                </li>
-              ))}
+              {navItems.map((item) => {
+                const inSection =
+                  current === item.href ||
+                  (item.href !== "/dashboard" &&
+                    current.startsWith(`${item.href}/`));
+                const hasSelectedSubnav =
+                  (item.href === "/dashboard/pesanan" &&
+                    current.startsWith(`${item.href}/draf`)) ||
+                  (item.href === "/dashboard/menu" && inSection);
+                return (
+                  <li className="relative" key={item.href}>
+                    <NavLink
+                      active={inSection && (!open || !hasSelectedSubnav)}
+                      href={item.href}
+                      icon={item.icon}
+                      label={item.label}
+                    />
+                    {item.href === "/dashboard/pesanan" && inSection ? (
+                      <ul
+                        aria-label="Subnavigasi pesanan"
+                        className="mt-1 flex flex-col gap-0.5 group-data-[collapsible=icon]:hidden"
+                      >
+                        <li>
+                          <NavSubLink
+                            active={current.startsWith(`${item.href}/draf`)}
+                            href={`${item.href}/draf`}
+                            label="Draf"
+                          />
+                        </li>
+                      </ul>
+                    ) : null}
+                    {item.href === "/dashboard/menu" && inSection ? (
+                      <ul
+                        aria-label="Subnavigasi Menu dan Porsi"
+                        className="mt-1 flex flex-col gap-0.5 group-data-[collapsible=icon]:hidden"
+                      >
+                        <li>
+                          <NavSubLink
+                            active={
+                              current === item.href ||
+                              current.startsWith(`${item.href}/baru`) ||
+                              (current.startsWith(`${item.href}/`) &&
+                                !current.startsWith(`${item.href}/kategori`) &&
+                                !current.startsWith(`${item.href}/inventaris`))
+                            }
+                            href={item.href}
+                            label="Menu"
+                          />
+                        </li>
+                        <li>
+                          <NavSubLink
+                            active={current === `${item.href}/kategori`}
+                            href={`${item.href}/kategori`}
+                            label="Kategori"
+                          />
+                        </li>
+                        <li>
+                          <NavSubLink
+                            active={current === `${item.href}/inventaris`}
+                            href={`${item.href}/inventaris`}
+                            label="Inventaris"
+                          />
+                        </li>
+                      </ul>
+                    ) : null}
+                  </li>
+                );
+              })}
             </ul>
           </nav>
 
