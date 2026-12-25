@@ -12,7 +12,7 @@ Public marketing page for Indonesian catering business owners and operators. Exp
 - Use a white page canvas to match the user's Shopify POS reference; retain leaf-green as the accent and quiet neutral contrast for placeholders and dividers.
 - Layout is editorial and left-aligned. Use product media only when approved, accurate assets exist.
 - Empty asset slots are neutral grey boxes that preserve their planned aspect ratio and visibly say **“Aset belum tersedia”** with a short description of the intended asset.
-- Supplied brand assets: `apps/web/public/assets/sajiola-logo.png` (wordmark) and `apps/web/public/assets/sajiola-mark.png` (mark), both transparent PNGs.
+- Supplied brand assets: `sajiola-wordmark-hijau-muda.png` and `sajiola-inisial-hijau-muda.png` for dark surfaces, `sajiola-wordmark-hijau-tua.png` and `sajiola-inisial-hijau-tua.png` for light surfaces, plus white variants for contrast needs. All are transparent PNGs under `apps/web/public/assets/`.
 - Do not substitute stock photos, customer logos, testimonials, or invented product screenshots.
 
 ## Type and layout
