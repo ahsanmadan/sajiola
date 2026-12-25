@@ -11,8 +11,11 @@ import {
   Package,
   Storefront,
 } from "@phosphor-icons/react";
+import { Settings01Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { useState } from "react";
 import { Dialog } from "@/components/animate-ui/dialog";
+import { DashboardPageHeading } from "../components/dashboard-page-heading";
 import { BidangPilih } from "./components/bidang-pilih";
 import { HalamanLogAktivitas } from "./components/log-aktivitas";
 import { MenuPilihan } from "./components/menu-pilihan";
@@ -103,17 +106,18 @@ export default function DashboardPengaturan() {
 
   return (
     <div className="masuk-halaman mx-auto w-full max-w-[784px] px-8 py-10">
-      <div className="flex flex-wrap items-center gap-3">
-        <span
-          aria-hidden="true"
-          className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-[#e02b1d] text-[13px] font-semibold text-white"
-        >
-          AF
-        </span>
-        <h1 className="text-2xl leading-8 font-semibold tracking-[-0.02em] text-[#101010]">
-          Aisyah Food Healthy
-        </h1>
-      </div>
+      <DashboardPageHeading
+        icon={
+          <HugeiconsIcon
+            aria-hidden="true"
+            color="currentColor"
+            icon={Settings01Icon}
+            size={20}
+            strokeWidth={1.5}
+          />
+        }
+        title="Pengaturan"
+      />
 
       <section
         aria-labelledby="langkah-usaha"

@@ -5,6 +5,8 @@ import {
   Highlight,
   useSidebar,
 } from "@animate-ui/react/primitives/sidebar";
+import { ArchiveIcon, ChartLineData01Icon, Home01Icon, Notification03Icon, RepeatIcon, RiceBowl01Icon, Settings01Icon, SidebarLeftIcon, UserGroupIcon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Tooltip,
   TooltipContent,
@@ -13,25 +15,17 @@ import {
 } from "@ui-sdk/react/tooltip";
 import Image from "next/image";
 import Link from "next/link";
-import {
-  ArrowsClockwise,
-  Bell,
-  BowlFood,
-  ChartLineUp,
-  GearSix,
-  Receipt,
-  SidebarSimple,
-  SquaresFour,
-  Users,
-} from "@phosphor-icons/react";
+import type { ComponentProps } from "react";
+
+type NavIcon = ComponentProps<typeof HugeiconsIcon>["icon"];
 
 const navItems = [
-  { href: "/dashboard", label: "Beranda", icon: SquaresFour },
-  { href: "/dashboard/pesanan", label: "Pesanan", icon: Receipt },
-  { href: "/dashboard/langganan", label: "Langganan", icon: ArrowsClockwise },
-  { href: "/dashboard/menu", label: "Menu dan Porsi", icon: BowlFood },
-  { href: "/dashboard/pelanggan", label: "Pelanggan", icon: Users },
-  { href: "/dashboard/laporan", label: "Laporan", icon: ChartLineUp },
+  { href: "/dashboard", label: "Beranda", icon: Home01Icon },
+  { href: "/dashboard/pesanan", label: "Pesanan", icon: ArchiveIcon },
+  { href: "/dashboard/langganan", label: "Langganan", icon: RepeatIcon },
+  { href: "/dashboard/menu", label: "Menu dan Porsi", icon: RiceBowl01Icon },
+  { href: "/dashboard/pelanggan", label: "Pelanggan", icon: UserGroupIcon },
+  { href: "/dashboard/laporan", label: "Laporan", icon: ChartLineData01Icon },
 ];
 
 const focusRing =
@@ -67,34 +61,68 @@ function NavLink({
   label,
   icon: Icon,
   active,
+  transitionTypes,
 }: {
   href: string;
   label: string;
-  icon: typeof SquaresFour;
+  icon: NavIcon;
   active?: boolean;
+  transitionTypes?: string[];
 }) {
   const { open } = useSidebar();
 
   return (
     <Link
       aria-current={active ? "page" : undefined}
-      className={`relative isolate flex items-center gap-3 overflow-hidden rounded-lg px-3 py-2 text-sm no-underline transition-[width,height,padding] ${focusRing} ${
+      className={`group relative isolate flex h-[30px] items-center gap-3 overflow-hidden rounded-[0.75rem] px-3 py-0 text-sm no-underline transition-[width,height,padding,background-color,color] ${focusRing} ${
         active
           ? "font-medium text-white"
-          : "text-white/60 hover:bg-white/[0.08] hover:text-white"
+          : "text-white/60 hover:bg-[#1a1a1a] hover:text-white"
       } group-data-[collapsible=icon]:p-2 group-data-[collapsible=icon]:size-9`}
       data-sidebar="menu-button"
       href={href}
       title={open ? undefined : label}
+      transitionTypes={transitionTypes}
     >
-      <Icon aria-hidden="true" className="relative shrink-0" size={19} />
+      <HugeiconsIcon
+        aria-hidden="true"
+        className="relative shrink-0"
+        color="currentColor"
+        icon={Icon}
+        size={19}
+        strokeWidth={1.5}
+      />
       <span className="relative truncate">{label}</span>
       {active ? (
         <span
           aria-hidden="true"
-          className="absolute inset-0 -z-10 rounded-lg bg-white/[0.12]"
+          className="absolute inset-0 -z-10 rounded-[0.75rem] bg-gradient-to-b from-[#303030] to-[#202020] shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_1px_2px_rgba(0,0,0,0.24)]"
         />
       ) : null}
+    </Link>
+  );
+}
+
+function NavSubLink({
+  href,
+  label,
+  active,
+}: {
+  href: string;
+  label: string;
+  active: boolean;
+}) {
+  return (
+    <Link
+      aria-current={active ? "page" : undefined}
+      className={`group flex h-[30px] items-center rounded-[0.75rem] pr-3 pl-[43px] text-[13px] no-underline transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70 ${
+        active
+          ? "bg-gradient-to-b from-[#303030] to-[#202020] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_1px_2px_rgba(0,0,0,0.24)]"
+          : "text-white/60 hover:bg-[#1a1a1a] hover:text-white"
+      }`}
+      href={href}
+    >
+      {label}
     </Link>
   );
 }
@@ -119,12 +147,18 @@ export function DashboardSidebar({ current }: { current: string }) {
           className={`rounded-lg p-2 text-white/70 hover:bg-white/[0.08] hover:text-white ${focusRing}`}
           href="/dashboard/pengaturan"
         >
-          <GearSix aria-hidden="true" size={20} />
+          <HugeiconsIcon
+            aria-hidden="true"
+            color="currentColor"
+            icon={Settings01Icon}
+            size={20}
+            strokeWidth={1.5}
+          />
         </Link>
       </header>
 
       <Container
-        className="sticky top-0 hidden h-dvh w-[13.75rem] flex-col group-data-[collapsible=icon]:w-[3.75rem] md:flex"
+        className="sticky top-0 hidden h-dvh w-60 flex-col group-data-[collapsible=icon]:w-[3.75rem] md:flex"
         role="complementary"
       >
         <Highlight className="flex size-full flex-col">
@@ -160,10 +194,13 @@ export function DashboardSidebar({ current }: { current: string }) {
                     src="/assets/sajiola-inisial-hijau-muda.png"
                     width={1024}
                   />
-                  <SidebarSimple
+                  <HugeiconsIcon
                     aria-hidden="true"
+                    color="currentColor"
                     className="col-start-1 row-start-1 size-5 opacity-0 transition-opacity group-hover/logo:opacity-100 group-focus-visible/logo:opacity-100"
+                    icon={SidebarLeftIcon}
                     size={20}
+                    strokeWidth={1.5}
                   />
                 </TooltipTrigger>
                 <TooltipHint label="Perluas navigasi" sideOffset={16} />
@@ -179,7 +216,13 @@ export function DashboardSidebar({ current }: { current: string }) {
                   onClick={toggleSidebar}
                   type="button"
                 >
-                  <SidebarSimple aria-hidden="true" className="size-5" size={20} />
+                  <HugeiconsIcon
+                    aria-hidden="true"
+                    color="currentColor"
+                    icon={SidebarLeftIcon}
+                    size={20}
+                    strokeWidth={1.5}
+                  />
                 </TooltipTrigger>
                 <TooltipHint label="Sembunyikan navigasi" sideOffset={20} />
               </Tooltip>
@@ -191,17 +234,80 @@ export function DashboardSidebar({ current }: { current: string }) {
             className="flex flex-1 flex-col overflow-y-auto"
             id="dashboard-nav"
           >
-            <ul className="flex flex-col gap-0.5 px-3 pt-2">
-              {navItems.map((item) => (
-                <li className="relative" key={item.href}>
-                  <NavLink
-                    active={item.href === current}
-                    href={item.href}
-                    icon={item.icon}
-                    label={item.label}
-                  />
-                </li>
-              ))}
+            <ul className="flex flex-col gap-0.5 px-[14.725px] pt-2 group-data-[collapsible=icon]:px-3">
+              {navItems.map((item) => {
+                const inSection =
+                  current === item.href ||
+                  (item.href !== "/dashboard" &&
+                    current.startsWith(`${item.href}/`));
+                const hasSelectedSubnav =
+                  (item.href === "/dashboard/pesanan" &&
+                    current.startsWith(`${item.href}/draf`)) ||
+                  (item.href === "/dashboard/menu" && inSection);
+                return (
+                  <li className="relative" key={item.href}>
+                    <NavLink
+                      active={inSection && (!open || !hasSelectedSubnav)}
+                      href={item.href}
+                      icon={item.icon}
+                      label={item.label}
+                      transitionTypes={
+                        item.href === "/dashboard/pesanan" && inSection && current !== item.href
+                          ? ["nav-back"]
+                          : undefined
+                      }
+                    />
+                    {item.href === "/dashboard/pesanan" && inSection ? (
+                      <ul
+                        aria-label="Subnavigasi pesanan"
+                        className="mt-1 flex flex-col gap-0.5 group-data-[collapsible=icon]:hidden"
+                      >
+                        <li>
+                          <NavSubLink
+                            active={current.startsWith(`${item.href}/draf`)}
+                            href={`${item.href}/draf`}
+                            label="Draf"
+                          />
+                        </li>
+                      </ul>
+                    ) : null}
+                    {item.href === "/dashboard/menu" && inSection ? (
+                      <ul
+                        aria-label="Subnavigasi Menu dan Porsi"
+                        className="mt-1 flex flex-col gap-0.5 group-data-[collapsible=icon]:hidden"
+                      >
+                        <li>
+                          <NavSubLink
+                            active={
+                              current === item.href ||
+                              current.startsWith(`${item.href}/baru`) ||
+                              (current.startsWith(`${item.href}/`) &&
+                                !current.startsWith(`${item.href}/kategori`) &&
+                                !current.startsWith(`${item.href}/inventaris`))
+                            }
+                            href={item.href}
+                            label="Menu"
+                          />
+                        </li>
+                        <li>
+                          <NavSubLink
+                            active={current === `${item.href}/kategori`}
+                            href={`${item.href}/kategori`}
+                            label="Kategori"
+                          />
+                        </li>
+                        <li>
+                          <NavSubLink
+                            active={current === `${item.href}/inventaris`}
+                            href={`${item.href}/inventaris`}
+                            label="Inventaris"
+                          />
+                        </li>
+                      </ul>
+                    ) : null}
+                  </li>
+                );
+              })}
             </ul>
           </nav>
 
@@ -211,7 +317,7 @@ export function DashboardSidebar({ current }: { current: string }) {
               <NavLink
                 active={current === "/dashboard/pengaturan"}
                 href="/dashboard/pengaturan"
-                icon={GearSix}
+                icon={Settings01Icon}
                 label="Pengaturan"
               />
             </div>
@@ -221,7 +327,14 @@ export function DashboardSidebar({ current }: { current: string }) {
               className={`relative mt-0.5 flex items-center gap-3 overflow-hidden rounded-lg px-3 py-2 text-sm text-white/60 no-underline hover:bg-white/[0.08] hover:text-white ${focusRing} group-data-[collapsible=icon]:size-9 group-data-[collapsible=icon]:p-2`}
               type="button"
             >
-              <Bell aria-hidden="true" className="relative shrink-0" size={19} />
+              <HugeiconsIcon
+                aria-hidden="true"
+                className="relative shrink-0"
+                color="currentColor"
+                icon={Notification03Icon}
+                size={19}
+                strokeWidth={1.5}
+              />
               <span className="relative truncate">Notifikasi</span>
             </button>
             <div className="mt-2 flex items-center gap-3 rounded-lg px-3 py-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">

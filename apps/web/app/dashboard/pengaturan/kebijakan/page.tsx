@@ -9,6 +9,8 @@ import {
   Scales,
   Truck,
 } from "@phosphor-icons/react";
+import { FileSecurityIcon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { useState } from "react";
 import { Dialog } from "@/components/animate-ui/dialog";
 import { BidangPilih } from "../components/bidang-pilih";
@@ -141,7 +143,18 @@ export default function PengaturanKebijakan() {
   }
 
   return (
-    <HalamanPengaturan judul="Kebijakan">
+    <HalamanPengaturan
+      ikon={
+        <HugeiconsIcon
+          aria-hidden="true"
+          color="currentColor"
+          icon={FileSecurityIcon}
+          size={20}
+          strokeWidth={1.5}
+        />
+      }
+      judul="Kebijakan"
+    >
       <Bagian
         judul="Aturan pengembalian dan pembatalan"
         keterangan="Tetapkan ketentuan dan biaya untuk permintaan pengembalian dan pembatalan"

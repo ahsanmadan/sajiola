@@ -7,8 +7,11 @@ import {
   Storefront,
   X,
 } from "@phosphor-icons/react";
+import { ChartLineData01Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { useEffect, useRef, useState } from "react";
 import { Dialog } from "@/components/animate-ui/dialog";
+import { DashboardPageHeading } from "../../components/dashboard-page-heading";
 import { BidangPilih } from "./bidang-pilih";
 import { Catatan, TombolPil } from "./potongan";
 
@@ -403,9 +406,18 @@ export function HalamanLogAktivitas({
           <Storefront aria-hidden="true" size={16} />
           Umum
         </button>
-        <h1 className="text-[13px] leading-5 font-medium text-[#101010]">
-          Log aktivitas usaha
-        </h1>
+        <DashboardPageHeading
+          icon={
+            <HugeiconsIcon
+              aria-hidden="true"
+              color="currentColor"
+              icon={ChartLineData01Icon}
+              size={20}
+              strokeWidth={1.5}
+            />
+          }
+          title="Log aktivitas usaha"
+        />
         <TombolPil
           className="ml-auto"
           garis

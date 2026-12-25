@@ -11,6 +11,7 @@ import {
 } from "react";
 import { DashboardSidebar } from "./dashboard-sidebar";
 import { PengaturanSidebar } from "./pengaturan-sidebar";
+import { MenuCatalogProvider } from "../menu/menu-catalog";
 
 const posisiGulir = new Map<string, number>();
 
@@ -104,7 +105,7 @@ export function DashboardShell({
 
   return (
     <SidebarProvider
-      className="group isolate flex min-h-dvh flex-col bg-[#0a0a0a] md:h-dvh md:flex-row md:overflow-hidden"
+      className="sajiola-scroll-theme group isolate flex min-h-dvh flex-col bg-[#0a0a0a] md:h-dvh md:flex-row md:overflow-hidden"
       data-collapsible={terbuka ? "" : "icon"}
       onOpenChange={setOpen}
       open={terbuka}
@@ -132,7 +133,7 @@ export function DashboardShell({
         className="relative min-w-0 flex-1 bg-white md:mb-1 md:ml-1 md:mr-1 md:mt-1 md:min-h-0 md:overflow-y-auto md:scroll-smooth md:rounded-2xl"
         ref={mainRef}
       >
-        {children}
+        <MenuCatalogProvider>{children}</MenuCatalogProvider>
       </main>
     </SidebarProvider>
   );

@@ -8,6 +8,8 @@ import {
   Plus,
   User,
 } from "@phosphor-icons/react";
+import { UserGroupIcon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { useState } from "react";
 import { Dialog } from "@/components/animate-ui/dialog";
 import { HalamanPengaturan } from "../components/halaman-pengaturan";
@@ -408,6 +410,15 @@ export default function PengaturanPengguna() {
             Pengguna
           </TombolPil>
         </>
+      }
+      ikon={
+        <HugeiconsIcon
+          aria-hidden="true"
+          color="currentColor"
+          icon={UserGroupIcon}
+          size={20}
+          strokeWidth={1.5}
+        />
       }
       judul="Pengguna"
     >

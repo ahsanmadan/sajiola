@@ -8,7 +8,10 @@ import {
   Package,
   Repeat,
   SignIn,
+  User,
 } from "@phosphor-icons/react";
+import { UserIcon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { useState } from "react";
 import { Dialog } from "@/components/animate-ui/dialog";
 import { HalamanPengaturan } from "../components/halaman-pengaturan";
@@ -121,7 +124,18 @@ export default function PengaturanPelanggan() {
   }
 
   return (
-    <HalamanPengaturan judul="Akun pelanggan">
+    <HalamanPengaturan
+      ikon={
+        <HugeiconsIcon
+          aria-hidden="true"
+          color="currentColor"
+          icon={UserIcon}
+          size={20}
+          strokeWidth={1.5}
+        />
+      }
+      judul="Akun pelanggan"
+    >
       <Bagian judul="Tautan masuk">
         <Kartu>
           <Baris

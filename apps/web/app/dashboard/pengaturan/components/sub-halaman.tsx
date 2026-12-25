@@ -2,11 +2,22 @@
 
 import { CaretLeft } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
+import { Settings01Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { DashboardPageHeading } from "../../components/dashboard-page-heading";
 
 export function SubHalaman({
   induk,
   judul,
-  keterangan,
+  ikon = (
+    <HugeiconsIcon
+      aria-hidden="true"
+      color="currentColor"
+      icon={Settings01Icon}
+      size={20}
+      strokeWidth={1.5}
+    />
+  ),
   aksi,
   onKembali,
   children,
@@ -14,6 +25,7 @@ export function SubHalaman({
   induk: string;
   judul: string;
   keterangan?: string;
+  ikon?: ReactNode;
   aksi?: ReactNode;
   onKembali: () => void;
   children?: ReactNode;
@@ -32,16 +44,7 @@ export function SubHalaman({
       </button>
 
       <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="text-2xl leading-8 font-semibold tracking-[-0.02em] text-[#101010]">
-            {judul}
-          </h1>
-          {keterangan ? (
-            <p className="mt-1 text-[13px] leading-5 text-[#4a4a4a]">
-              {keterangan}
-            </p>
-          ) : null}
-        </div>
+        <DashboardPageHeading icon={ikon} title={judul} />
         {aksi ? <div className="flex items-center gap-2">{aksi}</div> : null}
       </div>
 
