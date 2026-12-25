@@ -1,20 +1,31 @@
 import type { ReactNode } from "react";
+import { Settings01Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { DashboardPageHeading } from "../../components/dashboard-page-heading";
 
 export function HalamanPengaturan({
   judul,
+  ikon = (
+    <HugeiconsIcon
+      aria-hidden="true"
+      color="currentColor"
+      icon={Settings01Icon}
+      size={20}
+      strokeWidth={1.5}
+    />
+  ),
   aksi,
   children,
 }: {
   judul: string;
+  ikon?: ReactNode;
   aksi?: ReactNode;
   children?: ReactNode;
 }) {
   return (
     <div className="masuk-halaman mx-auto w-full max-w-[784px] px-8 py-10">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl leading-8 font-semibold tracking-[-0.02em] text-[#101010]">
-          {judul}
-        </h1>
+        <DashboardPageHeading icon={ikon} title={judul} />
         {aksi ? <div className="flex items-center gap-2">{aksi}</div> : null}
       </div>
       {children ? <div className="mt-6">{children}</div> : null}

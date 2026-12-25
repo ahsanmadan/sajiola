@@ -11,7 +11,9 @@ import {
   Storefront,
   Trash,
 } from "@phosphor-icons/react";
-import { useState } from "react";
+import { Location01Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { useEffect, useState } from "react";
 import { Dialog } from "@/components/animate-ui/dialog";
 import { BidangPilih } from "../components/bidang-pilih";
 import { HalamanPengaturan } from "../components/halaman-pengaturan";
@@ -28,6 +30,7 @@ import {
   TombolPil,
 } from "../components/potongan";
 import { SubHalaman } from "../components/sub-halaman";
+import { useMenuCatalog } from "../../menu/menu-catalog";
 
 type Lokasi = {
   nama: string;
@@ -48,6 +51,7 @@ const lokasiAwal: Lokasi[] = [
 ];
 
 export default function PengaturanLokasi() {
+  const { addLocation, locations, ready } = useMenuCatalog();
   const [daftar, setDaftar] = useState(lokasiAwal);
   const [filter, setFilter] = useState("Semua");
   const [cari, setCari] = useState("");
@@ -67,6 +71,20 @@ export default function PengaturanLokasi() {
   const [alamatBaru, setAlamatBaru] = useState("");
   const [dapurFisikBaru, setDapurFisikBaru] = useState(true);
   const [utamaBaru, setUtamaBaru] = useState(false);
+  const [errorLokasi, setErrorLokasi] = useState("");
+
+  useEffect(() => {
+    if (!ready) return;
+    const tersimpan: Lokasi[] = locations.map((lokasi) => ({
+      nama: lokasi.name,
+      negara: "Indonesia",
+      status: "Aktif",
+      utama: lokasi.isPrimary,
+      alamat: "Belum diisi",
+    }));
+    setDaftar(tersimpan);
+    setTerpilih(tersimpan.find((lokasi) => lokasi.utama) ?? tersimpan[0]);
+  }, [locations, ready]);
 
   const tampil = daftar.filter((item) => {
     const cocokFilter = filter === "Semua" || item.status === filter;
@@ -166,6 +184,10 @@ export default function PengaturanLokasi() {
             gelap
             onClick={() => {
               if (!namaBaru.trim()) return;
+              if (!addLocation(namaBaru, utamaBaru)) {
+                setErrorLokasi("Nama lokasi ini sudah digunakan.");
+                return;
+              }
               setDaftar((semua) => [
                 ...semua.map((item) => ({
                   ...item,
@@ -182,12 +204,18 @@ export default function PengaturanLokasi() {
               setNamaBaru("");
               setAlamatBaru("");
               setUtamaBaru(false);
+              setErrorLokasi("");
               setTampilan("utama");
             }}
           >
             Simpan
           </TombolPil>
         </div>
+        {errorLokasi ? (
+          <p className="mt-2 text-[13px] text-red-700" role="alert">
+            {errorLokasi}
+          </p>
+        ) : null}
       </SubHalaman>
     );
   }
@@ -364,7 +392,18 @@ export default function PengaturanLokasi() {
   }
 
   return (
-    <HalamanPengaturan judul="Lokasi">
+    <HalamanPengaturan
+      ikon={
+        <HugeiconsIcon
+          aria-hidden="true"
+          color="currentColor"
+          icon={Location01Icon}
+          size={20}
+          strokeWidth={1.5}
+        />
+      }
+      judul="Lokasi"
+    >
       <Bagian
         judul="Semua lokasi"
         keterangan="Menggunakan 1 dari 2 lokasi aktif yang tersedia"

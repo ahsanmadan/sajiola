@@ -10,6 +10,8 @@ import {
   Storefront,
   Truck,
 } from "@phosphor-icons/react";
+import { TruckDeliveryIcon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { Dialog } from "@/components/animate-ui/dialog";
@@ -200,7 +202,18 @@ export default function PengaturanPengiriman() {
   }
 
   return (
-    <HalamanPengaturan judul="Pengiriman dan pengantaran">
+    <HalamanPengaturan
+      ikon={
+        <HugeiconsIcon
+          aria-hidden="true"
+          color="currentColor"
+          icon={TruckDeliveryIcon}
+          size={20}
+          strokeWidth={1.5}
+        />
+      }
+      judul="Pengiriman dan pengantaran"
+    >
       <Bagian judul="Pengiriman">
         <Kartu>
           <button

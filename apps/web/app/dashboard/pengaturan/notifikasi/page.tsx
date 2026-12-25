@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Bell,
   CalendarCheck,
   Clock,
   Code,
@@ -8,6 +9,8 @@ import {
   User,
   Users,
 } from "@phosphor-icons/react";
+import { Notification03Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { useState } from "react";
 import { Dialog } from "@/components/animate-ui/dialog";
 import { BidangPilih } from "../components/bidang-pilih";
@@ -431,7 +434,18 @@ export default function PengaturanNotifikasi() {
   }
 
   return (
-    <HalamanPengaturan judul="Notifikasi">
+    <HalamanPengaturan
+      ikon={
+        <HugeiconsIcon
+          aria-hidden="true"
+          color="currentColor"
+          icon={Notification03Icon}
+          size={20}
+          strokeWidth={1.5}
+        />
+      }
+      judul="Notifikasi"
+    >
       <Bagian
         judul="Email pengirim"
         keterangan="Email yang digunakan usaha Anda untuk mengirim dan menerima email dari pelanggan"
