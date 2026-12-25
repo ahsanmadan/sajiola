@@ -53,7 +53,7 @@ export function MenuList() {
           title="Menu"
         />
         <Link
-          className="inline-flex h-8 items-center justify-center rounded-full bg-black px-3.5 text-sm font-medium text-white no-underline hover:bg-[#303030] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="inline-flex h-7 items-center justify-center rounded-full bg-black px-3 py-1.5 text-xs leading-4 font-medium text-white no-underline transition-[background-color,box-shadow,transform] duration-[400ms] ease-[cubic-bezier(0.2,0.8,0,1)] hover:bg-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
           href="/dashboard/menu/baru"
         >
           Tambah menu
@@ -148,7 +148,7 @@ export function MenuList() {
               Tambahkan hidangan atau paket agar bisa dipakai saat menyusun draf pesanan.
             </p>
             <Link
-              className="mt-2 inline-flex h-8 items-center justify-center rounded-full bg-black px-3.5 text-sm font-medium text-white no-underline hover:bg-[#303030] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="mt-2 inline-flex h-7 items-center justify-center rounded-full bg-black px-3 py-1.5 text-xs leading-4 font-medium text-white no-underline transition-[background-color,box-shadow,transform] duration-[400ms] ease-[cubic-bezier(0.2,0.8,0,1)] hover:bg-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
               href="/dashboard/menu/baru"
             >
               Tambah menu
