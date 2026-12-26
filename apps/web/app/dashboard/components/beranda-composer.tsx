@@ -311,7 +311,7 @@ export function BerandaHome() {
 
   return (
     <div
-      className={`flex w-full items-stretch transition-[gap] duration-300 [transition-timing-function:cubic-bezier(0.2,0.8,0,1)] motion-reduce:transition-none ${
+      className={`flex w-full items-stretch transition-[gap] duration-200 [transition-timing-function:cubic-bezier(0.2,0.8,0,1)] motion-reduce:transition-none ${
         panelTerpasang
           ? "h-[calc(100dvh-8px)] min-h-0 gap-1 overflow-hidden bg-[#0a0a0a]"
           : "min-h-[calc(100dvh-8px)] gap-0 bg-white"
@@ -319,7 +319,7 @@ export function BerandaHome() {
     >
       <section
         aria-hidden={panelLebar}
-        className={`min-w-0 transition-[flex-basis,opacity] duration-300 [transition-timing-function:cubic-bezier(0.2,0.8,0,1)] motion-reduce:transition-none ${
+        className={`min-w-0 transition-[flex-basis,opacity] duration-200 [transition-timing-function:cubic-bezier(0.2,0.8,0,1)] motion-reduce:transition-none ${
           panelLebar
             ? "invisible w-0 flex-none opacity-0"
             : "min-w-0 flex-1 opacity-100"
@@ -395,10 +395,10 @@ export function BerandaHome() {
                       >
                         {daftarSaran.map((saran, index) => (
                           <span
-                            className={`absolute inset-0 block pt-2 pl-1 transition-[opacity,filter] duration-500 ease-[cubic-bezier(0.25,0.1,0.25,1)] motion-reduce:transition-none ${
+                            className={`absolute inset-0 block pt-2 pl-1 transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none ${
                               !inputFokus && saranAktif === index
-                                ? "blur-[0px] opacity-100"
-                                : "blur-[6px] opacity-0"
+                                ? "translate-y-0 opacity-100"
+                                : "translate-y-1 opacity-0"
                             }`}
                             key={saran}
                           >
@@ -406,10 +406,10 @@ export function BerandaHome() {
                           </span>
                         ))}
                         <span
-                          className={`absolute inset-0 block pt-2 pl-1 transition-[opacity,filter] duration-500 ease-[cubic-bezier(0.25,0.1,0.25,1)] motion-reduce:transition-none ${
+                          className={`absolute inset-0 block pt-2 pl-1 transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none ${
                             inputFokus
-                              ? "blur-[0px] opacity-100"
-                              : "blur-[6px] opacity-0"
+                              ? "translate-y-0 opacity-100"
+                              : "translate-y-1 opacity-0"
                           }`}
                         >
                           Bekerja dengan Asisten Sajiola
@@ -497,7 +497,7 @@ export function BerandaHome() {
                 <ul
                   aria-hidden={!saranTerbuka}
                   aria-label="Saran Asisten Sajiola"
-                  className={`flex w-full flex-col overflow-hidden transition-[max-height,opacity,padding-top] duration-400 delay-200 ease-[cubic-bezier(0.25,0.1,0.25,1)] motion-reduce:transition-none ${
+                  className={`flex w-full flex-col overflow-hidden transition-[max-height,opacity,padding-top] duration-200 ease-out motion-reduce:transition-none ${
                     saranTerbuka
                       ? "max-h-[224px] pt-1 opacity-100"
                       : "pointer-events-none max-h-0 pt-0 opacity-0"
@@ -508,7 +508,7 @@ export function BerandaHome() {
                     <li key={saran}>
                       <button
                         aria-label={`Gunakan saran: ${saran}`}
-                        className={`group flex h-10 w-full cursor-pointer items-center gap-2.5 rounded-[10px] border-0 px-2.5 text-left text-[13px] leading-4 font-medium text-muted transition-colors hover:bg-black/[0.04] hover:text-ink active:bg-black/10 ${focusRing} ${
+                        className={`group flex h-10 w-full cursor-pointer items-center gap-2.5 rounded-[10px] border-0 px-2.5 text-left text-[13px] leading-4 font-medium text-muted transition-colors duration-100 hover:bg-black/[0.04] hover:text-ink active:bg-black/10 ${focusRing} ${
                           saranTerbuka ? "beranda-saran-masuk" : "opacity-0"
                         }`}
                         data-saran-cepat="true"
@@ -518,13 +518,13 @@ export function BerandaHome() {
                         }}
                         style={
                           saranTerbuka
-                            ? { animationDelay: `${60 + index * 50}ms` }
+                            ? { animationDelay: `${index * 25}ms` }
                             : undefined
                         }
                         tabIndex={saranTerbuka ? 0 : -1}
                         type="button"
                       >
-                        <span className="grid size-5 shrink-0 place-items-center text-muted/70 transition-[opacity,transform,color] duration-150 group-hover:translate-x-[3px] group-hover:text-ink group-hover:opacity-100">
+                        <span className="grid size-5 shrink-0 place-items-center text-muted/70 transition-[opacity,transform,color] duration-100 group-hover:translate-x-[3px] group-hover:text-ink group-hover:opacity-100">
                           <svg
                             aria-hidden="true"
                             className="size-4"
