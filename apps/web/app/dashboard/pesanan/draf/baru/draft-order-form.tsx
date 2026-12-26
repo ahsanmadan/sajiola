@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { X } from "@phosphor-icons/react/ssr";
 import {
@@ -17,7 +17,7 @@ import { PageTransitionShared } from "@/components/animate-ui/components/page-tr
 import { DashboardSelect } from "../../../components/dashboard-select";
 import { DashboardPageHeading } from "../../../components/dashboard-page-heading";
 import Link from "next/link";
-import { useMenuCatalog } from "../../../menu/menu-catalog";
+import { useMenuCatalog, type MenuRecord, type MenuVariant } from "../../../menu/menu-catalog";
 import { formatRupiah } from "../../../menu/menu-utils";
 
 type DraftItem = {
@@ -31,6 +31,11 @@ type DraftItem = {
   physical?: boolean;
   weight?: number;
   weightUnit?: CustomItem["weightUnit"];
+  menuId?: string;
+  variantId?: string;
+  inventoryTracked?: boolean;
+  continueSellingWhenOutOfStock?: boolean;
+  stockLimit?: number;
 };
 
 type DialogName =
@@ -67,6 +72,16 @@ const primaryButtonClassName =
 const modalFieldClassName =
   "h-10 w-full rounded-[10px] border border-[#d8d8d8] bg-white px-3 text-sm text-ink outline-none focus:border-[#111] focus:ring-2 focus:ring-[#111]/10";
 
+function menuSelectionId(menuId: string, variantId?: string) {
+  return variantId ? `${menuId}::${variantId}` : menuId;
+}
+
+function menuStock(menu: MenuRecord, variant: MenuVariant | undefined, locationId: string) {
+  return variant
+    ? variant.stockByLocation[locationId] ?? 0
+    : menu.stockByLocation[locationId] ?? 0;
+}
+
 function ChevronPair() {
   return (
     <svg
@@ -85,13 +100,15 @@ function ChevronPair() {
 }
 
 export function DraftOrderForm() {
-  const { categories, menus, ready: katalogSiap } = useMenuCatalog();
+  const { categories, locations, menus, ready: katalogSiap } = useMenuCatalog();
   const [dialog, setDialog] = useState<DialogName>(null);
   const [searchMenu, setSearchMenu] = useState("");
   const [searchMode, setSearchMode] = useState("Semua");
   const [filterOpen, setFilterOpen] = useState(false);
   const [categoryFilter, setCategoryFilter] = useState("Semua");
   const [menuDipilih, setMenuDipilih] = useState<string[]>([]);
+  const [locationId, setLocationId] = useState("");
+  const [deliveryArea, setDeliveryArea] = useState("");
   const searchMenuRef = useRef<HTMLInputElement>(null);
   const [items, setItems] = useState<DraftItem[]>([]);
   const [customItem, setCustomItem] = useState<CustomItem>({
@@ -125,17 +142,32 @@ export function DraftOrderForm() {
   const [taxDraft, setTaxDraft] = useState(false);
   const [taxApplied, setTaxApplied] = useState(false);
 
+  useEffect(() => {
+    if (!katalogSiap || locations.length === 0) return;
+    if (!locations.some((location) => location.id === locationId)) {
+      setLocationId(locations.find((location) => location.isPrimary)?.id ?? locations[0].id);
+    }
+  }, [katalogSiap, locationId, locations]);
+
+  const deliveryAreaOptions = Array.from(
+    new Map(
+      menus
+        .filter((menu) => menu.status !== "Draf" && menu.physical)
+        .flatMap((menu) => menu.deliveryAreas)
+        .map((area) => [area.toLocaleLowerCase("id-ID"), area] as const),
+    ).values(),
+  );
   const normalizedSearch = searchMenu.trim().toLocaleLowerCase("id-ID");
   const menuFiltered = menus.filter((menu) => {
-    if (!menu.available) return false;
+    if (menu.status === "Draf") return false;
     const categoryName =
       categories.find((category) => category.id === menu.categoryId)?.name ?? "";
     const searchText =
       searchMode === "Kode menu"
-        ? menu.id
+        ? `${menu.id} ${menu.sku} ${menu.barcodes.map((barcode) => barcode.value).join(" ")}`
         : searchMode === "Nama menu"
           ? `${categoryName} ${menu.name}`
-          : `${categoryName} ${menu.name} ${menu.id} ${menu.service}`;
+          : `${categoryName} ${menu.name} ${menu.id} ${menu.service} ${menu.sku} ${menu.barcodes.map((barcode) => barcode.value).join(" ")} ${menu.variants.map((variant) => variant.label).join(" ")}`;
     const cocokPencarian = searchText
       .toLocaleLowerCase("id-ID")
       .includes(normalizedSearch);
@@ -144,12 +176,44 @@ export function DraftOrderForm() {
     return cocokPencarian && cocokKategori;
   });
 
+  // shortcut: the preview has no tax rates or carrier tariffs, so it does not calculate either.
   const subtotal = items.reduce(
     (total, item) => total + item.price * item.quantity,
     0,
   );
   const total = Math.max(0, subtotal - discount + shipping);
+  const hasTaxableItems = items.some((item) => item.taxable === true);
   const selectedTagText = selectedTags.join(", ");
+
+  function menuAreaAvailable(menu: MenuRecord) {
+    return (
+      !menu.physical ||
+      menu.deliveryAreas.length === 0 ||
+      (deliveryArea !== "" &&
+        menu.deliveryAreas.some(
+          (area) => area.toLocaleLowerCase("id-ID") === deliveryArea.toLocaleLowerCase("id-ID"),
+        ))
+    );
+  }
+
+  function canChooseMenu(menu: MenuRecord, variant?: MenuVariant) {
+    const areaAllowed = menuAreaAvailable(menu);
+    const originAllowed = !menu.originLocationId || menu.originLocationId === locationId;
+    const available = menuStock(menu, variant, locationId);
+    const stockAllowed =
+      !menu.inventoryTracked ||
+      menu.continueSellingWhenOutOfStock ||
+      available > 0;
+    return areaAllowed && originAllowed && stockAllowed;
+  }
+
+  function canIncrease(item: DraftItem) {
+    return (
+      !item.inventoryTracked ||
+      item.continueSellingWhenOutOfStock ||
+      (item.stockLimit ?? 0) > item.quantity
+    );
+  }
 
   function bukaPickerMenu() {
     setSearchMenu("");
@@ -169,29 +233,56 @@ export function DraftOrderForm() {
   }
 
   function tambahkanMenu() {
-    const chosen = menus.filter(
-      (menu) => menu.available && menuDipilih.includes(menu.id),
-    );
+    const chosen = menus.flatMap((menu) => {
+      if (menu.status === "Draf") return [];
+      const variants: (MenuVariant | undefined)[] = menu.variants.length
+        ? menu.variants
+        : [undefined];
+      return variants
+        .filter((variant) => {
+          const id = menuSelectionId(menu.id, variant?.id);
+          return menuDipilih.includes(id) && canChooseMenu(menu, variant);
+        })
+        .map((variant) => ({ menu, variant }));
+    });
     setItems((current) => {
       const next = [...current];
-      for (const menu of chosen) {
+      for (const { menu, variant } of chosen) {
+        const id = menuSelectionId(menu.id, variant?.id);
+        const stockLimit = menuStock(menu, variant, locationId);
         const categoryName =
           categories.find((category) => category.id === menu.categoryId)?.name ??
           menu.service;
-        const existingIndex = next.findIndex((item) => item.id === menu.id);
+        const existingIndex = next.findIndex((item) => item.id === id);
         if (existingIndex !== -1) {
+          if (
+            menu.inventoryTracked &&
+            !menu.continueSellingWhenOutOfStock &&
+            next[existingIndex].quantity + 1 > stockLimit
+          ) {
+            continue;
+          }
           next[existingIndex] = {
             ...next[existingIndex],
             quantity: next[existingIndex].quantity + 1,
           };
         } else {
           next.push({
-            id: menu.id,
+            id,
+            menuId: menu.id,
+            ...(variant ? { variantId: variant.id } : {}),
             brand: categoryName,
-            title: menu.name,
-            price: menu.price,
+            title: variant ? `${menu.name} · ${variant.label}` : menu.name,
+            price: variant?.price ?? menu.price,
             quantity: 1,
             image: menu.imageDataUrl,
+            taxable: menu.taxable,
+            physical: menu.physical,
+            weight: menu.weight,
+            weightUnit: menu.weightUnit,
+            inventoryTracked: menu.inventoryTracked,
+            continueSellingWhenOutOfStock: menu.continueSellingWhenOutOfStock,
+            stockLimit,
           });
         }
       }
@@ -203,11 +294,12 @@ export function DraftOrderForm() {
   function ubahJumlah(id: string, delta: number) {
     setItems((current) =>
       current
-        .map((item) =>
-          item.id === id
-            ? { ...item, quantity: item.quantity + delta }
-            : item,
-        )
+        .map((item) => {
+          if (item.id !== id) return item;
+          const quantity = item.quantity + delta;
+          if (quantity > item.quantity && !canIncrease(item)) return item;
+          return { ...item, quantity };
+        })
         .filter((item) => item.quantity > 0),
     );
   }
@@ -269,7 +361,7 @@ export function DraftOrderForm() {
         <div className="flex h-7 items-center gap-2">
           <Link
             aria-label="Kembali ke daftar draf"
-            className="group/back relative grid size-7 shrink-0 place-items-center rounded-full bg-white text-[#101010] shadow-[0_0_0_1px_rgba(0,0,0,0.07),0_2px_20px_rgba(0,0,0,0.03),0_5px_20px_rgba(0,0,0,0.03),0_8px_60px_rgba(0,0,0,0.03)] transition-[background-color,box-shadow] duration-[400ms] ease-[cubic-bezier(0.2,0.8,0,1)] hover:bg-[#f7f7f7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
+            className="group/back relative grid size-7 shrink-0 place-items-center rounded-full bg-white text-[#101010] shadow-[0_0_0_1px_rgba(0,0,0,0.07),0_2px_20px_rgba(0,0,0,0.03),0_5px_20px_rgba(0,0,0,0.03),0_8px_60px_rgba(0,0,0,0.03)] transition-[background-color,box-shadow] duration-0 ease-[cubic-bezier(0.2,0.8,0,1)] hover:bg-[#f7f7f7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
             href="/dashboard/pesanan/draf"
             transitionTypes={["nav-back"]}
           >
@@ -287,25 +379,25 @@ export function DraftOrderForm() {
             </svg>
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute top-[calc(100%+2px)] left-1/2 z-50 flex h-7 min-w-10 -translate-x-1/2 items-center justify-center rounded-lg bg-[#101010] px-2 text-xs font-medium leading-4 text-white opacity-0 shadow-md transition-opacity duration-150 group-hover/back:opacity-100 motion-reduce:transition-none"
+              className="pointer-events-none absolute top-[calc(100%+2px)] left-1/2 z-50 flex h-7 min-w-10 -translate-x-1/2 items-center justify-center rounded-lg bg-[#101010] px-2 text-xs font-medium leading-4 text-white opacity-0 shadow-md transition-opacity duration-75 group-hover/back:opacity-100 motion-reduce:transition-none"
             >
               Draf
             </span>
           </Link>
           <Link
-            className="inline-flex h-7 items-center gap-1 rounded-full px-1 text-[15px] leading-5 text-[#4a4a4a] no-underline transition-colors duration-250 ease-[cubic-bezier(0.25,0.1,0.25,1)] hover:font-semibold hover:text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
+            className="inline-flex h-7 items-center gap-1 rounded-full px-1 text-sm leading-5 text-[#4a4a4a] no-underline transition-colors duration-100 ease-[cubic-bezier(0.25,0.1,0.25,1)] hover:font-semibold hover:text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
             href="/dashboard/pesanan/draf"
             transitionTypes={["nav-back"]}
           >
             <PageTransitionShared
-              className="relative grid size-[22px] shrink-0 place-items-center"
+              className="relative grid size-4 shrink-0 place-items-center"
               name="draft-order-mark"
             >
               <HugeiconsIcon
                 aria-hidden="true"
                 color="currentColor"
                 icon={NoteEditIcon}
-                size={22}
+                size={16}
                 strokeWidth={1.5}
               />
             </PageTransitionShared>
@@ -336,6 +428,50 @@ export function DraftOrderForm() {
                 >
                   Menu
                 </h2>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <label className="text-xs text-muted" htmlFor="draft-fulfillment-location">
+                    Lokasi pemenuhan
+                    <DashboardSelect
+                      className="mt-1 w-full"
+                      disabled={items.length > 0 || locations.length === 0}
+                      height={32}
+                      id="draft-fulfillment-location"
+                      label="Lokasi pemenuhan"
+                      onChange={setLocationId}
+                      options={locations.map((location) => ({
+                        value: location.id,
+                        label: location.name,
+                      }))}
+                      value={locationId}
+                    />
+                  </label>
+                  {deliveryAreaOptions.length ? (
+                    <label className="text-xs text-muted" htmlFor="draft-delivery-area">
+                      Area pengantaran
+                      <DashboardSelect
+                        className="mt-1 w-full"
+                        disabled={items.length > 0}
+                        height={32}
+                        id="draft-delivery-area"
+                        label="Area pengantaran"
+                        onChange={setDeliveryArea}
+                        options={[
+                          { value: "", label: "Pilih area" },
+                          ...deliveryAreaOptions.map((area) => ({
+                            value: area,
+                            label: area,
+                          })),
+                        ]}
+                        value={deliveryArea}
+                      />
+                    </label>
+                  ) : null}
+                </div>
+                {items.length > 0 ? (
+                  <p className="-mt-2 text-xs text-muted">
+                    Kosongkan daftar menu sebelum mengganti lokasi atau area.
+                  </p>
+                ) : null}
                 {items.length === 0 ? (
                   <div
                     className={`flex flex-wrap justify-center gap-2 ${cardRadiusClassName} border border-dashed border-line bg-white px-4 py-4`}
@@ -407,7 +543,8 @@ export function DraftOrderForm() {
                             </span>
                             <button
                               aria-label={`Tambah kuantitas ${item.title}`}
-                              className="grid size-7 cursor-pointer place-items-center rounded-full border border-line text-sm hover:bg-[#f4f4f4]"
+                              className="grid size-7 cursor-pointer place-items-center rounded-full border border-line text-sm hover:bg-[#f4f4f4] disabled:cursor-not-allowed disabled:opacity-40"
+                              disabled={!canIncrease(item)}
                               onClick={() => ubahJumlah(item.id, 1)}
                               type="button"
                             >
@@ -526,7 +663,13 @@ export function DraftOrderForm() {
                             strokeWidth={1.5}
                           />
                         </button>
-                        <span className="text-muted">Tidak dihitung</span>
+                        <span className="text-muted">
+                          {taxApplied
+                            ? hasTaxableItems
+                              ? "Belum dihitung"
+                              : "Tidak ada item kena pajak"
+                            : "Tidak diterapkan"}
+                        </span>
                       </div>
                       <div className="flex justify-between gap-4 border-t border-line pt-3 font-semibold">
                         <span className="text-ink">Total</span>
@@ -826,11 +969,11 @@ export function DraftOrderForm() {
                   <span className="size-9 animate-spin rounded-full border-2 border-[#d7d7d7] border-t-[#1a1a1a] motion-reduce:animate-none" />
                   <span className="sr-only">Memuat menu</span>
                   </div>
-              ) : menus.every((menu) => !menu.available) ? (
+              ) : menus.every((menu) => menu.status === "Draf") ? (
                 <div className="grid min-h-[270px] place-content-center justify-items-center gap-2 px-4 text-center">
-                  <p className="text-sm font-medium text-ink">Belum ada menu aktif</p>
+                  <p className="text-sm font-medium text-ink">Belum ada menu yang bisa dipilih</p>
                   <p className="max-w-xs text-xs leading-4 text-muted">
-                    Aktifkan menu di katalog agar bisa dipilih untuk draf ini.
+                    Aktifkan menu atau tandai sebagai Tidak terdaftar agar bisa dipilih untuk draf ini.
                   </p>
                   <Link
                     className="mt-1 text-xs font-medium text-ink underline focus-visible:outline-2 focus-visible:outline-accent"
@@ -859,60 +1002,80 @@ export function DraftOrderForm() {
               ) : (
                 <div className="divide-y divide-line">
                   {menuFiltered.map((menu) => {
-                    const checked = menuDipilih.includes(menu.id);
                     const categoryName =
                       categories.find((category) => category.id === menu.categoryId)
                         ?.name ?? menu.service;
+                    const variants: (MenuVariant | undefined)[] = menu.variants.length
+                      ? menu.variants
+                      : [undefined];
                     return (
-                      <label
-                        className={`flex cursor-pointer items-center gap-3 px-2 py-2.5 ${
-                          checked ? "bg-[#f8f8f8]" : "bg-white"
-                        }`}
-                        key={menu.id}
-                      >
-                        <input
-                          checked={checked}
-                          className="size-4 accent-black"
-                          onChange={() => toggleMenu(menu.id)}
-                          type="checkbox"
-                        />
-                        {menu.imageDataUrl ? (
-                          <Image
-                            alt=""
-                            className="size-14 shrink-0 rounded-lg bg-[#f5f5f5] object-cover"
-                            height={56}
-                            src={menu.imageDataUrl}
-                            unoptimized
-                            width={56}
-                          />
-                        ) : (
-                          <span
-                            aria-hidden="true"
-                            className="grid size-14 shrink-0 place-items-center rounded-lg bg-[#f5f5f5] text-muted"
-                          >
-                            <HugeiconsIcon
-                              color="currentColor"
-                              icon={RiceBowl01Icon}
-                              size={21}
-                              strokeWidth={1.5}
-                            />
-                          </span>
-                        )}
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-xs text-muted">
-                            {categoryName}
-                          </span>
-                          <span className="block truncate text-sm font-medium text-ink">
-                            {menu.name}
-                          </span>
-                          <span className="block text-[11px] leading-4 text-muted">
-                            {menu.service}
-                          </span>
-                        </span>
-                        <span className="shrink-0 text-right text-xs font-medium text-ink">
-                          {formatRupiah(menu.price)}
-                        </span>
-                      </label>
+                      <div className="py-1" key={menu.id}>
+                        <div className="px-2 pt-2 text-xs text-muted">
+                          {categoryName} · {menu.service}
+                        </div>
+                        {variants.map((variant) => {
+                          const selectionId = menuSelectionId(menu.id, variant?.id);
+                          const checked = menuDipilih.includes(selectionId);
+                          const available = menuStock(menu, variant, locationId);
+                          const areaAllowed = menuAreaAvailable(menu);
+                          const originAllowed =
+                            !menu.originLocationId || menu.originLocationId === locationId;
+                          const stockAllowed =
+                            !menu.inventoryTracked ||
+                            menu.continueSellingWhenOutOfStock ||
+                            available > 0;
+                          const enabled = areaAllowed && originAllowed && stockAllowed;
+                          const unavailableReason = !areaAllowed
+                            ? deliveryArea
+                              ? "Tidak tersedia di area ini"
+                              : "Pilih area pengantaran"
+                            : !originAllowed
+                              ? `Dapur asal: ${locations.find((location) => location.id === menu.originLocationId)?.name ?? "lain"}`
+                              : !stockAllowed
+                                ? "Stok habis"
+                                : "";
+                          return (
+                            <label
+                              className={`flex min-h-11 items-center gap-3 px-2 py-2 ${
+                                checked ? "bg-[#f8f8f8]" : "bg-white"
+                              } ${enabled ? "cursor-pointer" : "cursor-not-allowed opacity-55"}`}
+                              key={selectionId}
+                            >
+                              <input
+                                checked={checked}
+                                className="size-4 accent-black"
+                                disabled={!enabled}
+                                onChange={() => toggleMenu(selectionId)}
+                                type="checkbox"
+                              />
+                              {menu.imageDataUrl ? (
+                                <Image alt="" className="size-10 shrink-0 rounded-md object-cover" height={40} src={menu.imageDataUrl} unoptimized width={40} />
+                              ) : (
+                                <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-md bg-[#f5f5f5] text-muted">
+                                  <HugeiconsIcon color="currentColor" icon={RiceBowl01Icon} size={18} strokeWidth={1.5} />
+                                </span>
+                              )}
+                              <span className="min-w-0 flex-1">
+                                {variant ? (
+                                  <>
+                                    <span className="block truncate text-sm font-medium text-ink">{menu.name}</span>
+                                    <span className="block truncate text-xs text-muted">{menu.optionName}: {variant.label}</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <span className="block truncate text-sm font-medium text-ink">{menu.name}</span>
+                                    <span className="block text-[11px] leading-4 text-muted">{menu.portionLabel}</span>
+                                  </>
+                                )}
+                                {unavailableReason ? <span className="block text-[11px] text-[#a33535]">{unavailableReason}</span> : null}
+                              </span>
+                              <span className="shrink-0 text-right text-xs font-medium text-ink">
+                                {formatRupiah(variant?.price ?? menu.price)}
+                              </span>
+                            </label>
+                          );
+                        })}
+                      </div>
                     );
                   })}
                 </div>
@@ -1408,7 +1571,7 @@ export function DraftOrderForm() {
           }
         >
           <p className="text-sm leading-5 text-ink">
-            Pajak dihitung secara otomatis. Preview ini belum menghitung pajak.
+            Pajak berlaku untuk item yang ditandai kena pajak. Pratinjau ini belum menghitung nominalnya.
           </p>
           <label className="mt-3 flex cursor-pointer items-center gap-2 text-sm text-ink">
             <input
