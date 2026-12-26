@@ -181,7 +181,6 @@ export function MenuList() {
     menus,
     notice,
     ready,
-    setMenusStatus,
     storageWarning,
   } = useMenuCatalog();
   const [query, setQuery] = useState("");
@@ -195,9 +194,11 @@ export function MenuList() {
   const [sort, setSort] = useState<SortState>({ key: "name", direction: "asc" });
   const [columns, setColumns] = useState(defaultColumns);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [showSelectedOnly, setShowSelectedOnly] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [importPreview, setImportPreview] = useState<ImportPreview | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  const selectAllRef = useRef<HTMLInputElement>(null);
   const importFileRef = useRef<HTMLInputElement>(null);
   const categoryNames = useMemo(() => new Map(
     categories.map((category) => [category.id, category.name]),
@@ -220,58 +221,76 @@ export function MenuList() {
   }, [locationId, locations]);
 
   const normalizedQuery = query.trim().toLocaleLowerCase("id-ID");
-  const visibleMenus = useMemo(() => {
-    const filtered = menus.filter((menu) => {
-      const matchesSearch =
-        !normalizedQuery ||
-        `${menu.name} ${menuDescriptionText(menu.description)} ${menu.portionLabel} ${menu.sku} ${menu.barcodes.map((barcode) => barcode.value).join(" ")} ${menu.variants.map((variant) => variant.label).join(" ")}`
-          .toLocaleLowerCase("id-ID")
-          .includes(normalizedQuery);
-      const matchesStatus =
-        status === "Semua" ||
-        status === menu.status;
-      const matchesService =
-        service === "Semua layanan" || menu.service === service;
-      const matchesCategory = !categoryId || menu.categoryId === categoryId;
-      return matchesSearch && matchesStatus && matchesService && matchesCategory;
-    });
+  const sortedMenus = useMemo(
+    () =>
+      [...menus].sort((left, right) => {
+        const stockDifference =
+          (menuStockAt(left, locationId) ?? 0) -
+          (menuStockAt(right, locationId) ?? 0);
+        let comparison = 0;
+        switch (sort.key) {
+          case "name":
+            comparison = left.name.localeCompare(right.name, "id-ID");
+            break;
+          case "status":
+            comparison = left.status.localeCompare(right.status, "id-ID");
+            break;
+          case "stock":
+            comparison = stockDifference;
+            break;
+          case "category":
+            comparison = (categoryNames.get(left.categoryId) ?? "").localeCompare(
+              categoryNames.get(right.categoryId) ?? "",
+              "id-ID",
+            );
+            break;
+          case "service":
+            comparison = left.service.localeCompare(right.service, "id-ID");
+            break;
+          case "portion":
+            comparison = left.portionLabel.localeCompare(right.portionLabel, "id-ID");
+            break;
+          case "price":
+            comparison = menuStartingPrice(left) - menuStartingPrice(right);
+            break;
+        }
+        return sort.direction === "asc" ? comparison : -comparison;
+      }),
+    [categoryNames, locationId, menus, sort],
+  );
+  const visibleMenus = useMemo(
+    () =>
+      sortedMenus.filter((menu) => {
+        const matchesSearch =
+          !normalizedQuery ||
+          `${menu.name} ${menuDescriptionText(menu.description)} ${menu.portionLabel} ${menu.sku} ${menu.barcodes.map((barcode) => barcode.value).join(" ")} ${menu.variants.map((variant) => variant.label).join(" ")}`
+            .toLocaleLowerCase("id-ID")
+            .includes(normalizedQuery);
+        const matchesStatus = status === "Semua" || status === menu.status;
+        const matchesService =
+          service === "Semua layanan" || menu.service === service;
+        const matchesCategory = !categoryId || menu.categoryId === categoryId;
+        return matchesSearch && matchesStatus && matchesService && matchesCategory;
+      }),
+    [categoryId, normalizedQuery, service, sortedMenus, status],
+  );
 
-    return filtered.sort((left, right) => {
-      const stockDifference = (menuStockAt(left, locationId) ?? 0) - (menuStockAt(right, locationId) ?? 0);
-      let comparison = 0;
-      switch (sort.key) {
-        case "name":
-          comparison = left.name.localeCompare(right.name, "id-ID");
-          break;
-        case "status":
-          comparison = left.status.localeCompare(right.status, "id-ID");
-          break;
-        case "stock":
-          comparison = stockDifference;
-          break;
-        case "category":
-          comparison = (categoryNames.get(left.categoryId) ?? "").localeCompare(
-            categoryNames.get(right.categoryId) ?? "",
-            "id-ID",
-          );
-          break;
-        case "service":
-          comparison = left.service.localeCompare(right.service, "id-ID");
-          break;
-        case "portion":
-          comparison = left.portionLabel.localeCompare(right.portionLabel, "id-ID");
-          break;
-        case "price":
-          comparison = menuStartingPrice(left) - menuStartingPrice(right);
-          break;
-      }
-      return sort.direction === "asc" ? comparison : -comparison;
-    });
-  }, [categoryId, categoryNames, locationId, menus, normalizedQuery, service, sort, status]);
-
+  const selectedMenus = useMemo(
+    () => sortedMenus.filter((menu) => selectedIds.includes(menu.id)),
+    [selectedIds, sortedMenus],
+  );
+  const displayedMenus = showSelectedOnly ? selectedMenus : visibleMenus;
   const semuaTerpilih =
-    visibleMenus.length > 0 &&
-    visibleMenus.every((menu) => selectedIds.includes(menu.id));
+    displayedMenus.length > 0 &&
+    displayedMenus.every((menu) => selectedIds.includes(menu.id));
+  const sebagianTerpilih =
+    displayedMenus.some((menu) => selectedIds.includes(menu.id)) && !semuaTerpilih;
+
+  useEffect(() => {
+    if (selectAllRef.current) {
+      selectAllRef.current.indeterminate = sebagianTerpilih;
+    }
+  }, [sebagianTerpilih]);
 
   function urutkan(column: SortKey) {
     setSort((current) => ({
@@ -282,16 +301,30 @@ export function MenuList() {
   }
 
   function toggleSelection(id: string) {
+    if (
+      showSelectedOnly &&
+      selectedMenus.length === 1 &&
+      selectedIds.includes(id)
+    ) {
+      setSelectedIds([]);
+      setShowSelectedOnly(false);
+      return;
+    }
     setSelectedIds((current) =>
       current.includes(id) ? current.filter((item) => item !== id) : [...current, id],
     );
   }
 
   function toggleSelectAll() {
+    if (showSelectedOnly) {
+      setSelectedIds([]);
+      setShowSelectedOnly(false);
+      return;
+    }
     setSelectedIds((current) =>
       semuaTerpilih
-        ? current.filter((id) => !visibleMenus.some((menu) => menu.id === id))
-        : [...new Set([...current, ...visibleMenus.map((menu) => menu.id)])],
+        ? current.filter((id) => !displayedMenus.some((menu) => menu.id === id))
+        : [...new Set([...current, ...displayedMenus.map((menu) => menu.id)])],
     );
   }
 
@@ -773,39 +806,41 @@ export function MenuList() {
             </div>
           </details>
         </div>
-        {selectedIds.length > 0 ? (
+        {selectedMenus.length > 0 ? (
           <div
+            aria-label="Pilihan menu"
             className="flex flex-wrap items-center gap-2 border-b border-line bg-[#f8f9f8] px-3 py-2 text-xs"
-            role="status"
+            role="group"
           >
-            <span className="mr-1 font-medium text-ink">{selectedIds.length} dipilih</span>
+            <span aria-live="polite" className="mr-1 font-medium text-ink">
+              {showSelectedOnly
+                ? `Menampilkan ${selectedMenus.length} yang dipilih`
+                : `${selectedMenus.length} dipilih`}
+            </span>
             <button
-              className="inline-flex h-7 items-center rounded-full border border-line bg-white px-3 font-medium text-ink hover:bg-[#f5f7f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="inline-flex h-7 items-center rounded-full border border-line bg-white px-3 font-medium text-ink hover:bg-[#f5f7f5] active:bg-[#eef0ee] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               onClick={() => {
-                setMenusStatus(selectedIds, "Aktif");
                 setSelectedIds([]);
+                setShowSelectedOnly(false);
               }}
-              type="button"
-            >
-              Aktifkan
-            </button>
-            <button
-              className="inline-flex h-7 items-center rounded-full border border-line bg-white px-3 font-medium text-ink hover:bg-[#f5f7f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-              onClick={() => {
-                setMenusStatus(selectedIds, "Draf");
-                setSelectedIds([]);
-              }}
-              type="button"
-            >
-              Jadikan draf
-            </button>
-            <button
-              className="ml-auto rounded-md px-2 py-1 text-muted hover:bg-white hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
-              onClick={() => setSelectedIds([])}
               type="button"
             >
               Batalkan pilihan
             </button>
+            <label className="ml-auto flex cursor-pointer select-none items-center gap-2 rounded-full px-2 py-1 text-xs text-ink hover:bg-white active:bg-[#eef0ee]">
+              <input
+                checked={showSelectedOnly}
+                className="peer sr-only"
+                onChange={(event) => setShowSelectedOnly(event.target.checked)}
+                role="switch"
+                type="checkbox"
+              />
+              <span
+                aria-hidden="true"
+                className="relative h-5 w-9 rounded-full bg-[#d7d7d7] transition-colors after:absolute after:left-0.5 after:top-0.5 after:size-4 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:bg-black peer-checked:after:translate-x-4 peer-focus-visible:ring-2 peer-focus-visible:ring-accent/40 motion-reduce:transition-none motion-reduce:after:transition-none"
+              />
+              <span>Tampilkan yang dipilih</span>
+            </label>
           </div>
         ) : null}
 
@@ -816,10 +851,13 @@ export function MenuList() {
               <tr className="bg-[#f3f4f3] text-muted">
                 <th className="w-10 rounded-l-lg px-3 py-2.5" scope="col">
                   <input
+                    aria-checked={sebagianTerpilih ? "mixed" : semuaTerpilih}
                     aria-label="Pilih semua menu yang ditampilkan"
                     checked={semuaTerpilih}
-                    className="size-4 accent-[#1a1a1a]"
+                    className="size-4 cursor-pointer accent-[#1a1a1a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50"
+                    disabled={displayedMenus.length === 0}
                     onChange={toggleSelectAll}
+                    ref={selectAllRef}
                     type="checkbox"
                   />
                 </th>
@@ -868,7 +906,7 @@ export function MenuList() {
                     Memuat menu…
                   </td>
                 </tr>
-              ) : visibleMenus.length === 0 ? (
+              ) : displayedMenus.length === 0 ? (
                 <tr>
                   <td
                     className="h-44 text-center"
@@ -881,6 +919,8 @@ export function MenuList() {
                           Tambahkan menu untuk mulai mengelola katalog.
                         </p>
                       </>
+                    ) : showSelectedOnly ? (
+                      <p className="text-sm text-muted">Belum ada menu yang dipilih.</p>
                     ) : (
                       <p className="text-sm text-muted">
                         Tidak ada menu yang cocok. Ubah pencarian atau filter.
@@ -889,7 +929,7 @@ export function MenuList() {
                   </td>
                 </tr>
               ) : (
-                visibleMenus.map((menu) => {
+                displayedMenus.map((menu) => {
                   const portionCount = menuStockAt(menu, locationId);
                   return (
                     <tr
@@ -909,6 +949,7 @@ export function MenuList() {
                         <input
                           aria-label={`Pilih ${menu.name}`}
                           checked={selectedIds.includes(menu.id)}
+                          className="size-4 cursor-pointer accent-[#1a1a1a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                           onChange={() => toggleSelection(menu.id)}
                           type="checkbox"
                         />

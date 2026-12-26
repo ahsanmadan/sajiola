@@ -17,6 +17,7 @@
 - **Tambah menu** opens `/dashboard/menu/baru`. **Lihat sebagai** opens a read-only local preview.
 - Required fields are menu name, price in whole rupiah, and portion label. Description and photo are optional.
 - Menu service is **Langganan**, **Acara**, or **Keduanya**. Availability controls whether the record appears in the draft-order picker.
+- Menu selection uses native row checkboxes and a tri-state header checkbox. The header selects only the currently displayed results; selection and its exact count persist across search, filters, and sorting. **Tampilkan yang dipilih** shows selected menus across filters, while **Batalkan pilihan** clears selection and returns to the normal filtered list. Selection is view-only: there are no bulk status-changing actions; the existing CSV export can still export selected menus.
 - A successful create or edit returns to the Menu list and announces the result.
 - CSV export includes the supported Sajiola menu fields; local image data and per-location inventory are not exported. CSV import validates and previews the file before confirmation, appends menu rows, and starts their per-location portions at zero.
 - Shopify-only tax, vendor, shipping, HS, SKU/barcode, and SEO fields are not part of this Sajiola form.
