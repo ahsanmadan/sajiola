@@ -8,20 +8,23 @@ import { DashboardPageHeading } from "../components/dashboard-page-heading";
 import Link from "next/link";
 import { MenuNavigation } from "./menu-navigation";
 import {
+  type MenuVariant,
   useMenuCatalog,
   type MenuRecord,
 } from "./menu-catalog";
 
 function InventoryRow({
   menu,
+  variant,
   locationId,
   quantity,
   onSave,
 }: {
   menu: MenuRecord;
+  variant?: MenuVariant;
   locationId: string;
   quantity: number;
-  onSave: (menuId: string, locationId: string, quantity: number) => void;
+  onSave: (menuId: string, locationId: string, quantity: number, variantId?: string) => void;
 }) {
   const [value, setValue] = useState(String(quantity));
   const [error, setError] = useState("");
@@ -35,7 +38,7 @@ function InventoryRow({
       setSaved(false);
       return;
     }
-    onSave(menu.id, locationId, parsed);
+    onSave(menu.id, locationId, parsed, variant?.id);
     setError("");
     setSaved(true);
   }
@@ -44,56 +47,61 @@ function InventoryRow({
   const valid = value.trim() !== "" && Number.isSafeInteger(parsed) && parsed >= 0;
   const unchanged = valid && parsed === quantity;
 
+  const stockId = `stock-${menu.id}-${variant?.id ?? "menu"}`;
+
   return (
     <tr>
       <th className="border-t border-line px-4 py-3 text-left font-medium text-ink" scope="row">
         <span className="block">{menu.name}</span>
+        {variant ? (
+          <span className="mt-0.5 block text-xs font-medium text-ink">
+            {menu.optionName}: {variant.label}
+          </span>
+        ) : null}
         <span className="mt-0.5 block text-xs font-normal text-muted">
           {menu.portionLabel}
         </span>
       </th>
       <td className="border-t border-line px-4 py-3 text-sm text-muted">
-        {menu.available ? "Aktif" : "Nonaktif"}
+        {menu.status}
       </td>
       <td className="border-t border-line px-4 py-3">
-        <form className="flex items-center gap-2" noValidate onSubmit={submit}>
-          <label className="sr-only" htmlFor={`stock-${menu.id}`}>
-            Porsi tersedia untuk {menu.name}
-          </label>
-          <input
-            aria-describedby={error ? `stock-error-${menu.id}` : undefined}
-            aria-invalid={Boolean(error)}
-            className="h-9 w-24 rounded-lg border border-line px-2.5 text-right text-sm text-ink outline-none focus-visible:border-[#767d76] focus-visible:ring-2 focus-visible:ring-accent/20"
-            id={`stock-${menu.id}`}
-            inputMode="numeric"
-            min="0"
-            onChange={(event) => {
-              setValue(event.target.value);
-              setError("");
-              setSaved(false);
-            }}
-            step="1"
-            type="number"
-            value={value}
-          />
-          <button
-            className="inline-flex h-8 items-center justify-center rounded-full border border-line bg-white px-3 text-xs font-medium text-ink hover:bg-[#f5f7f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50"
-            disabled={unchanged}
-            type="submit"
-          >
-            Simpan
-          </button>
-          {saved ? (
-            <span className="text-xs text-[#245a3b]" role="status">
-              Tersimpan
-            </span>
-          ) : null}
-        </form>
-        {error ? (
-          <p className="mt-1 text-xs text-[#a33535]" id={`stock-error-${menu.id}`}>
-            {error}
-          </p>
-        ) : null}
+        {menu.inventoryTracked ? (
+          <>
+            <form className="flex items-center gap-2" noValidate onSubmit={submit}>
+              <label className="sr-only" htmlFor={stockId}>
+                Porsi tersedia untuk {menu.name}{variant ? `, ${variant.label}` : ""}
+              </label>
+              <input
+                aria-describedby={error ? `${stockId}-error` : undefined}
+                aria-invalid={Boolean(error)}
+                className="h-9 w-24 rounded-lg border border-line px-2.5 text-right text-sm text-ink outline-none focus-visible:border-[#767d76] focus-visible:ring-2 focus-visible:ring-accent/20"
+                id={stockId}
+                inputMode="numeric"
+                min="0"
+                onChange={(event) => {
+                  setValue(event.target.value);
+                  setError("");
+                  setSaved(false);
+                }}
+                step="1"
+                type="number"
+                value={value}
+              />
+              <button
+                className="inline-flex h-8 items-center justify-center rounded-full border border-line bg-white px-3 text-xs font-medium text-ink hover:bg-[#f5f7f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50"
+                disabled={unchanged}
+                type="submit"
+              >
+                Simpan
+              </button>
+              {saved ? <span className="text-xs text-[#245a3b]" role="status">Tersimpan</span> : null}
+            </form>
+            {error ? <p className="mt-1 text-xs text-[#a33535]" id={`${stockId}-error`}>{error}</p> : null}
+          </>
+        ) : (
+          <span className="text-sm text-muted">Tidak dilacak</span>
+        )}
       </td>
     </tr>
   );
@@ -218,15 +226,28 @@ export function MenuInventory() {
                 </tr>
               </thead>
               <tbody>
-                {menus.map((menu) => (
-                  <InventoryRow
-                    key={`${menu.id}-${locationId}`}
-                    locationId={locationId}
-                    menu={menu}
-                    onSave={updateStock}
-                    quantity={menu.stockByLocation[locationId] ?? 0}
-                  />
-                ))}
+                {menus.flatMap((menu) =>
+                  menu.variants.length
+                    ? menu.variants.map((variant) => (
+                        <InventoryRow
+                          key={`${menu.id}-${variant.id}-${locationId}`}
+                          locationId={locationId}
+                          menu={menu}
+                          onSave={updateStock}
+                          quantity={variant.stockByLocation[locationId] ?? 0}
+                          variant={variant}
+                        />
+                      ))
+                    : [
+                        <InventoryRow
+                          key={`${menu.id}-${locationId}`}
+                          locationId={locationId}
+                          menu={menu}
+                          onSave={updateStock}
+                          quantity={menu.stockByLocation[locationId] ?? 0}
+                        />,
+                      ],
+                )}
               </tbody>
             </table>
           </div>

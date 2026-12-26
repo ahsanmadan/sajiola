@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 const destinations = [
-  { id: "menu", href: "/dashboard/menu", label: "Menu" },
+  { id: "menu", href: "/dashboard/menu", label: "Menu dan Porsi" },
   { id: "kategori", href: "/dashboard/menu/kategori", label: "Kategori" },
   { id: "inventaris", href: "/dashboard/menu/inventaris", label: "Inventaris" },
 ] as const;

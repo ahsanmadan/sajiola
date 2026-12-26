@@ -74,7 +74,7 @@ function NavLink({
   return (
     <Link
       aria-current={active ? "page" : undefined}
-      className={`group relative isolate flex h-[30px] items-center gap-3 overflow-hidden rounded-[0.75rem] px-3 py-0 text-sm no-underline transition-[width,height,padding,background-color,color] ${focusRing} ${
+      className={`group relative isolate flex h-[30px] items-center gap-3 overflow-hidden rounded-[0.75rem] px-3 py-0 text-sm no-underline transition-[width,height,padding,background-color,color] duration-100 ${focusRing} ${
         active
           ? "font-medium text-white"
           : "text-white/60 hover:bg-[#1a1a1a] hover:text-white"
@@ -115,7 +115,7 @@ function NavSubLink({
   return (
     <Link
       aria-current={active ? "page" : undefined}
-      className={`group flex h-[30px] items-center rounded-[0.75rem] pr-3 pl-[43px] text-[13px] no-underline transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70 ${
+      className={`group flex h-[30px] items-center rounded-[0.75rem] pr-3 pl-[43px] text-[13px] no-underline transition-colors duration-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70 ${
         active
           ? "bg-gradient-to-b from-[#303030] to-[#202020] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_1px_2px_rgba(0,0,0,0.24)]"
           : "text-white/60 hover:bg-[#1a1a1a] hover:text-white"
@@ -243,7 +243,9 @@ export function DashboardSidebar({ current }: { current: string }) {
                 const hasSelectedSubnav =
                   (item.href === "/dashboard/pesanan" &&
                     current.startsWith(`${item.href}/draf`)) ||
-                  (item.href === "/dashboard/menu" && inSection);
+                  (item.href === "/dashboard/menu" &&
+                    (current === `${item.href}/kategori` ||
+                      current === `${item.href}/inventaris`));
                 return (
                   <li className="relative" key={item.href}>
                     <NavLink
@@ -276,19 +278,6 @@ export function DashboardSidebar({ current }: { current: string }) {
                         aria-label="Subnavigasi Menu dan Porsi"
                         className="mt-1 flex flex-col gap-0.5 group-data-[collapsible=icon]:hidden"
                       >
-                        <li>
-                          <NavSubLink
-                            active={
-                              current === item.href ||
-                              current.startsWith(`${item.href}/baru`) ||
-                              (current.startsWith(`${item.href}/`) &&
-                                !current.startsWith(`${item.href}/kategori`) &&
-                                !current.startsWith(`${item.href}/inventaris`))
-                            }
-                            href={item.href}
-                            label="Menu"
-                          />
-                        </li>
                         <li>
                           <NavSubLink
                             active={current === `${item.href}/kategori`}
