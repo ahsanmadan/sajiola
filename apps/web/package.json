@@ -9,6 +9,8 @@
     "check-types": "tsc --noEmit"
   },
   "dependencies": {
+    "@ai-sdk/openai-compatible": "^3.0.112",
+    "@ai-sdk/react": "^4.0.216",
     "@animate-ui/react": "^2.4.6",
     "@base-ui/react": "^1.9.0",
     "@hugeicons/core-free-icons": "^4.5.0",
@@ -33,6 +35,7 @@
     "@ui-sdk/core": "0.1.0-beta.23",
     "@ui-sdk/react": "0.1.0-beta.23",
     "@vepando/liquid-glass-react": "^1.3.0",
+    "ai": "^7.1.20",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "lowlight": "^3.3.0",
@@ -42,6 +45,7 @@
     "next-themes": "^0.4.6",
     "radix-ui": "^1.9.1",
     "react": "^19.2.0",
+    "react-aria-components": "1.21.0",
     "react-dom": "^19.2.0",
     "react-medium-image-zoom": "^5.4.9",
     "sonner": "^2.0.8",

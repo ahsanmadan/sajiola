@@ -5,7 +5,17 @@ import {
   Highlight,
   useSidebar,
 } from "@animate-ui/react/primitives/sidebar";
-import { ArchiveIcon, ChartLineData01Icon, Home01Icon, Notification03Icon, RepeatIcon, RiceBowl01Icon, Settings01Icon, SidebarLeftIcon, UserGroupIcon } from "@hugeicons/core-free-icons";
+import {
+  ChartLineData01Icon,
+  Home01Icon,
+  Notification03Icon,
+  RepeatIcon,
+  RiceBowl01Icon,
+  Settings01Icon,
+  SidebarLeftIcon,
+  ShoppingBag01Icon,
+  UserGroupIcon,
+} from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Tooltip,
@@ -16,12 +26,13 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import type { ComponentProps } from "react";
+import { AgentikIcon } from "./agentik-icon";
 
 type NavIcon = ComponentProps<typeof HugeiconsIcon>["icon"];
 
 const navItems = [
   { href: "/dashboard", label: "Beranda", icon: Home01Icon },
-  { href: "/dashboard/pesanan", label: "Pesanan", icon: ArchiveIcon },
+  { href: "/dashboard/pesanan", label: "Pesanan", icon: ShoppingBag01Icon },
   { href: "/dashboard/langganan", label: "Langganan", icon: RepeatIcon },
   { href: "/dashboard/menu", label: "Menu dan Porsi", icon: RiceBowl01Icon },
   { href: "/dashboard/pelanggan", label: "Pelanggan", icon: UserGroupIcon },
@@ -74,7 +85,7 @@ function NavLink({
   return (
     <Link
       aria-current={active ? "page" : undefined}
-      className={`group relative isolate flex h-[30px] items-center gap-3 overflow-hidden rounded-[0.75rem] px-3 py-0 text-sm no-underline transition-[width,height,padding,background-color,color] duration-100 ${focusRing} ${
+      className={`group relative isolate flex h-[30px] items-center gap-3 overflow-hidden rounded-[0.75rem] px-3 py-0 text-[13px] no-underline transition-[width,height,padding,background-color,color] duration-100 ${focusRing} ${
         active
           ? "font-medium text-white"
           : "text-white/60 hover:bg-[#1a1a1a] hover:text-white"
@@ -89,7 +100,7 @@ function NavLink({
         className="relative shrink-0"
         color="currentColor"
         icon={Icon}
-        size={19}
+        size={17}
         strokeWidth={1.5}
       />
       <span className="relative truncate">{label}</span>
@@ -115,7 +126,7 @@ function NavSubLink({
   return (
     <Link
       aria-current={active ? "page" : undefined}
-      className={`group flex h-[30px] items-center rounded-[0.75rem] pr-3 pl-[43px] text-[13px] no-underline transition-colors duration-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70 ${
+      className={`group flex h-[30px] items-center rounded-[0.75rem] pr-3 pl-[41px] text-[12px] no-underline transition-colors duration-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70 ${
         active
           ? "bg-gradient-to-b from-[#303030] to-[#202020] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_1px_2px_rgba(0,0,0,0.24)]"
           : "text-white/60 hover:bg-[#1a1a1a] hover:text-white"
@@ -129,6 +140,7 @@ function NavSubLink({
 
 export function DashboardSidebar({ current }: { current: string }) {
   const { open, toggleSidebar } = useSidebar();
+  const agentikAktif = current.startsWith("/dashboard/agentik");
 
   return (
     <>
@@ -136,7 +148,7 @@ export function DashboardSidebar({ current }: { current: string }) {
         <Link aria-label="Sajiola" className={`inline-flex ${focusRing}`} href="/dashboard">
           <Image
             alt=""
-            className="block h-auto w-9"
+            className="block h-auto w-8"
             height={1024}
             src="/assets/sajiola-inisial-hijau-muda.png"
             width={1024}
@@ -151,7 +163,7 @@ export function DashboardSidebar({ current }: { current: string }) {
             aria-hidden="true"
             color="currentColor"
             icon={Settings01Icon}
-            size={20}
+            size={18}
             strokeWidth={1.5}
           />
         </Link>
@@ -171,7 +183,7 @@ export function DashboardSidebar({ current }: { current: string }) {
               >
                 <Image
                   alt=""
-                  className="block h-auto w-[25px]"
+                  className="block h-auto w-[23px]"
                   height={1024}
                   src="/assets/sajiola-inisial-hijau-muda.png"
                   width={1024}
@@ -189,7 +201,7 @@ export function DashboardSidebar({ current }: { current: string }) {
                 >
                   <Image
                     alt=""
-                    className="col-start-1 row-start-1 block h-auto w-[25px] transition-opacity group-hover/logo:opacity-0 group-focus-visible/logo:opacity-0"
+                    className="col-start-1 row-start-1 block h-auto w-[23px] transition-opacity group-hover/logo:opacity-0 group-focus-visible/logo:opacity-0"
                     height={1024}
                     src="/assets/sajiola-inisial-hijau-muda.png"
                     width={1024}
@@ -197,9 +209,9 @@ export function DashboardSidebar({ current }: { current: string }) {
                   <HugeiconsIcon
                     aria-hidden="true"
                     color="currentColor"
-                    className="col-start-1 row-start-1 size-5 opacity-0 transition-opacity group-hover/logo:opacity-100 group-focus-visible/logo:opacity-100"
+                    className="col-start-1 row-start-1 opacity-0 transition-opacity group-hover/logo:opacity-100 group-focus-visible/logo:opacity-100"
                     icon={SidebarLeftIcon}
-                    size={20}
+                    size={18}
                     strokeWidth={1.5}
                   />
                 </TooltipTrigger>
@@ -220,7 +232,7 @@ export function DashboardSidebar({ current }: { current: string }) {
                     aria-hidden="true"
                     color="currentColor"
                     icon={SidebarLeftIcon}
-                    size={20}
+                    size={18}
                     strokeWidth={1.5}
                   />
                 </TooltipTrigger>
@@ -245,6 +257,9 @@ export function DashboardSidebar({ current }: { current: string }) {
                     current.startsWith(`${item.href}/draf`)) ||
                   (item.href === "/dashboard/menu" &&
                     (current === `${item.href}/kategori` ||
+                      current.startsWith(`${item.href}/kategori/`) ||
+                      current === `${item.href}/koleksi` ||
+                      current.startsWith(`${item.href}/koleksi/`) ||
                       current === `${item.href}/inventaris`));
                 return (
                   <li className="relative" key={item.href}>
@@ -280,9 +295,22 @@ export function DashboardSidebar({ current }: { current: string }) {
                       >
                         <li>
                           <NavSubLink
-                            active={current === `${item.href}/kategori`}
+                            active={
+                              current === `${item.href}/kategori` ||
+                              current.startsWith(`${item.href}/kategori/`)
+                            }
                             href={`${item.href}/kategori`}
                             label="Kategori"
+                          />
+                        </li>
+                        <li>
+                          <NavSubLink
+                            active={
+                              current === `${item.href}/koleksi` ||
+                              current.startsWith(`${item.href}/koleksi/`)
+                            }
+                            href={`${item.href}/koleksi`}
+                            label="Koleksi"
                           />
                         </li>
                         <li>
@@ -297,6 +325,40 @@ export function DashboardSidebar({ current }: { current: string }) {
                   </li>
                 );
               })}
+              <li className="relative mt-2 group-data-[collapsible=icon]:hidden">
+                <div
+                  className={`flex h-[30px] items-center px-3 text-[11px] font-medium ${
+                    agentikAktif
+                      ? "text-white"
+                      : "text-white/60"
+                  }`}
+                >
+                  Saluran penjualan
+                </div>
+                <ul
+                  aria-label="Subnavigasi saluran penjualan"
+                  className="mt-1 flex flex-col gap-0.5"
+                >
+                  <li>
+                    <Link
+                      aria-current={agentikAktif ? "page" : undefined}
+                      className={`flex h-[30px] items-center gap-4 rounded-[0.75rem] px-3 text-[12px] no-underline transition-colors duration-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70 ${
+                        agentikAktif
+                          ? "bg-gradient-to-b from-[#303030] to-[#202020] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_1px_2px_rgba(0,0,0,0.24)]"
+                          : "text-white/60 hover:bg-[#1a1a1a] hover:text-white"
+                      }`}
+                      href="/dashboard/agentik"
+                    >
+                      <AgentikIcon
+                        aria-hidden="true"
+                        className="shrink-0"
+                        size={16}
+                      />
+                      Agentik
+                    </Link>
+                  </li>
+                </ul>
+              </li>
             </ul>
           </nav>
 
@@ -313,7 +375,7 @@ export function DashboardSidebar({ current }: { current: string }) {
             {/* TBD: halaman notifikasi belum ada, tombol ini belum punya tujuan. */}
             <button
               aria-label="Notifikasi"
-              className={`relative mt-0.5 flex items-center gap-3 overflow-hidden rounded-lg px-3 py-2 text-sm text-white/60 no-underline hover:bg-white/[0.08] hover:text-white ${focusRing} group-data-[collapsible=icon]:size-9 group-data-[collapsible=icon]:p-2`}
+              className={`relative mt-0.5 flex items-center gap-3 overflow-hidden rounded-lg px-3 py-2 text-[13px] text-white/60 no-underline hover:bg-white/[0.08] hover:text-white ${focusRing} group-data-[collapsible=icon]:size-9 group-data-[collapsible=icon]:p-2`}
               type="button"
             >
               <HugeiconsIcon
@@ -321,7 +383,7 @@ export function DashboardSidebar({ current }: { current: string }) {
                 className="relative shrink-0"
                 color="currentColor"
                 icon={Notification03Icon}
-                size={19}
+                size={17}
                 strokeWidth={1.5}
               />
               <span className="relative truncate">Notifikasi</span>
@@ -330,7 +392,7 @@ export function DashboardSidebar({ current }: { current: string }) {
               {/* TBD: foto profil usaha belum ada, sementara memakai inisial. */}
               <span
                 aria-hidden="true"
-                className="grid size-8 shrink-0 place-items-center rounded-full bg-white/10 text-xs font-semibold text-white"
+                className="grid size-7 shrink-0 place-items-center rounded-full bg-white/10 text-[11px] font-semibold text-white"
               >
                 AF
               </span>
@@ -338,10 +400,10 @@ export function DashboardSidebar({ current }: { current: string }) {
                 className="min-w-0 group-data-[collapsible=icon]:hidden"
                 data-sidebar="user-label"
               >
-                <span className="block truncate text-sm text-white">
+                  <span className="block truncate text-[13px] text-white">
                   Pemilik Usaha
                 </span>
-                <span className="block truncate text-xs text-white/70">
+                  <span className="block truncate text-[11px] text-white/70">
                   Aisyah Food Healthy
                 </span>
               </span>
