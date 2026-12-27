@@ -19,6 +19,14 @@ import { DashboardPageHeading } from "../../../components/dashboard-page-heading
 import Link from "next/link";
 import { useMenuCatalog, type MenuRecord, type MenuVariant } from "../../../menu/menu-catalog";
 import { formatRupiah } from "../../../menu/menu-utils";
+import { CustomerContactFields as CustomerContactForm } from "../../../pelanggan/customer-contact-fields";
+import {
+  isValidCustomerPhone,
+  useCustomerCatalog,
+  type CustomerContactFields,
+  type CustomerFields,
+  type CustomerRecord,
+} from "../../../pelanggan/customer-catalog";
 
 type DraftItem = {
   id: string;
@@ -71,6 +79,17 @@ const primaryButtonClassName =
   "inline-flex h-8 cursor-pointer items-center justify-center rounded-full bg-[#101010] px-3.5 text-sm font-medium text-white transition-colors hover:bg-[#303030] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:bg-[#d8d8d8] disabled:text-[#777] motion-reduce:transition-none";
 const modalFieldClassName =
   "h-10 w-full rounded-[10px] border border-[#d8d8d8] bg-white px-3 text-sm text-ink outline-none focus:border-[#111] focus:ring-2 focus:ring-[#111]/10";
+const emptyCustomerContact: CustomerContactFields = {
+  firstName: "",
+  lastName: "",
+  email: "",
+  phone: "",
+  phoneCountryCode: "+62",
+};
+
+function customerDisplayName(customer: Pick<CustomerRecord, "firstName" | "lastName">) {
+  return `${customer.firstName} ${customer.lastName}`.trim();
+}
 
 function menuSelectionId(menuId: string, variantId?: string) {
   return variantId ? `${menuId}::${variantId}` : menuId;
@@ -101,6 +120,12 @@ function ChevronPair() {
 
 export function DraftOrderForm() {
   const { categories, locations, menus, ready: katalogSiap } = useMenuCatalog();
+  const {
+    customers,
+    ready: customersReady,
+    storageWarning: customerStorageWarning,
+    addCustomer,
+  } = useCustomerCatalog();
   const [dialog, setDialog] = useState<DialogName>(null);
   const [searchMenu, setSearchMenu] = useState("");
   const [searchMode, setSearchMode] = useState("Semua");
@@ -124,13 +149,12 @@ export function DraftOrderForm() {
   const [noteDraft, setNoteDraft] = useState("");
   const [customerOpen, setCustomerOpen] = useState(false);
   const [customerSearch, setCustomerSearch] = useState("");
-  const [customerName, setCustomerName] = useState("");
-  const [newCustomer, setNewCustomer] = useState({
-    firstName: "",
-    lastName: "",
-    email: "",
-    phone: "",
-  });
+  const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null);
+  const [newCustomer, setNewCustomer] = useState<CustomerContactFields>(emptyCustomerContact);
+  const [newCustomerErrors, setNewCustomerErrors] = useState<
+    Partial<Record<keyof CustomerContactFields, string>>
+  >({});
+  const [customerFormError, setCustomerFormError] = useState("");
   const [knownTags, setKnownTags] = useState<string[]>([]);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [tagSearch, setTagSearch] = useState("");
@@ -158,6 +182,13 @@ export function DraftOrderForm() {
     ).values(),
   );
   const normalizedSearch = searchMenu.trim().toLocaleLowerCase("id-ID");
+  const normalizedCustomerSearch = customerSearch.trim().toLocaleLowerCase("id-ID");
+  const filteredCustomers = customers.filter((customer) =>
+    `${customerDisplayName(customer)} ${customer.email} ${customer.phone} ${customer.tags.join(" ")}`
+      .toLocaleLowerCase("id-ID")
+      .includes(normalizedCustomerSearch),
+  );
+  const selectedCustomer = customers.find((customer) => customer.id === selectedCustomerId);
   const menuFiltered = menus.filter((menu) => {
     if (menu.status === "Draf") return false;
     const categoryName =
@@ -330,6 +361,62 @@ export function DraftOrderForm() {
       weight: "0",
       weightUnit: "kg",
     });
+    setDialog(null);
+  }
+
+  function updateNewCustomer(field: keyof CustomerContactFields, value: string) {
+    setNewCustomer((current) => ({ ...current, [field]: value }));
+    setNewCustomerErrors((current) => ({ ...current, [field]: "" }));
+    setCustomerFormError("");
+  }
+
+  function simpanPelangganDraf() {
+    const nextErrors: Partial<Record<keyof CustomerContactFields, string>> = {};
+    if (!newCustomer.firstName.trim() && !newCustomer.lastName.trim()) {
+      nextErrors.firstName = "Masukkan nama pelanggan.";
+    }
+    if (newCustomer.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newCustomer.email.trim())) {
+      nextErrors.email = "Masukkan alamat email yang valid.";
+    }
+    if (!isValidCustomerPhone(newCustomer.phone)) {
+      nextErrors.phone = "Masukkan nomor telepon yang valid.";
+    }
+    setNewCustomerErrors(nextErrors);
+    if (Object.keys(nextErrors).length) {
+      const firstInvalid = Object.keys(nextErrors)[0];
+      const fieldId =
+        firstInvalid === "firstName"
+          ? "draft-customer-first-name"
+          : firstInvalid === "lastName"
+            ? "draft-customer-last-name"
+            : `draft-customer-${firstInvalid}`;
+      document.getElementById(fieldId)?.focus();
+      return;
+    }
+
+    const customerFields: CustomerFields = {
+      ...newCustomer,
+      firstName: newCustomer.firstName.trim(),
+      lastName: newCustomer.lastName.trim(),
+      email: newCustomer.email.trim(),
+      phone: newCustomer.phone.trim(),
+      language: "Indonesia",
+      marketingConsent: { email: false, sms: false, whatsapp: false },
+      primaryAddress: null,
+      taxSetting: "Pungut pajak",
+      note: "",
+      tags: [],
+    };
+    const customer = addCustomer(customerFields);
+    if (!customer) {
+      setCustomerFormError("Pelanggan tidak dapat disimpan. Periksa kembali data kontak.");
+      return;
+    }
+    setSelectedCustomerId(customer.id);
+    setCustomerSearch("");
+    setNewCustomer(emptyCustomerContact);
+    setNewCustomerErrors({});
+    setCustomerFormError("");
     setDialog(null);
   }
 
@@ -702,17 +789,19 @@ export function DraftOrderForm() {
                 <button
                   aria-describedby="pratinjau-draf"
                   aria-expanded={customerOpen}
+                  aria-controls="draft-customer-picker"
                   className={`${fieldClassName} mt-3 inline-flex cursor-pointer items-center justify-between gap-3 text-left`}
                   onClick={() => setCustomerOpen((open) => !open)}
                   type="button"
                 >
-                  <span>{customerName || "Cari atau buat pelanggan"}</span>
+                  <span>{selectedCustomer ? customerDisplayName(selectedCustomer) : "Cari atau buat pelanggan"}</span>
                   <ChevronPair />
                 </button>
                 {customerOpen ? (
                   <div
                     aria-label="Pelanggan"
                     className="absolute top-[calc(100%+6px)] left-0 z-20 w-full overflow-hidden rounded-xl border border-[#dedede] bg-white shadow-[0_8px_24px_rgba(0,0,0,0.12)]"
+                    id="draft-customer-picker"
                     role="region"
                   >
                     <label className="sr-only" htmlFor="cari-pelanggan-draf">
@@ -726,15 +815,52 @@ export function DraftOrderForm() {
                       placeholder="Cari atau buat pelanggan"
                       value={customerSearch}
                     />
-                    <p
-                      className="px-3 py-3 text-center text-sm text-muted"
-                      role="status"
-                    >
-                      Pelanggan tidak ditemukan
-                    </p>
+                    <div className="max-h-56 overflow-y-auto p-1.5">
+                      {!customersReady ? (
+                        <p className="px-2.5 py-3 text-center text-sm text-muted" role="status">
+                          Memuat pelanggan…
+                        </p>
+                      ) : filteredCustomers.length ? (
+                        <ul aria-label="Hasil pencarian pelanggan" className="grid gap-0.5">
+                          {filteredCustomers.map((customer) => (
+                            <li key={customer.id}>
+                              <button
+                                aria-current={selectedCustomerId === customer.id ? "true" : undefined}
+                                className="flex min-h-11 w-full cursor-pointer flex-col justify-center rounded-lg px-2.5 py-1.5 text-left hover:bg-[#f5f5f5] focus-visible:outline-2 focus-visible:outline-accent"
+                                onClick={() => {
+                                  setSelectedCustomerId(customer.id);
+                                  setCustomerSearch("");
+                                  setCustomerOpen(false);
+                                }}
+                                type="button"
+                              >
+                                <span className="text-sm font-medium text-ink">
+                                  {customerDisplayName(customer)}
+                                </span>
+                                <span className="text-xs text-muted">
+                                  {customer.email || customer.phone
+                                    ? [customer.email, customer.phone].filter(Boolean).join(" · ")
+                                    : "Manual"}
+                                </span>
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="px-2.5 py-3 text-center text-sm text-muted" role="status">
+                          {customerSearch.trim()
+                            ? "Pelanggan tidak ditemukan."
+                            : "Belum ada pelanggan tersimpan."}
+                        </p>
+                      )}
+                    </div>
                     <button
-                      className="flex h-10 w-full cursor-pointer items-center gap-2 border-t border-line px-3 text-left text-sm text-ink hover:bg-[#f7f7f7]"
+                      className="flex h-10 w-full cursor-pointer items-center gap-2 border-t border-line px-3 text-left text-sm text-ink hover:bg-[#f7f7f7] disabled:cursor-not-allowed disabled:text-muted"
+                      disabled={!customersReady}
                       onClick={() => {
+                        setNewCustomer(emptyCustomerContact);
+                        setNewCustomerErrors({});
+                        setCustomerFormError("");
                         setCustomerOpen(false);
                         setDialog("customer");
                       }}
@@ -1288,7 +1414,10 @@ export function DraftOrderForm() {
         <Dialog
           buka
           judul="Pelanggan baru"
-          onTutup={() => setDialog(null)}
+          onTutup={() => {
+            setDialog(null);
+            setCustomerFormError("");
+          }}
           footer={
             <>
               <button
@@ -1300,13 +1429,11 @@ export function DraftOrderForm() {
               </button>
               <button
                 className={primaryButtonClassName}
-                disabled={!newCustomer.firstName.trim() && !newCustomer.lastName.trim()}
-                onClick={() => {
-                  const name = `${newCustomer.firstName} ${newCustomer.lastName}`.trim();
-                  setCustomerName(name);
-                  setNewCustomer({ firstName: "", lastName: "", email: "", phone: "" });
-                  setDialog(null);
-                }}
+                disabled={
+                  !customersReady ||
+                  (!newCustomer.firstName.trim() && !newCustomer.lastName.trim())
+                }
+                onClick={simpanPelangganDraf}
                 type="button"
               >
                 Buat pelanggan
@@ -1314,66 +1441,22 @@ export function DraftOrderForm() {
             </>
           }
         >
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <label className="block text-[13px] font-medium text-ink">
-              Nama depan
-              <input
-                autoComplete="given-name"
-                className={`${modalFieldClassName} mt-1.5`}
-                onChange={(event) =>
-                  setNewCustomer((current) => ({
-                    ...current,
-                    firstName: event.target.value,
-                  }))
-                }
-                value={newCustomer.firstName}
-              />
-            </label>
-            <label className="block text-[13px] font-medium text-ink">
-              Nama belakang
-              <input
-                autoComplete="family-name"
-                className={`${modalFieldClassName} mt-1.5`}
-                onChange={(event) =>
-                  setNewCustomer((current) => ({
-                    ...current,
-                    lastName: event.target.value,
-                  }))
-                }
-                value={newCustomer.lastName}
-              />
-            </label>
-          </div>
-          <label className="mt-4 block text-[13px] font-medium text-ink">
-            Email
-            <input
-              autoComplete="email"
-              className={`${modalFieldClassName} mt-1.5`}
-              onChange={(event) =>
-                setNewCustomer((current) => ({
-                  ...current,
-                  email: event.target.value,
-                }))
-              }
-              type="email"
-              value={newCustomer.email}
-            />
-          </label>
-          <label className="mt-4 block text-[13px] font-medium text-ink">
-            Nomor telepon
-            <input
-              autoComplete="tel"
-              className={`${modalFieldClassName} mt-1.5`}
-              onChange={(event) =>
-                setNewCustomer((current) => ({
-                  ...current,
-                  phone: event.target.value,
-                }))
-              }
-              type="tel"
-              value={newCustomer.phone}
-            />
-          </label>
+          <CustomerContactForm
+            errors={newCustomerErrors}
+            idPrefix="draft-customer"
+            onChange={updateNewCustomer}
+            value={newCustomer}
+          />
+          {customerFormError ? (
+            <p className="mt-3 text-sm text-[#a33535]" role="alert">
+              {customerFormError}
+            </p>
+          ) : null}
+          {customerStorageWarning ? (
+            <p className="mt-3 rounded-lg border border-[#ead8a6] bg-[#fff9e9] px-3 py-2 text-xs leading-4 text-[#634b00]" role="alert">
+              {customerStorageWarning}
+            </p>
+          ) : null}
         </Dialog>
       ) : null}
 
