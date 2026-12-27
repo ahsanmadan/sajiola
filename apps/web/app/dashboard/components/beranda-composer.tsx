@@ -15,6 +15,7 @@ import {
   type ChangeEvent,
   type MouseEvent,
 } from "react";
+import { Popover as AnimatePopover } from "@animate-ui/react/primitives/radix-ui";
 import { BerandaSetup } from "./beranda-setup";
 
 type LampiranLokal = {
@@ -65,38 +66,51 @@ function MenuTambahan({
   onPilihFile: () => void;
   panelBuka: boolean;
 }) {
-  const detailsRef = useRef<HTMLDetailsElement>(null);
+  const [menuBuka, setMenuBuka] = useState(false);
 
   useEffect(() => {
-    if (panelBuka && detailsRef.current) detailsRef.current.open = false;
+    if (panelBuka) setMenuBuka(false);
   }, [panelBuka]);
 
   return (
-    <details className="relative" ref={detailsRef}>
-      <summary
-        aria-label="Tambahkan file dan lainnya"
-        className={`flex size-8 cursor-pointer list-none items-center justify-center rounded-lg text-ink hover:bg-black/5 active:bg-black/10 [&::-webkit-details-marker]:hidden ${focusRing}`}
-      >
-        <Plus aria-hidden="true" className="pointer-events-none" size={18} />
-      </summary>
-      <div className="absolute right-0 bottom-full z-20 mb-2 w-64 rounded-xl border border-line bg-white p-2 shadow-[0_4px_16px_rgba(0,0,0,0.12)]">
+    <AnimatePopover.Root open={menuBuka} onOpenChange={setMenuBuka}>
+      <AnimatePopover.Trigger asChild>
+        <button
+          aria-expanded={menuBuka}
+          aria-label="Tambahkan file dan lainnya"
+          className={`flex size-8 cursor-pointer items-center justify-center rounded-lg text-ink hover:bg-black/5 active:bg-black/10 ${focusRing}`}
+          type="button"
+        >
+          <Plus aria-hidden="true" className="pointer-events-none" size={18} />
+        </button>
+      </AnimatePopover.Trigger>
+      <AnimatePopover.Portal>
+        <AnimatePopover.Content
+          align="end"
+          className="z-20 w-64 rounded-xl border border-line bg-white p-2 shadow-[0_4px_16px_rgba(0,0,0,0.12)]"
+          side="top"
+          sideOffset={8}
+        >
         <p className="px-2.5 py-1 text-[11px] font-medium text-muted">File</p>
         <button
-          className="flex w-full cursor-pointer items-center rounded-lg px-2.5 py-2 text-left text-[13px] text-ink hover:bg-black/5 active:bg-black/10"
-          onClick={onPilihFile}
+          className="flex h-7 w-full cursor-pointer items-center rounded-lg px-2.5 text-left text-xs leading-4 text-ink hover:bg-black/5 active:bg-black/10"
+          onClick={() => {
+            setMenuBuka(false);
+            onPilihFile();
+          }}
           type="button"
         >
           Unggah dari perangkat
         </button>
         <button
-          className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-[13px] text-muted disabled:cursor-not-allowed"
+          className="flex h-7 w-full items-center justify-between rounded-lg px-2.5 text-left text-xs leading-4 text-muted disabled:cursor-not-allowed"
           disabled
           type="button"
         >
           Target <span className="text-[11px]">Segera hadir</span>
         </button>
         <button
-          className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-[13px] text-muted disabled:cursor-not-allowed"
+          className="flex h-7 w-full items-center justify-between rounded-lg px-2.5 text-left text-xs leading-4 text-muted disabled:cursor-not-allowed"
           disabled
           type="button"
         >
@@ -126,8 +140,9 @@ function MenuTambahan({
           </span>{" "}
           File hanya ditampilkan di sesi ini.
         </p>
-      </div>
-    </details>
+        </AnimatePopover.Content>
+      </AnimatePopover.Portal>
+    </AnimatePopover.Root>
   );
 }
 
