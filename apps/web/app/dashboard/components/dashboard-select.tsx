@@ -23,15 +23,23 @@ export function DashboardSelect({
   onChange,
   className = "w-full",
   height = 32,
+  appearance = "default",
+  disabled = false,
+  alignItemWithTrigger = true,
 }: {
   id: string;
   label: string;
   value: string;
-  options: (DashboardSelectOption | string)[];
+  options: readonly (DashboardSelectOption | string)[];
   onChange: (value: string) => void;
   className?: string;
   height?: number;
+  appearance?: "default" | "menu-metadata" | "inline-measurement";
+  disabled?: boolean;
+  alignItemWithTrigger?: boolean;
 }) {
+  const menuMetadata = appearance === "menu-metadata";
+  const inlineMeasurement = appearance === "inline-measurement";
   const items = options.map((option) =>
     typeof option === "string"
       ? { value: option, label: option }
@@ -51,24 +59,42 @@ export function DashboardSelect({
         <Trigger
           aria-label={label}
           className={className}
+          data-appearance={menuMetadata || inlineMeasurement ? appearance : undefined}
+          disabled={disabled}
           id={id}
           style={{
-            height,
-            borderRadius: 10,
-            backgroundColor: "#fff",
-            width: "100%",
+            height: menuMetadata ? 28 : height,
+            borderRadius: menuMetadata ? 9999 : inlineMeasurement ? 0 : 10,
+            ...(menuMetadata || inlineMeasurement ? {} : { backgroundColor: "#fff" }),
             minWidth: 0,
-            paddingLeft: 10,
-            paddingRight: 10,
+            paddingLeft: menuMetadata || inlineMeasurement ? 8 : 10,
+            paddingRight: inlineMeasurement ? 4 : menuMetadata ? 8 : 10,
             fontSize: 13,
           }}
         >
-          <Value placeholder={label} />
+          <Value
+            className={menuMetadata ? "justify-end" : undefined}
+            placeholder={label}
+          />
         </Trigger>
-        <Popup align="start">
+        <Popup
+          alignItemWithTrigger={alignItemWithTrigger}
+          align="start"
+          data-appearance={menuMetadata ? appearance : undefined}
+          className={
+            menuMetadata
+              ? "data-[appearance=menu-metadata]:rounded-2xl transition-[opacity,scale] duration-150 ease-out data-[starting-style]:opacity-0 data-[starting-style]:scale-[0.98] data-[ending-style]:opacity-0 data-[ending-style]:scale-[0.98] motion-reduce:transition-none"
+              : undefined
+          }
+        >
           <Group>
             {items.map((option) => (
-              <Item key={option.value} value={option.value}>
+              <Item
+                className={menuMetadata ? "data-[appearance=menu-metadata]:rounded-lg" : undefined}
+                data-appearance={menuMetadata ? appearance : undefined}
+                key={option.value}
+                value={option.value}
+              >
                 {option.label}
               </Item>
             ))}
