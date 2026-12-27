@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { InstagramLogo, TiktokLogo } from "@phosphor-icons/react/ssr";
 import { FaqAccordion } from "./components/faq-accordion";
 
@@ -51,9 +52,9 @@ export default function Home() {
             <Image
               alt=""
               className="block h-auto w-[8.75rem] max-[680px]:w-[6.5rem]"
-              height={105}
-              src="/assets/sajiola-logo.png"
-              width={268}
+              height={756}
+              src="/assets/sajiola-wordmark-hijau-tua.png"
+              width={1971}
             />
           </a>
           <nav
@@ -80,13 +81,12 @@ export default function Home() {
             </a>
           </nav>
           <div className="ml-auto flex items-center gap-[clamp(1rem,2vw,2rem)] max-[680px]:hidden">
-            <span
-              aria-label="Login, belum tersedia untuk publik"
-              className="cursor-pointer whitespace-nowrap py-2 text-base text-black hover:underline hover:underline-offset-4"
-              title="Login belum tersedia untuk publik"
+            <Link
+              className="whitespace-nowrap py-2 text-base text-black hover:underline hover:underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+              href="/masuk"
             >
               Login
-            </span>
+            </Link>
             <span className="group/trial inline-flex items-center">
               <button
                 aria-label="Mulai gratis, belum tersedia untuk publik"
@@ -133,9 +133,12 @@ export default function Home() {
             </div>
             <p className="mt-[1.35rem] translate-y-4 text-sm text-muted">
               Sudah punya akun?{" "}
-              <span className="cursor-pointer text-ink underline underline-offset-4">
+              <Link
+                className="text-ink underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+                href="/masuk"
+              >
                 Login untuk mengatur Sajiola-mu
-              </span>
+              </Link>
             </p>
           </div>
         </section>
@@ -253,9 +256,9 @@ export default function Home() {
               <Image
                 alt="Sajiola"
                 className="h-[3.25rem] w-[3.25rem]"
-                height={128}
-                src="/assets/sajiola-mark.png"
-                width={128}
+                height={1024}
+                src="/assets/sajiola-inisial-hijau-tua.png"
+                width={1024}
               />
             </div>
 
