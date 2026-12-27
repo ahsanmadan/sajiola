@@ -1,6 +1,6 @@
 "use client";
 
-import { ArchiveIcon, Location01Icon } from "@hugeicons/core-free-icons";
+import { Location01Icon, Package01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useEffect, useState, type FormEvent } from "react";
 import { DashboardSelect } from "../components/dashboard-select";
@@ -75,7 +75,7 @@ function InventoryRow({
               <input
                 aria-describedby={error ? `${stockId}-error` : undefined}
                 aria-invalid={Boolean(error)}
-                className="h-9 w-24 rounded-lg border border-line px-2.5 text-right text-sm text-ink outline-none focus-visible:border-[#767d76] focus-visible:ring-2 focus-visible:ring-accent/20"
+                className="h-8 w-24 rounded-lg border border-line px-2.5 text-right text-sm text-ink outline-none focus-visible:border-[#767d76] focus-visible:ring-2 focus-visible:ring-accent/20"
                 id={stockId}
                 inputMode="numeric"
                 min="0"
@@ -123,14 +123,14 @@ export function MenuInventory() {
   const location = locations.find((item) => item.id === locationId);
 
   return (
-    <div className="px-5 py-8 sm:px-8 sm:py-10">
+    <div className="px-5 py-4 sm:px-6 sm:py-5">
       <header>
         <DashboardPageHeading
           icon={
             <HugeiconsIcon
               aria-hidden="true"
               color="currentColor"
-              icon={ArchiveIcon}
+              icon={Package01Icon}
               size={20}
               strokeWidth={1.5}
             />
@@ -152,9 +152,9 @@ export function MenuInventory() {
       <section
         aria-label="Inventaris porsi menu"
         aria-busy={!ready}
-        className="mt-5 overflow-hidden rounded-xl border border-line bg-white"
+        className="mt-5"
       >
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3 sm:px-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line py-3">
           <div>
             <h2 className="text-sm font-semibold text-ink">Porsi tersedia</h2>
             <p className="mt-0.5 text-xs text-muted">
@@ -171,8 +171,9 @@ export function MenuInventory() {
             />
             <span className="sr-only">Lokasi inventaris</span>
             <DashboardSelect
-              className="h-9 min-w-40 rounded-lg border border-line bg-white px-2.5 text-sm text-ink outline-none focus-visible:border-[#767d76] focus-visible:ring-2 focus-visible:ring-accent/20"
-              height={36}
+              alignItemWithTrigger={false}
+              className="min-w-40"
+              height={32}
               id="menu-inventory-location"
               onChange={setLocationId}
               label="Lokasi inventaris"
@@ -213,7 +214,7 @@ export function MenuInventory() {
                 Jumlah porsi yang tersedia di {location.name}
               </caption>
               <thead>
-                <tr className="bg-[#f8f9f8] text-muted">
+                <tr className="bg-[#f3f4f3] text-muted">
                   <th className="px-4 py-3 text-left font-medium" scope="col">
                     Menu
                   </th>

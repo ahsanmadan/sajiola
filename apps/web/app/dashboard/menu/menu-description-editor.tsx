@@ -3,29 +3,7 @@
 import { Editor } from "@tinymce/tinymce-react";
 import tinymce from "tinymce/tinymce";
 import type { Editor as TinyEditor } from "tinymce";
-import {
-  AlignLeftIcon,
-  AlignRightIcon,
-  BoldIcon,
-  ChevronDownIcon,
-  CodeIcon,
-  Image01Icon,
-  ItalicIcon,
-  LeftToRightListBulletIcon,
-  LeftToRightListNumberIcon,
-  Link01Icon,
-  MoreHorizontalIcon,
-  ParagraphIcon,
-  RemoveFormattingIcon,
-  SparklesIcon,
-  Table01Icon,
-  TextAlignCenterIcon,
-  TextColorIcon,
-  TextIndentLessIcon,
-  TextIndentMoreIcon,
-  TextUnderlineIcon,
-  Video01Icon,
-} from "@hugeicons/core-free-icons";
+import { CodeXmlIcon, SparklesIcon } from "@hugeicons/core-free-icons";
 import { useEffect, useRef, useState } from "react";
 import "tinymce/models/dom";
 import "tinymce/themes/silver";
@@ -84,39 +62,23 @@ function tinyMceIconSvg(icon: typeof SparklesIcon) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
 }
 
-const tinyMceIcons = [
+const customTinyMceIcons = [
   ["menu-ai-placeholder", SparklesIcon],
-  ["menu-html-source", CodeIcon],
-  ["blocks", ParagraphIcon],
-  ["paragraph", ParagraphIcon],
-  ["bold", BoldIcon],
-  ["italic", ItalicIcon],
-  ["underline", TextUnderlineIcon],
-  ["text-color", TextColorIcon],
-  ["align-left", AlignLeftIcon],
-  ["align-center", TextAlignCenterIcon],
-  ["align-right", AlignRightIcon],
-  ["link", Link01Icon],
-  ["image", Image01Icon],
-  ["media", Video01Icon],
-  ["embed", Video01Icon],
-  ["table", Table01Icon],
-  ["unordered-list", LeftToRightListBulletIcon],
-  ["ordered-list", LeftToRightListNumberIcon],
-  ["outdent", TextIndentLessIcon],
-  ["indent", TextIndentMoreIcon],
-  ["remove-format", RemoveFormattingIcon],
-  ["removeformat", RemoveFormattingIcon],
-  ["chevron-down", ChevronDownIcon],
-  ["more", MoreHorizontalIcon],
+  ["menu-html-source", CodeXmlIcon],
 ] as const;
 
 export default function MenuDescriptionEditor({
   value,
   onChange,
+  id = "menu-field-description",
+  placeholder = "Tambahkan deskripsi menu",
+  htmlLabel = "HTML deskripsi menu",
 }: {
   value: string;
   onChange: (value: string) => void;
+  id?: string;
+  placeholder?: string;
+  htmlLabel?: string;
 }) {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<TinyEditor | null>(null);
@@ -192,7 +154,7 @@ export default function MenuDescriptionEditor({
       ref={wrapperRef}
     >
     <Editor
-      id="menu-field-description"
+      id={id}
       licenseKey="gpl"
       onEditorChange={(html) => {
         if (sourceModeRef.current) return;
@@ -216,7 +178,7 @@ export default function MenuDescriptionEditor({
         plugins: "autoresize advlist image link lists media table",
         setup: (editor) => {
           editorRef.current = editor;
-          for (const [name, icon] of tinyMceIcons) {
+          for (const [name, icon] of customTinyMceIcons) {
             editor.ui.registry.addIcon(name, tinyMceIconSvg(icon));
           }
           editor.ui.registry.addButton("menuAiPlaceholder", {
@@ -322,7 +284,7 @@ export default function MenuDescriptionEditor({
         toolbar:
           "menuAiPlaceholder | blocks | bold italic underline menuColor | menuAlignment | link image media menuTable | bullist numlist outdent indent | removeformat | menuHtmlSource",
         toolbar_mode: "sliding",
-        placeholder: "Tambahkan deskripsi menu",
+         placeholder,
         content_style:
           "body { font-family: Arial, sans-serif; font-size: 14px; line-height: 1.4; margin: 12px 20px; color: #101010; } body[data-mce-placeholder]:not(.mce-visualblocks)::before { content: attr(data-mce-placeholder); position: absolute; color: #606060; pointer-events: none; } img, iframe { max-width: 100%; }",
       }}
@@ -338,7 +300,7 @@ export default function MenuDescriptionEditor({
           )}
         </div>
         <textarea
-          aria-label="HTML deskripsi menu"
+          aria-label={htmlLabel}
           autoCapitalize="off"
           autoComplete="off"
           autoCorrect="off"

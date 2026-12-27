@@ -25,6 +25,7 @@ export function DashboardSelect({
   height = 32,
   appearance = "default",
   disabled = false,
+  alignItemWithTrigger = true,
 }: {
   id: string;
   label: string;
@@ -35,6 +36,7 @@ export function DashboardSelect({
   height?: number;
   appearance?: "default" | "menu-metadata" | "inline-measurement";
   disabled?: boolean;
+  alignItemWithTrigger?: boolean;
 }) {
   const menuMetadata = appearance === "menu-metadata";
   const inlineMeasurement = appearance === "inline-measurement";
@@ -64,7 +66,6 @@ export function DashboardSelect({
             height: menuMetadata ? 28 : height,
             borderRadius: menuMetadata ? 9999 : inlineMeasurement ? 0 : 10,
             ...(menuMetadata || inlineMeasurement ? {} : { backgroundColor: "#fff" }),
-            width: "100%",
             minWidth: 0,
             paddingLeft: menuMetadata || inlineMeasurement ? 8 : 10,
             paddingRight: inlineMeasurement ? 4 : menuMetadata ? 8 : 10,
@@ -77,6 +78,7 @@ export function DashboardSelect({
           />
         </Trigger>
         <Popup
+          alignItemWithTrigger={alignItemWithTrigger}
           align="start"
           data-appearance={menuMetadata ? appearance : undefined}
           className={

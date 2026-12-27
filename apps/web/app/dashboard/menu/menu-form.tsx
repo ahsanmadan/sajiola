@@ -626,26 +626,36 @@ export function MenuForm({ menuId }: { menuId?: string }) {
   }
 
   function openBarcodePanel() {
-    if (fields.barcodes.length === 0) {
-      update("barcodes", [{ id: crypto.randomUUID(), value: "", type: "Kustom" }]);
-    }
+    const emptyBarcode = { id: crypto.randomUUID(), value: "", type: "Kustom" as const };
+    setFields((current) =>
+      current.barcodes.length
+        ? current
+        : {
+            ...current,
+            barcodes: [emptyBarcode],
+          },
+    );
     setBarcodeOpen(true);
   }
 
   function closeBarcodePanel() {
-    update(
-      "barcodes",
-      fields.barcodes.filter((barcode) => barcode.value.trim()),
-    );
+    setFields((current) => ({
+      ...current,
+      barcodes: current.barcodes.filter((barcode) => barcode.value.trim()),
+    }));
     setBarcodeOpen(false);
   }
 
   function addBarcodeEntry() {
-    if (fields.barcodes.length >= 20) return;
-    update("barcodes", [
-      ...fields.barcodes,
-      { id: crypto.randomUUID(), value: "", type: "Kustom" },
-    ]);
+    const emptyBarcode = { id: crypto.randomUUID(), value: "", type: "Kustom" as const };
+    setFields((current) =>
+      current.barcodes.length >= 20
+        ? current
+        : {
+            ...current,
+            barcodes: [...current.barcodes, emptyBarcode],
+          },
+    );
   }
 
   function openOptionEditor() {
@@ -2156,18 +2166,20 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                       Lihat riwayat
                     </button>
                     {skuOpen ? (
-                      <div className="inline-flex h-[30px] max-w-full items-center gap-2 rounded-full border border-[#c9cdd0] bg-white px-3 text-xs text-ink focus-within:border-[#767d76] focus-within:ring-2 focus-within:ring-accent/20">
+                      <div className="inline-flex h-[28px] min-h-[28px] max-h-[28px] max-w-full items-center gap-1.5 rounded-full border border-[#c9cdd0] bg-white px-2.5 text-xs leading-none text-ink focus-within:border-[#767d76] focus-within:ring-2 focus-within:ring-accent/20">
                         <label className="sr-only" htmlFor="menu-field-sku">SKU</label>
                         <span>SKU</span>
                         <input
                           aria-describedby={errors.sku ? "menu-sku-error" : undefined}
                           aria-invalid={Boolean(errors.sku)}
-                          className="h-[30px] min-w-[2ch] max-w-[24ch] border-0 bg-transparent p-0 text-xs text-ink outline-none focus-visible:ring-0"
+                          autoFocus
+                          className="h-6 min-w-[2ch] max-w-[24ch] border-0 bg-transparent p-0 text-left text-xs text-ink outline-none focus-visible:ring-0"
                           id="menu-field-sku"
                           maxLength={80}
                           onBlur={() => setSkuOpen(false)}
                           onChange={(event) => update("sku", event.target.value)}
                           style={{ width: `${Math.min(24, Math.max(2, fields.sku.trim().length || 2))}ch` }}
+                          type="text"
                           value={fields.sku}
                         />
                       </div>
@@ -2186,11 +2198,7 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                     ) : (
                       <button
                         aria-label="Tambahkan SKU"
-                        className={`inline-flex h-[28px] min-h-[28px] max-h-[28px] cursor-pointer items-center gap-1.5 rounded-full border px-3 text-xs leading-none transition-colors hover:bg-[#f4f4f4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-                          fields.sku
-                            ? "border-[#c9cdd0] bg-white text-ink"
-                            : "border-dashed border-[#d5d5d5] bg-white text-[#5c5c5c] hover:border-[#b8b8b8]"
-                        }`}
+                        className="inline-flex h-[28px] min-h-[28px] max-h-[28px] cursor-pointer items-center gap-1.5 rounded-full border border-dashed border-[#d5d5d5] bg-white px-3 text-xs leading-none text-[#5c5c5c] transition-colors hover:border-[#b8b8b8] hover:bg-[#f4f4f4] active:bg-[#e9e9e9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                         onClick={() => setSkuOpen(true)}
                         type="button"
                       >
@@ -2259,15 +2267,16 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                           </div>
                           <div className="mt-2 flex items-center justify-between">
                             <button
-                              className="h-7 cursor-pointer rounded-lg px-2 text-xs font-medium text-ink hover:bg-[#f4f4f4] focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50"
+                              aria-label="Tambahkan barcode"
+                              className="grid size-7 cursor-pointer place-items-center rounded-lg text-ink hover:bg-[#f4f4f4] focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50"
                               disabled={fields.barcodes.length >= 20}
                               onClick={addBarcodeEntry}
+                              title="Tambahkan barcode"
                               type="button"
                             >
-                              <HugeiconsIcon aria-hidden="true" color="currentColor" icon={Add01Icon} size={14} strokeWidth={1.5} />
-                              Tambahkan barcode
+                              <HugeiconsIcon aria-hidden="true" color="currentColor" icon={Add01Icon} size={16} strokeWidth={1.5} />
                             </button>
-                            {fields.barcodes.length ? (
+                            {fields.barcodes.some((barcode) => barcode.value.trim()) ? (
                               <button className="h-7 cursor-pointer px-2 text-xs text-[#a33535] hover:underline focus-visible:outline-2 focus-visible:outline-accent" onClick={() => { update("barcodes", []); setBarcodeOpen(false); }} type="button">
                                 Hapus semua
                               </button>
@@ -2297,18 +2306,20 @@ export function MenuForm({ menuId }: { menuId?: string }) {
               ) : (
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   {skuOpen ? (
-                    <div className="inline-flex h-[30px] max-w-full items-center gap-2 rounded-full border border-[#c9cdd0] bg-white px-3 text-xs text-ink focus-within:border-[#767d76] focus-within:ring-2 focus-within:ring-accent/20">
+                    <div className="inline-flex h-[28px] min-h-[28px] max-h-[28px] max-w-full items-center gap-1.5 rounded-full border border-[#c9cdd0] bg-white px-2.5 text-xs leading-none text-ink focus-within:border-[#767d76] focus-within:ring-2 focus-within:ring-accent/20">
                       <label className="sr-only" htmlFor="menu-field-sku">SKU</label>
                       <span>SKU</span>
                       <input
                         aria-describedby={errors.sku ? "menu-sku-error" : undefined}
                         aria-invalid={Boolean(errors.sku)}
-                        className="h-[30px] min-w-[2ch] max-w-[24ch] border-0 bg-transparent p-0 text-xs text-ink outline-none focus-visible:ring-0"
+                        autoFocus
+                        className="h-6 min-w-[2ch] max-w-[24ch] border-0 bg-transparent p-0 text-left text-xs text-ink outline-none focus-visible:ring-0"
                         id="menu-field-sku"
                         maxLength={80}
                         onBlur={() => setSkuOpen(false)}
                         onChange={(event) => update("sku", event.target.value)}
                         style={{ width: `${Math.min(24, Math.max(2, fields.sku.trim().length || 2))}ch` }}
+                        type="text"
                         value={fields.sku}
                       />
                     </div>
@@ -2325,7 +2336,7 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                   ) : (
                     <button
                       aria-label="Tambahkan SKU"
-                      className="inline-flex h-[28px] min-h-[28px] max-h-[28px] cursor-pointer items-center gap-1.5 rounded-full border border-dashed border-[#d5d5d5] bg-white px-3 text-xs leading-none text-[#5c5c5c] hover:bg-[#f4f4f4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                      className="inline-flex h-[28px] min-h-[28px] max-h-[28px] cursor-pointer items-center gap-1.5 rounded-full border border-dashed border-[#d5d5d5] bg-white px-3 text-xs leading-none text-[#5c5c5c] transition-colors hover:border-[#b8b8b8] hover:bg-[#f4f4f4] active:bg-[#e9e9e9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                       onClick={() => setSkuOpen(true)}
                       type="button"
                     >
@@ -2371,8 +2382,8 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                         </div>
                       ))}
                       <div className="flex items-center justify-between">
-                        <button className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg px-2 text-xs font-medium text-ink hover:bg-[#f4f4f4] focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50" disabled={fields.barcodes.length >= 20} onClick={addBarcodeEntry} type="button"><HugeiconsIcon aria-hidden="true" color="currentColor" icon={Add01Icon} size={14} strokeWidth={1.5} />Tambahkan barcode</button>
-                        {fields.barcodes.length ? <button className="h-7 cursor-pointer px-2 text-xs text-[#a33535] hover:underline focus-visible:outline-2 focus-visible:outline-accent" onClick={() => { update("barcodes", []); setBarcodeOpen(false); }} type="button">Hapus semua</button> : null}
+                        <button aria-label="Tambahkan barcode" className="grid size-7 cursor-pointer place-items-center rounded-lg text-ink hover:bg-[#f4f4f4] focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50" disabled={fields.barcodes.length >= 20} onClick={addBarcodeEntry} title="Tambahkan barcode" type="button"><HugeiconsIcon aria-hidden="true" color="currentColor" icon={Add01Icon} size={16} strokeWidth={1.5} /></button>
+                        {fields.barcodes.some((barcode) => barcode.value.trim()) ? <button className="h-7 cursor-pointer px-2 text-xs text-[#a33535] hover:underline focus-visible:outline-2 focus-visible:outline-accent" onClick={() => { update("barcodes", []); setBarcodeOpen(false); }} type="button">Hapus semua</button> : null}
                       </div>
                       {errors.barcodes ? <p className="mt-2 text-xs text-[#a33535]" id="menu-barcode-off-error" role="alert">{errors.barcodes}</p> : null}
                       </AnimatePopover.Content>
@@ -2484,7 +2495,7 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                   </div>
 
                   <div className="grid gap-3">
-                    <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+                    <div className="grid gap-2">
                       <label className="block text-xs text-muted" htmlFor="menu-field-packageName">
                         Kemasan untuk satu menu
                         <DashboardSelect
@@ -2500,13 +2511,30 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                           value={fields.packageName || noPackageValue}
                         />
                       </label>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <div className="w-[11rem] shrink-0">
+                        <DashboardSelect
+                          className="w-full"
+                          height={32}
+                          id="menu-field-originLocationId"
+                          label="Dapur asal"
+                          onChange={(value) => update("originLocationId", value)}
+                          options={locations.map((location) => ({
+                            value: location.id,
+                            label: location.name,
+                          }))}
+                          value={fields.originLocationId || primaryLocationId}
+                        />
+                      </div>
                       <AnimatePopover.Root
                         open={packageCreateOpen}
                         onOpenChange={setPackageCreateOpen}
                       >
                         <AnimatePopover.Trigger asChild>
                           <button
-                            className="h-7 cursor-pointer rounded-full border border-dashed border-[#d5d5d5] px-3 text-xs leading-none text-[#555] hover:bg-[#f4f4f4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                            className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-dashed border-[#d5d5d5] bg-white px-3 text-xs leading-none text-[#5c5c5c] transition-colors hover:border-[#b8b8b8] hover:bg-[#f4f4f4] active:bg-[#e9e9e9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
                             onClick={() => setPackageDraftName(fields.packageName)}
                             type="button"
                           >
@@ -2551,31 +2579,14 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                           </AnimatePopover.Content>
                         </AnimatePopover.Portal>
                       </AnimatePopover.Root>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2">
-                      <div className="w-[11rem] shrink-0">
-                        <DashboardSelect
-                          className="w-full"
-                          height={32}
-                          id="menu-field-originLocationId"
-                          label="Dapur asal"
-                          onChange={(value) => update("originLocationId", value)}
-                          options={locations.map((location) => ({
-                            value: location.id,
-                            label: location.name,
-                          }))}
-                          value={fields.originLocationId || primaryLocationId}
-                        />
-                      </div>
 
                       <AnimatePopover.Root open={deliveryAreasOpen} onOpenChange={setDeliveryAreasOpen}>
                         <AnimatePopover.Trigger asChild>
                           <button
-                            className={`h-7 cursor-pointer rounded-full border px-3 text-xs leading-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                            className={`cursor-pointer rounded-full border px-3 text-xs leading-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none ${
                               fields.deliveryAreas.length
-                                ? "border-[#c9cdd0] bg-white text-ink hover:bg-[#f4f4f4]"
-                                : "border-dashed border-[#d5d5d5] bg-white text-[#5c5c5c] hover:bg-[#f4f4f4]"
+                                ? "inline-flex h-7 shrink-0 items-center gap-1.5 border-[#c9cdd0] bg-white text-ink hover:bg-[#f4f4f4] active:bg-[#ececec]"
+                                : "inline-flex h-7 shrink-0 items-center gap-1.5 border-dashed border-[#d5d5d5] bg-white text-[#5c5c5c] hover:border-[#b8b8b8] hover:bg-[#f4f4f4] active:bg-[#e9e9e9]"
                             }`}
                             onClick={() => {
                               if (!deliveryAreasOpen) setDeliveryAreaDraft("");
@@ -2655,10 +2666,10 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                       <AnimatePopover.Root open={hsCodeOpen} onOpenChange={setHsCodeOpen}>
                         <AnimatePopover.Trigger asChild>
                           <button
-                            className={`h-7 cursor-pointer rounded-full border px-3 text-xs leading-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                            className={`cursor-pointer rounded-full border px-3 text-xs leading-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none ${
                               fields.hsCode
-                                ? "border-[#c9cdd0] bg-white text-ink hover:bg-[#f4f4f4]"
-                                : "border-dashed border-[#d5d5d5] bg-white text-[#5c5c5c] hover:bg-[#f4f4f4]"
+                                ? "inline-flex h-7 shrink-0 items-center gap-1.5 border-[#c9cdd0] bg-white text-ink hover:bg-[#f4f4f4] active:bg-[#ececec]"
+                                : "inline-flex h-7 shrink-0 items-center gap-1.5 border-dashed border-[#d5d5d5] bg-white text-[#5c5c5c] hover:border-[#b8b8b8] hover:bg-[#f4f4f4] active:bg-[#e9e9e9]"
                             }`}
                             type="button"
                           >

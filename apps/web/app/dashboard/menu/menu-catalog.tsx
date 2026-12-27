@@ -118,11 +118,33 @@ export type MenuRecord = {
   stockByLocation: Record<string, number>;
 };
 
+export type MenuCollectionCondition = {
+  id: string;
+  field: "name" | "status" | "category" | "service";
+  operator: "contains" | "equals";
+  value: string;
+};
+
+export type MenuCollectionRecord = {
+  id: string;
+  title: string;
+  description: string;
+  imageDataUrl?: string;
+  channels: string[];
+  template: string;
+  conditions: MenuCollectionCondition[];
+  match: "all" | "any";
+  seoTitle: string;
+  seoDescription: string;
+  seoHandle: string;
+};
+
 type Catalog = {
   menus: MenuRecord[];
   categories: MenuCategory[];
   locations: MenuLocation[];
   collections: string[];
+  collectionRecords: MenuCollectionRecord[];
   inventoryHistory: InventoryAdjustment[];
 };
 
@@ -130,6 +152,7 @@ type ReadResult = {
   catalog: Catalog;
   writable: boolean;
   warning: string;
+  migrated?: boolean;
 };
 
 type MenuCatalogContextValue = Catalog & {
@@ -138,6 +161,11 @@ type MenuCatalogContextValue = Catalog & {
   storageWarning: string;
   addCategory: (name: string) => boolean;
   addCollection: (name: string) => string | null;
+  saveCollection: (
+    collection: MenuCollectionRecord,
+    previousTitle: string | undefined,
+    selectedMenuIds: string[],
+  ) => boolean;
   addLocation: (name: string, isPrimary: boolean) => boolean;
   addMenu: (menu: Omit<MenuRecord, "id">, adjustments?: StockAdjustment[]) => MenuRecord;
   updateMenu: (id: string, menu: Omit<MenuRecord, "id">, adjustments?: StockAdjustment[]) => boolean;
@@ -195,6 +223,7 @@ const initialCatalog: Catalog = {
   categories: [],
   locations: [{ id: "dapur-utama", name: "Dapur utama", isPrimary: true }],
   collections: [],
+  collectionRecords: [],
   inventoryHistory: [],
 };
 
@@ -219,6 +248,91 @@ function isImageDataUrl(value: unknown): value is string {
     value.length <= 600_000 &&
     /^data:image\/(?:png|jpeg|webp);base64,/i.test(value)
   );
+}
+
+function defaultCollectionRecord(title: string): MenuCollectionRecord {
+  return {
+    id: createId(),
+    title,
+    description: "",
+    channels: ["Online Store", "Point of Sale"],
+    template: "Koleksi bawaan",
+    conditions: [],
+    match: "all",
+    seoTitle: "",
+    seoDescription: "",
+    seoHandle: title
+      .toLocaleLowerCase("id-ID")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, ""),
+  };
+}
+
+function readCollectionCondition(value: unknown): MenuCollectionCondition | null {
+  if (!isRecord(value)) return null;
+  if (
+    typeof value.id !== "string" ||
+    !value.id ||
+    !["name", "status", "category", "service"].includes(String(value.field)) ||
+    !["contains", "equals"].includes(String(value.operator)) ||
+    typeof value.value !== "string" ||
+    value.value.length > 120
+  ) {
+    return null;
+  }
+  return {
+    id: value.id,
+    field: value.field as MenuCollectionCondition["field"],
+    operator: value.operator as MenuCollectionCondition["operator"],
+    value: value.value,
+  };
+}
+
+function readCollectionRecord(value: unknown): MenuCollectionRecord | null {
+  if (!isRecord(value)) return null;
+  const conditions = Array.isArray(value.conditions)
+    ? value.conditions.map(readCollectionCondition)
+    : null;
+  if (
+    typeof value.id !== "string" ||
+    !value.id ||
+    typeof value.title !== "string" ||
+    !value.title.trim() ||
+    value.title.length > 80 ||
+    typeof value.description !== "string" ||
+    value.description.length > 6000 ||
+    !Array.isArray(value.channels) ||
+    value.channels.some((channel) => !["Online Store", "Point of Sale"].includes(String(channel))) ||
+    value.template !== "Koleksi bawaan" ||
+    conditions === null ||
+    conditions.length > 20 ||
+    conditions.some((condition) => condition === null) ||
+    (value.match !== "all" && value.match !== "any") ||
+    typeof value.seoTitle !== "string" ||
+    value.seoTitle.length > 160 ||
+    typeof value.seoDescription !== "string" ||
+    value.seoDescription.length > 320 ||
+    typeof value.seoHandle !== "string" ||
+    value.seoHandle.length > 120 ||
+    (value.imageDataUrl !== undefined && !isImageDataUrl(value.imageDataUrl))
+  ) {
+    return null;
+  }
+  return {
+    id: value.id,
+    title: value.title.trim(),
+    description: value.description,
+    ...(typeof value.imageDataUrl === "string" ? { imageDataUrl: value.imageDataUrl } : {}),
+    channels: [...new Set(value.channels as string[])],
+    template: value.template,
+    conditions: conditions as MenuCollectionCondition[],
+    match: value.match,
+    seoTitle: value.seoTitle,
+    seoDescription: value.seoDescription,
+    seoHandle: value.seoHandle,
+  };
 }
 
 function readVariant(value: unknown): MenuVariant | null {
@@ -604,6 +718,16 @@ function readCatalog(): ReadResult {
     const categories = value.categories.map(readCategory);
     const locations = value.locations.map(readLocation);
     const collections = value.collections === undefined ? [] : value.collections;
+    const collectionRecordsMissing = value.collectionRecords === undefined;
+    const collectionRecords = collectionRecordsMissing
+      ? Array.isArray(collections)
+        ? collections
+            .filter((name): name is string => typeof name === "string")
+            .map(defaultCollectionRecord)
+        : []
+      : Array.isArray(value.collectionRecords)
+        ? value.collectionRecords.map(readCollectionRecord)
+        : null;
     const inventoryHistory = readInventoryHistory(value.inventoryHistory);
     if (
       menus.some((item) => item === null) ||
@@ -611,6 +735,10 @@ function readCatalog(): ReadResult {
       locations.some((item) => item === null) ||
       locations.length === 0 ||
       !isLabelList(collections) ||
+      collectionRecords === null ||
+      collectionRecords.some((item) => item === null) ||
+      new Set((collectionRecords as MenuCollectionRecord[]).map((item) => item.id)).size !==
+        collectionRecords.length ||
       inventoryHistory === null
     ) {
       return {
@@ -626,10 +754,12 @@ function readCatalog(): ReadResult {
         categories: categories as MenuCategory[],
         locations: locations as MenuLocation[],
         collections: collections.map((item) => item.trim()),
+        collectionRecords: collectionRecords as MenuCollectionRecord[],
         inventoryHistory,
       },
       writable: true,
       warning: "",
+      ...(collectionRecordsMissing ? { migrated: true } : {}),
     };
   } catch {
     return {
@@ -724,9 +854,16 @@ export function MenuCatalogProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const result = readCatalog();
+    const migrationSaved =
+      !result.migrated || !result.writable || writeCatalog(result.catalog);
     setCatalog(result.catalog);
-    setCanWrite(result.writable);
-    setStorageWarning(result.warning);
+    setCanWrite(result.writable && migrationSaved);
+    setStorageWarning(
+      result.warning ||
+        (result.writable && !migrationSaved
+          ? "Penyimpanan browser gagal memperbarui format koleksi. Perubahan hanya tersimpan selama halaman terbuka."
+          : ""),
+    );
     setReady(true);
   }, []);
 
@@ -771,10 +908,80 @@ export function MenuCatalogProvider({ children }: { children: ReactNode }) {
     );
     if (existing) return existing;
     commit(
-      { ...catalog, collections: [...catalog.collections, normalized] },
+      {
+        ...catalog,
+        collections: [...catalog.collections, normalized],
+        collectionRecords: [
+          ...catalog.collectionRecords,
+          defaultCollectionRecord(normalized),
+        ],
+      },
       "Koleksi ditambahkan.",
     );
     return normalized;
+  }
+
+  function saveCollection(
+    collection: MenuCollectionRecord,
+    previousTitle: string | undefined,
+    selectedMenuIds: string[],
+  ) {
+    const title = collection.title.trim();
+    if (
+      !title ||
+      title.length > 80 ||
+      catalog.collections.some(
+        (name) =>
+          name !== previousTitle &&
+          name.toLocaleLowerCase("id-ID") === title.toLocaleLowerCase("id-ID"),
+      )
+    ) {
+      return false;
+    }
+
+    const id = collection.id || createId();
+    const saved = readCollectionRecord({ ...collection, id, title });
+    if (!saved) return false;
+    const existing = catalog.collectionRecords.find((item) => item.id === id);
+    const oldTitle = existing?.title ?? previousTitle;
+    const nextCollections = catalog.collections.filter(
+      (name) => !oldTitle || name.toLocaleLowerCase("id-ID") !== oldTitle.toLocaleLowerCase("id-ID"),
+    );
+    if (!nextCollections.some((name) => name.toLocaleLowerCase("id-ID") === title.toLocaleLowerCase("id-ID"))) {
+      nextCollections.push(title);
+    }
+
+    const selected = new Set(selectedMenuIds);
+    const nextMenus = catalog.menus.map((menu) => {
+      const belongsToPrevious =
+        oldTitle !== undefined &&
+        menu.collections.some(
+          (name) => name.toLocaleLowerCase("id-ID") === oldTitle.toLocaleLowerCase("id-ID"),
+        );
+      const belongsToCurrent = menu.collections.some(
+        (name) => name.toLocaleLowerCase("id-ID") === title.toLocaleLowerCase("id-ID"),
+      );
+      if (!belongsToPrevious && !belongsToCurrent && !selected.has(menu.id)) return menu;
+      const collections = menu.collections.filter(
+        (name) =>
+          (!oldTitle || name.toLocaleLowerCase("id-ID") !== oldTitle.toLocaleLowerCase("id-ID")) &&
+          name.toLocaleLowerCase("id-ID") !== title.toLocaleLowerCase("id-ID"),
+      );
+      if (selected.has(menu.id)) collections.push(title);
+      return { ...menu, collections };
+    });
+    commit(
+      {
+        ...catalog,
+        menus: nextMenus,
+        collections: nextCollections,
+        collectionRecords: existing
+          ? catalog.collectionRecords.map((item) => (item.id === id ? saved : item))
+          : [...catalog.collectionRecords, saved],
+      },
+      existing ? "Perubahan koleksi disimpan." : "Koleksi berhasil disimpan.",
+    );
+    return true;
   }
 
   function addLocation(name: string, isPrimary: boolean) {
@@ -999,6 +1206,7 @@ export function MenuCatalogProvider({ children }: { children: ReactNode }) {
         storageWarning,
         addCategory,
         addCollection,
+        saveCollection,
         addLocation,
         addMenu,
         updateMenu,

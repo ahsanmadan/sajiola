@@ -5,8 +5,11 @@ import {
   ArrowDown01Icon,
   ArrowUp01Icon,
   ArrowUpDownIcon,
+  ArchiveIcon,
   Calendar01Icon,
   Cancel01Icon,
+  ChevronDownIcon,
+  Delete01Icon,
   Download01Icon,
   EyeIcon,
   Layout3ColumnIcon,
@@ -20,6 +23,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { toast } from "sonner";
 import { Dialog } from "@/components/animate-ui/dialog";
 import {
   Popover as AnimatePopover,
@@ -45,6 +50,7 @@ type SortKey = "name" | "status" | "stock" | "category" | "service" | "portion" 
 type SortState = { key: SortKey; direction: "asc" | "desc" };
 type TableColumn = "status" | "stock" | "category" | "service" | "portion" | "price";
 type ImportPreview = { fileName: string; rows: MenuCsvRow[]; errors: string[] };
+type MenuBulkDialogMode = "edit" | "delete" | null;
 
 const statusFilters: StatusFilter[] = ["Semua", "Aktif", "Draf", "Tidak terdaftar"];
 const metricRanges: { value: MetricRange; comparison: string }[] = [
@@ -69,6 +75,8 @@ const defaultColumns: Record<TableColumn, boolean> = {
   portion: true,
   price: true,
 };
+const buttonMotion =
+  "motion-safe:transition-[background-color,border-color,box-shadow,color,scale] motion-safe:duration-150 motion-safe:ease-out motion-safe:hover:scale-[1.015] motion-safe:active:scale-[0.98] disabled:scale-100";
 
 function menuStartingPrice(menu: MenuRecord) {
   return menu.variants.length
@@ -191,15 +199,23 @@ export function MenuList() {
   const [categoryId, setCategoryId] = useState("");
   const [locationId, setLocationId] = useState("");
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [desktopActionsOpen, setDesktopActionsOpen] = useState(false);
+  const [mobileActionsOpen, setMobileActionsOpen] = useState(false);
+  const [statusPopoverOpen, setStatusPopoverOpen] = useState(false);
+  const [columnsPopoverOpen, setColumnsPopoverOpen] = useState(false);
   const [sort, setSort] = useState<SortState>({ key: "name", direction: "asc" });
   const [columns, setColumns] = useState(defaultColumns);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [showSelectedOnly, setShowSelectedOnly] = useState(false);
+  const [selectionCountOpen, setSelectionCountOpen] = useState(false);
+  const [bulkActionsOpen, setBulkActionsOpen] = useState(false);
+  const [bulkDialog, setBulkDialog] = useState<MenuBulkDialogMode>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [importPreview, setImportPreview] = useState<ImportPreview | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const selectAllRef = useRef<HTMLInputElement>(null);
   const importFileRef = useRef<HTMLInputElement>(null);
+  const shouldReduceMotion = useReducedMotion();
   const categoryNames = useMemo(() => new Map(
     categories.map((category) => [category.id, category.name]),
   ), [categories]);
@@ -279,6 +295,9 @@ export function MenuList() {
     () => sortedMenus.filter((menu) => selectedIds.includes(menu.id)),
     [selectedIds, sortedMenus],
   );
+  const bulkStatusAction = selectedMenus.every((menu) => menu.status === "Aktif")
+    ? "Atur sebagai draf"
+    : "Atur sebagai aktif";
   const displayedMenus = showSelectedOnly ? selectedMenus : visibleMenus;
   const semuaTerpilih =
     displayedMenus.length > 0 &&
@@ -326,6 +345,13 @@ export function MenuList() {
         ? current.filter((id) => !displayedMenus.some((menu) => menu.id === id))
         : [...new Set([...current, ...displayedMenus.map((menu) => menu.id)])],
     );
+  }
+
+  function notifyMenuAction(action: string) {
+    toast.warning(`${action} belum dihubungkan ke backend.`, {
+      position: "top-center",
+    });
+    setBulkDialog(null);
   }
 
   function exportSelected() {
@@ -441,55 +467,76 @@ export function MenuList() {
               <HugeiconsIcon aria-hidden="true" color="currentColor" icon={Upload01Icon} size={14} strokeWidth={1.5} />
               Impor
             </button>
-            <details className="relative">
-              <summary
-                aria-label="Tindakan lainnya"
-                className="grid h-7 w-7 cursor-pointer list-none place-items-center rounded-full border border-line bg-white text-sm text-ink hover:bg-[#f5f7f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-              >
-                <HugeiconsIcon aria-hidden="true" color="currentColor" icon={MoreHorizontalIcon} size={16} strokeWidth={1.5} />
-              </summary>
-              <div className="absolute right-0 top-full z-30 mt-2 min-w-32 rounded-lg border border-line bg-white p-1 shadow-lg">
+            <AnimatePopover.Root open={desktopActionsOpen} onOpenChange={setDesktopActionsOpen}>
+              <AnimatePopover.Trigger asChild>
                 <button
-                  className="w-full rounded-md px-3 py-2 text-left text-sm text-ink hover:bg-[#f5f6f5] focus-visible:outline-2 focus-visible:outline-accent"
-                  onClick={exportSelected}
+                  aria-expanded={desktopActionsOpen}
+                  aria-label="Tindakan lainnya"
+                  className="grid h-7 w-7 cursor-pointer place-items-center rounded-full border border-line bg-white text-sm text-ink hover:bg-[#f5f7f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                   type="button"
                 >
-                  Ekspor
+                  <HugeiconsIcon aria-hidden="true" color="currentColor" icon={MoreHorizontalIcon} size={16} strokeWidth={1.5} />
                 </button>
-              </div>
-            </details>
+              </AnimatePopover.Trigger>
+              <AnimatePopover.Portal>
+                <AnimatePopover.Content
+                  align="end"
+                  className="z-30 min-w-32 rounded-xl border border-line bg-white p-1.5 shadow-lg"
+                  side="bottom"
+                  sideOffset={4}
+                >
+                  <button
+                    className={`flex h-7 w-full items-center rounded-md px-2.5 text-left text-xs leading-4 text-ink hover:bg-[#f5f6f5] focus-visible:outline-2 focus-visible:outline-accent ${buttonMotion}`}
+                    onClick={() => {
+                      setDesktopActionsOpen(false);
+                      exportSelected();
+                    }}
+                    type="button"
+                  >
+                    Ekspor
+                  </button>
+                </AnimatePopover.Content>
+              </AnimatePopover.Portal>
+            </AnimatePopover.Root>
           </div>
-          <details className="relative md:hidden">
-            <summary
-              aria-label="Tindakan halaman"
-              className="grid h-7 w-7 cursor-pointer list-none place-items-center rounded-full border border-line bg-white text-sm text-ink hover:bg-[#f5f7f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            >
+          <AnimatePopover.Root open={mobileActionsOpen} onOpenChange={setMobileActionsOpen}>
+            <AnimatePopover.Trigger asChild>
+              <button
+                aria-expanded={mobileActionsOpen}
+                aria-label="Tindakan halaman"
+                className="grid h-7 w-7 cursor-pointer place-items-center rounded-full border border-line bg-white text-sm text-ink hover:bg-[#f5f7f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:hidden"
+                type="button"
+              >
                 <HugeiconsIcon aria-hidden="true" color="currentColor" icon={MoreHorizontalIcon} size={16} strokeWidth={1.5} />
-            </summary>
-            <div className="absolute right-0 top-full z-30 mt-2 min-w-40 rounded-lg border border-line bg-white p-1 shadow-lg">
-              <button
-                className="w-full rounded-md px-3 py-2 text-left text-sm text-ink hover:bg-[#f5f6f5] focus-visible:outline-2 focus-visible:outline-accent"
-                onClick={() => setPreviewOpen(true)}
-                type="button"
-              >
-                Lihat sebagai
               </button>
-              <button
-                className="w-full rounded-md px-3 py-2 text-left text-sm text-ink hover:bg-[#f5f6f5] focus-visible:outline-2 focus-visible:outline-accent"
-                onClick={() => importFileRef.current?.click()}
-                type="button"
+            </AnimatePopover.Trigger>
+            <AnimatePopover.Portal>
+              <AnimatePopover.Content
+                align="end"
+                className="z-30 min-w-40 rounded-xl border border-line bg-white p-1.5 shadow-lg md:hidden"
+                side="bottom"
+                sideOffset={4}
               >
-                Impor
-              </button>
-              <button
-                className="w-full rounded-md px-3 py-2 text-left text-sm text-ink hover:bg-[#f5f6f5] focus-visible:outline-2 focus-visible:outline-accent"
-                onClick={exportSelected}
-                type="button"
-              >
-                Ekspor
-              </button>
-            </div>
-          </details>
+                {[
+                  ["Lihat sebagai", () => setPreviewOpen(true)],
+                  ["Impor", () => importFileRef.current?.click()],
+                  ["Ekspor", exportSelected],
+                ].map(([label, action]) => (
+                  <button
+                    className={`flex h-7 w-full items-center rounded-md px-2.5 text-left text-xs leading-4 text-ink hover:bg-[#f5f6f5] focus-visible:outline-2 focus-visible:outline-accent ${buttonMotion}`}
+                    key={label as string}
+                    onClick={() => {
+                      setMobileActionsOpen(false);
+                      (action as () => void)();
+                    }}
+                    type="button"
+                  >
+                    {label as string}
+                  </button>
+                ))}
+              </AnimatePopover.Content>
+            </AnimatePopover.Portal>
+          </AnimatePopover.Root>
           <Link
             aria-label="Tambah menu"
             className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-b from-[#303030] to-[#202020] text-xs font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_1px_2px_rgba(0,0,0,0.24)] no-underline hover:from-[#383838] hover:to-[#252525] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:h-7 md:w-auto md:px-3 md:text-xs"
@@ -637,72 +684,82 @@ export function MenuList() {
         className="mt-8"
       >
         <div className="flex h-10 items-center gap-3 rounded-full border border-line bg-white px-3">
-          <details className="relative shrink-0">
-            <summary className="flex h-9 cursor-pointer list-none items-center gap-2 rounded-full px-1.5 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-              {status}
-              <HugeiconsIcon aria-hidden="true" color="currentColor" icon={ArrowUpDownIcon} size={14} strokeWidth={1.5} />
-            </summary>
-            <div
-              aria-label="Tampilan status menu"
-              className="absolute left-0 top-full z-30 mt-2 grid min-w-36 gap-1 rounded-xl border border-line bg-white p-1.5 shadow-lg"
-              role="group"
-            >
-              {statusFilters.map((filter) => (
-                <button
-                  aria-pressed={status === filter}
-                  className="rounded-lg px-2.5 py-2 text-left text-sm text-ink hover:bg-[#f5f6f5] focus-visible:outline-2 focus-visible:outline-accent"
-                  key={filter}
-                  onClick={(event) => {
-                    setStatus(filter);
-                    const details = event.currentTarget.closest("details");
-                    if (details) details.open = false;
-                  }}
-                  type="button"
-                >
-                  {filter}
-                </button>
-              ))}
-            </div>
-          </details>
-          <div
-            className="relative flex h-full min-w-0 flex-1 items-center gap-2"
-            onBlur={(event) => {
-              if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-                setFiltersOpen(false);
-              }
-            }}
-          >
-            <HugeiconsIcon aria-hidden="true" className="shrink-0 text-muted" color="currentColor" icon={Search01Icon} size={17} strokeWidth={1.5} />
-            <input
-              aria-controls="menu-filter-options"
-              aria-expanded={filtersOpen}
-              aria-label="Cari dan filter"
-              className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted"
-              onChange={(event) => setQuery(event.target.value)}
-              onFocus={() => setFiltersOpen(true)}
-              placeholder="Cari dan filter"
-              ref={searchRef}
-              type="search"
-              value={query}
-            />
-            {query ? (
+          <AnimatePopover.Root open={statusPopoverOpen} onOpenChange={setStatusPopoverOpen}>
+            <AnimatePopover.Trigger asChild>
               <button
-                aria-label="Hapus pencarian menu"
-                className="grid size-7 shrink-0 place-items-center rounded-md text-muted hover:bg-[#f2f3f2] hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
-                onClick={() => {
-                  setQuery("");
-                  searchRef.current?.focus();
-                }}
+                aria-expanded={statusPopoverOpen}
+                className="flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-full px-1.5 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 type="button"
               >
-                <HugeiconsIcon aria-hidden="true" color="currentColor" icon={Cancel01Icon} size={14} strokeWidth={1.5} />
+                {status}
+                <HugeiconsIcon aria-hidden="true" color="currentColor" icon={ArrowUpDownIcon} size={14} strokeWidth={1.5} />
               </button>
-            ) : null}
-            {filtersOpen ? (
-              <div
-                className="absolute left-0 top-full z-30 mt-2 grid w-[min(420px,calc(100vw-48px))] gap-3 rounded-xl border border-line bg-white p-3 shadow-lg sm:grid-cols-2"
+            </AnimatePopover.Trigger>
+            <AnimatePopover.Portal>
+              <AnimatePopover.Content
+                align="start"
+                aria-label="Tampilan status menu"
+                className="z-30 grid min-w-36 gap-1 rounded-xl border border-line bg-white p-1.5 shadow-lg"
+                side="bottom"
+                sideOffset={4}
+              >
+                {statusFilters.map((filter) => (
+                  <button
+                    aria-pressed={status === filter}
+                    className={`flex h-7 items-center rounded-lg px-2.5 text-left text-xs leading-4 text-ink hover:bg-[#f5f6f5] focus-visible:outline-2 focus-visible:outline-accent ${buttonMotion}`}
+                    key={filter}
+                    onClick={() => {
+                      setStatus(filter);
+                      setStatusPopoverOpen(false);
+                    }}
+                    type="button"
+                  >
+                    {filter}
+                  </button>
+                ))}
+              </AnimatePopover.Content>
+            </AnimatePopover.Portal>
+          </AnimatePopover.Root>
+          <AnimatePopover.Root open={filtersOpen} onOpenChange={setFiltersOpen}>
+            <AnimatePopover.Anchor asChild>
+              <div className="relative flex h-full min-w-0 flex-1 items-center gap-2">
+                <HugeiconsIcon aria-hidden="true" className="shrink-0 text-muted" color="currentColor" icon={Search01Icon} size={17} strokeWidth={1.5} />
+                <input
+                  aria-controls="menu-filter-options"
+                  aria-expanded={filtersOpen}
+                  aria-label="Cari dan filter"
+                  className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted"
+                  onChange={(event) => setQuery(event.target.value)}
+                  onFocus={() => setFiltersOpen(true)}
+                  placeholder="Cari dan filter"
+                  ref={searchRef}
+                  type="search"
+                  value={query}
+                />
+                {query ? (
+                  <button
+                    aria-label="Hapus pencarian menu"
+                    className="grid size-7 shrink-0 place-items-center rounded-md text-muted hover:bg-[#f2f3f2] hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
+                    onClick={() => {
+                      setQuery("");
+                      searchRef.current?.focus();
+                    }}
+                    type="button"
+                  >
+                    <HugeiconsIcon aria-hidden="true" color="currentColor" icon={Cancel01Icon} size={14} strokeWidth={1.5} />
+                  </button>
+                ) : null}
+              </div>
+            </AnimatePopover.Anchor>
+            <AnimatePopover.Portal>
+              <AnimatePopover.Content
+                align="start"
+                aria-label="Filter menu"
+                className="z-30 grid w-[min(420px,calc(100vw-48px))] gap-3 rounded-xl border border-line bg-white p-3 shadow-lg sm:grid-cols-2"
                 id="menu-filter-options"
-                role="group"
+                onOpenAutoFocus={(event) => event.preventDefault()}
+                side="bottom"
+                sideOffset={4}
               >
                 <label className="text-xs font-medium text-muted" htmlFor="menu-service-filter">
                   Layanan
@@ -749,100 +806,214 @@ export function MenuList() {
                     value={locationId}
                   />
                 </label>
-              </div>
-            ) : null}
-          </div>
-          <details className="relative shrink-0">
-            <summary
-              aria-label="Opsi tampilan"
-              className="grid size-9 cursor-pointer list-none place-items-center rounded-full text-ink hover:bg-[#f5f6f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            >
-              <HugeiconsIcon
-                aria-hidden="true"
-                color="currentColor"
-                icon={Layout3ColumnIcon}
-                size={18}
-                strokeWidth={1.5}
-              />
-            </summary>
-            <div className="absolute right-0 top-full z-30 mt-2 grid min-w-48 gap-2 rounded-xl border border-line bg-white p-3 shadow-lg">
-              <p className="text-xs font-semibold text-ink">Kolom tabel</p>
-              {tableColumns.map((column) => (
-                <label className="flex items-center gap-2 text-sm text-ink" key={column.id}>
-                  <input
-                    checked={columns[column.id]}
-                    onChange={(event) =>
-                      setColumns((current) => ({
-                        ...current,
-                        [column.id]: event.target.checked,
-                      }))
-                    }
-                    type="checkbox"
-                  />
-                  {column.label}
-                </label>
-              ))}
-              <div className="mt-1 flex items-center justify-between gap-3 border-t border-line pt-2">
-                <button
-                  className="text-xs font-medium text-muted hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
-                  disabled={!columnsChanged}
-                  onClick={() => setColumns(defaultColumns)}
-                  type="button"
-                >
-                  Atur ulang tampilan
-                </button>
-                <button
-                  className="rounded-full bg-black px-3 py-1.5 text-xs font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
-                  disabled={!columnsChanged}
-                  onClick={(event) => {
-                    const details = event.currentTarget.closest("details");
-                    if (details) details.open = false;
-                  }}
-                  type="button"
-                >
-                  Simpan
-                </button>
-              </div>
-            </div>
-          </details>
+              </AnimatePopover.Content>
+            </AnimatePopover.Portal>
+          </AnimatePopover.Root>
+          <AnimatePopover.Root open={columnsPopoverOpen} onOpenChange={setColumnsPopoverOpen}>
+            <AnimatePopover.Trigger asChild>
+              <button
+                aria-expanded={columnsPopoverOpen}
+                aria-label="Opsi tampilan"
+                className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-ink hover:bg-[#f5f6f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                type="button"
+              >
+                <HugeiconsIcon
+                  aria-hidden="true"
+                  color="currentColor"
+                  icon={Layout3ColumnIcon}
+                  size={18}
+                  strokeWidth={1.5}
+                />
+              </button>
+            </AnimatePopover.Trigger>
+            <AnimatePopover.Portal>
+              <AnimatePopover.Content
+                align="end"
+                className="z-30 grid min-w-48 gap-2 rounded-xl border border-line bg-white p-3 shadow-lg"
+                side="bottom"
+                sideOffset={4}
+              >
+                <p className="text-xs font-semibold text-ink">Kolom tabel</p>
+                {tableColumns.map((column) => (
+                  <label className="flex min-h-7 items-center gap-2 text-xs leading-4 text-ink" key={column.id}>
+                    <input
+                      checked={columns[column.id]}
+                      onChange={(event) =>
+                        setColumns((current) => ({
+                          ...current,
+                          [column.id]: event.target.checked,
+                        }))
+                      }
+                      type="checkbox"
+                    />
+                    {column.label}
+                  </label>
+                ))}
+                <div className="mt-1 flex items-center justify-between gap-3 border-t border-line pt-2">
+                  <button
+                    className="text-xs font-medium text-muted hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
+                    disabled={!columnsChanged}
+                    onClick={() => setColumns(defaultColumns)}
+                    type="button"
+                  >
+                    Atur ulang tampilan
+                  </button>
+                  <button
+                    className="inline-flex h-7 items-center rounded-full bg-black px-3 text-xs leading-4 font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
+                    disabled={!columnsChanged}
+                    onClick={() => setColumnsPopoverOpen(false)}
+                    type="button"
+                  >
+                    Simpan
+                  </button>
+                </div>
+              </AnimatePopover.Content>
+            </AnimatePopover.Portal>
+          </AnimatePopover.Root>
         </div>
-        {selectedMenus.length > 0 ? (
-          <div
-            aria-label="Pilihan menu"
-            className="flex flex-wrap items-center gap-2 border-b border-line bg-[#f8f9f8] px-3 py-2 text-xs"
-            role="group"
-          >
-            <span aria-live="polite" className="mr-1 font-medium text-ink">
-              {showSelectedOnly
-                ? `Menampilkan ${selectedMenus.length} yang dipilih`
-                : `${selectedMenus.length} dipilih`}
-            </span>
-            <button
-              className="inline-flex h-7 items-center rounded-full border border-line bg-white px-3 font-medium text-ink hover:bg-[#f5f7f5] active:bg-[#eef0ee] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-              onClick={() => {
-                setSelectedIds([]);
-                setShowSelectedOnly(false);
-              }}
-              type="button"
+        <AnimatePresence>
+          {selectedMenus.length > 0 ? (
+            <motion.div
+              aria-label="Pilihan menu"
+              animate={
+                shouldReduceMotion
+                  ? { opacity: 1 }
+                  : { opacity: 1, y: 0 }
+              }
+              className="flex flex-wrap items-center gap-2 border-b border-line bg-[#f8f9f8] px-3 py-2 text-xs"
+              exit={
+                shouldReduceMotion
+                  ? { opacity: 0 }
+                  : { opacity: 0, y: -4 }
+              }
+              initial={
+                shouldReduceMotion
+                  ? { opacity: 0 }
+                  : { opacity: 0, y: -4 }
+              }
+              role="group"
+              transition={{ duration: 0.16, ease: "easeOut" }}
+              key="menu-selection-toolbar"
             >
-              Batalkan pilihan
-            </button>
-            <label className="ml-auto flex cursor-pointer select-none items-center gap-2 rounded-full px-2 py-1 text-xs text-ink hover:bg-white active:bg-[#eef0ee]">
-              <input
-                checked={showSelectedOnly}
-                className="peer sr-only"
-                onChange={(event) => setShowSelectedOnly(event.target.checked)}
-                role="switch"
-                type="checkbox"
-              />
-              <span
-                aria-hidden="true"
-                className="relative h-5 w-9 rounded-full bg-[#d7d7d7] transition-colors after:absolute after:left-0.5 after:top-0.5 after:size-4 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:bg-black peer-checked:after:translate-x-4 peer-focus-visible:ring-2 peer-focus-visible:ring-accent/40 motion-reduce:transition-none motion-reduce:after:transition-none"
-              />
-              <span>Tampilkan yang dipilih</span>
-            </label>
-          </div>
-        ) : null}
+              <AnimatePopover.Root open={selectionCountOpen} onOpenChange={setSelectionCountOpen}>
+                <AnimatePopover.Trigger asChild>
+                  <button
+                    aria-expanded={selectionCountOpen}
+                    className={`flex h-7 cursor-pointer items-center gap-1 rounded-full bg-[#f0f0f0] px-2.5 text-xs leading-4 font-medium text-ink hover:bg-[#e8e8e8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${buttonMotion}`}
+                    type="button"
+                  >
+                    {showSelectedOnly
+                      ? `Menampilkan ${selectedMenus.length} yang dipilih`
+                      : `${selectedMenus.length} dipilih`}
+                    <HugeiconsIcon aria-hidden="true" color="currentColor" icon={ChevronDownIcon} size={14} strokeWidth={1.5} />
+                  </button>
+                </AnimatePopover.Trigger>
+                <AnimatePopover.Portal>
+                  <AnimatePopover.Content
+                    align="start"
+                    className="z-30 min-w-44 rounded-xl border border-line bg-white p-1.5 shadow-lg"
+                    side="bottom"
+                    sideOffset={4}
+                  >
+                    <button
+                      className={`flex h-7 w-full items-center rounded-lg px-2.5 text-left text-xs leading-4 text-ink hover:bg-[#f2f2f2] focus-visible:outline-2 focus-visible:outline-accent ${buttonMotion}`}
+                      onClick={() => {
+                        setSelectedIds([]);
+                        setShowSelectedOnly(false);
+                        setSelectionCountOpen(false);
+                      }}
+                      type="button"
+                    >
+                      Batal pilih semua
+                    </button>
+                  </AnimatePopover.Content>
+                </AnimatePopover.Portal>
+              </AnimatePopover.Root>
+              <button
+                className={`inline-flex h-7 items-center rounded-full bg-[#f0f0f0] px-3 font-medium text-ink hover:bg-[#e8e8e8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${buttonMotion}`}
+                onClick={() => setBulkDialog("edit")}
+                type="button"
+              >
+                Edit massal
+              </button>
+              <button
+                className={`inline-flex h-7 items-center rounded-full bg-[#f0f0f0] px-3 font-medium text-ink hover:bg-[#e8e8e8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${buttonMotion}`}
+                onClick={() => notifyMenuAction(bulkStatusAction)}
+                type="button"
+              >
+                {bulkStatusAction}
+              </button>
+              <AnimatePopover.Root open={bulkActionsOpen} onOpenChange={setBulkActionsOpen}>
+                <AnimatePopover.Trigger asChild>
+                  <button
+                    aria-expanded={bulkActionsOpen}
+                    aria-label="Tindakan lainnya"
+                    className={`grid size-7 cursor-pointer place-items-center rounded-full bg-[#f0f0f0] text-ink hover:bg-[#e8e8e8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${buttonMotion}`}
+                    title="Tindakan lainnya"
+                    type="button"
+                  >
+                    <HugeiconsIcon aria-hidden="true" color="currentColor" icon={MoreHorizontalIcon} size={16} strokeWidth={1.5} />
+                  </button>
+                </AnimatePopover.Trigger>
+                <AnimatePopover.Portal>
+                  <AnimatePopover.Content
+                    align="start"
+                    className="z-30 max-h-[min(420px,calc(100dvh-8rem))] min-w-64 overflow-y-auto rounded-xl border border-line bg-white p-1.5 shadow-lg"
+                    side="bottom"
+                    sideOffset={4}
+                  >
+                    {[
+                      ["Arsipkan menu", "Batalkan pencantuman menu", "Hapus menu"],
+                      ["Sertakan di saluran penjualan", "Kecualikan dari saluran penjualan", "Sertakan di katalog", "Kecualikan dari katalog"],
+                      ["Tambahkan tag", "Hapus tag"],
+                      ["Tambahkan ke koleksi", "Hapus dari koleksi"],
+                    ].map((group, groupIndex) => (
+                      <div className={groupIndex ? "mt-1 border-t border-line pt-1" : ""} key={groupIndex}>
+                        {group.map((action) => (
+                          <button
+                            className={`flex h-7 w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 text-left text-xs leading-4 ${
+                              action === "Hapus menu"
+                                ? "text-[#b42318] hover:bg-[#fff2f0]"
+                                : "text-ink hover:bg-[#f2f2f2]"
+                            } focus-visible:outline-2 focus-visible:outline-accent ${buttonMotion}`}
+                            key={action}
+                            onClick={() => {
+                              setBulkActionsOpen(false);
+                              if (action === "Hapus menu") setBulkDialog("delete");
+                              else notifyMenuAction(action);
+                            }}
+                            type="button"
+                          >
+                            {action === "Arsipkan menu" ? (
+                              <HugeiconsIcon aria-hidden="true" className="shrink-0" color="currentColor" icon={ArchiveIcon} size={14} strokeWidth={1.5} />
+                            ) : action === "Hapus menu" ? (
+                              <HugeiconsIcon aria-hidden="true" className="shrink-0" color="currentColor" icon={Delete01Icon} size={14} strokeWidth={1.5} />
+                            ) : null}
+                            {action}
+                          </button>
+                        ))}
+                      </div>
+                    ))}
+                  </AnimatePopover.Content>
+                </AnimatePopover.Portal>
+              </AnimatePopover.Root>
+              <label className="ml-auto flex cursor-pointer select-none items-center gap-2 rounded-full px-2 py-1 text-xs text-ink hover:bg-white active:bg-[#eef0ee]">
+                <input
+                  checked={showSelectedOnly}
+                  className="peer sr-only"
+                  onChange={(event) => setShowSelectedOnly(event.target.checked)}
+                  role="switch"
+                  type="checkbox"
+                />
+                <span
+                  aria-hidden="true"
+                  className="relative h-5 w-9 rounded-full bg-[#d7d7d7] transition-colors after:absolute after:left-0.5 after:top-0.5 after:size-4 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:bg-black peer-checked:after:translate-x-4 peer-focus-visible:ring-2 peer-focus-visible:ring-accent/40 motion-reduce:transition-none motion-reduce:after:transition-none"
+                />
+                <span>Tampilkan semua yang dipilih</span>
+              </label>
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
 
         <div className="mt-3 overflow-x-auto">
           <table className="w-full min-w-[1040px] border-separate border-spacing-0 text-left text-[13px]">
@@ -850,16 +1021,38 @@ export function MenuList() {
             <thead>
               <tr className="bg-[#f3f4f3] text-muted">
                 <th className="w-10 rounded-l-lg px-3 py-2.5" scope="col">
-                  <input
-                    aria-checked={sebagianTerpilih ? "mixed" : semuaTerpilih}
-                    aria-label="Pilih semua menu yang ditampilkan"
-                    checked={semuaTerpilih}
-                    className="size-4 cursor-pointer accent-[#1a1a1a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50"
-                    disabled={displayedMenus.length === 0}
-                    onChange={toggleSelectAll}
-                    ref={selectAllRef}
-                    type="checkbox"
-                  />
+                  <span className="group grid size-8 shrink-0 grid-cols-1 grid-rows-1 place-items-center rounded-lg transition-colors hover:bg-[#f2f2f2] motion-reduce:transition-none">
+                    <input
+                      aria-checked={sebagianTerpilih ? "mixed" : semuaTerpilih}
+                      aria-label="Pilih semua menu yang ditampilkan"
+                      checked={semuaTerpilih}
+                      className="col-start-1 row-start-1 size-4 cursor-pointer place-self-center appearance-none rounded-sm border border-[#777] bg-white checked:border-[#1a1a1a] checked:bg-[#1a1a1a] indeterminate:border-[#1a1a1a] indeterminate:bg-[#1a1a1a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50 forced-colors:appearance-auto"
+                      disabled={displayedMenus.length === 0}
+                      onChange={toggleSelectAll}
+                      ref={selectAllRef}
+                      type="checkbox"
+                    />
+                    <svg
+                      aria-hidden="true"
+                      className="pointer-events-none col-start-1 row-start-1 size-3 self-center justify-self-center stroke-white forced-colors:hidden"
+                      fill="none"
+                      viewBox="0 0 14 14"
+                    >
+                      <path
+                        className="opacity-0 group-has-checked:opacity-100"
+                        d="M3 8L6 11L11 3.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                      />
+                      <path
+                        className="opacity-0 group-has-indeterminate:opacity-100"
+                        d="M3 7H11"
+                        strokeLinecap="round"
+                        strokeWidth={2}
+                      />
+                    </svg>
+                  </span>
                 </th>
                 <th className="w-14 px-2 py-2.5" scope="col">
                   <span className="sr-only">Foto</span>
@@ -933,7 +1126,11 @@ export function MenuList() {
                   const portionCount = menuStockAt(menu, locationId);
                   return (
                     <tr
-                      className="cursor-pointer hover:bg-[#fafbfa]"
+                      className={`cursor-pointer transition-colors motion-reduce:transition-none ${
+                        selectedIds.includes(menu.id)
+                          ? "bg-[#f1f2f1] hover:bg-[#ebedeb]"
+                          : "hover:bg-[#fafbfa]"
+                      }`}
                       key={menu.id}
                       onClick={(event) => {
                         if (
@@ -946,13 +1143,29 @@ export function MenuList() {
                       }}
                     >
                       <td className="border-b border-line px-3 py-3">
-                        <input
-                          aria-label={`Pilih ${menu.name}`}
-                          checked={selectedIds.includes(menu.id)}
-                          className="size-4 cursor-pointer accent-[#1a1a1a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                          onChange={() => toggleSelection(menu.id)}
-                          type="checkbox"
-                        />
+                        <span className="group grid size-8 shrink-0 grid-cols-1 grid-rows-1 place-items-center rounded-lg transition-colors hover:bg-[#f2f2f2] motion-reduce:transition-none">
+                          <input
+                            aria-label={`Pilih ${menu.name}`}
+                            checked={selectedIds.includes(menu.id)}
+                            className="col-start-1 row-start-1 size-4 cursor-pointer place-self-center appearance-none rounded-sm border border-[#777] bg-white checked:border-[#1a1a1a] checked:bg-[#1a1a1a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent forced-colors:appearance-auto"
+                            onChange={() => toggleSelection(menu.id)}
+                            type="checkbox"
+                          />
+                          <svg
+                            aria-hidden="true"
+                            className="pointer-events-none col-start-1 row-start-1 size-3 self-center justify-self-center stroke-white forced-colors:hidden"
+                            fill="none"
+                            viewBox="0 0 14 14"
+                          >
+                            <path
+                              className="opacity-0 group-has-checked:opacity-100"
+                              d="M3 8L6 11L11 3.5"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={2}
+                            />
+                          </svg>
+                        </span>
                       </td>
                       <td className="border-b border-line px-2 py-2">
                         {menu.imageDataUrl ? (
@@ -1180,6 +1393,86 @@ export function MenuList() {
             )}
           </div>
         ) : null}
+      </Dialog>
+      <Dialog
+        buka={bulkDialog === "edit"}
+        footer={
+          <>
+            <button
+              className={`inline-flex h-8 items-center justify-center rounded-full border border-line bg-white px-3 text-sm font-medium text-ink hover:bg-[#f5f7f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${buttonMotion}`}
+              onClick={() => setBulkDialog(null)}
+              type="button"
+            >
+              Batal
+            </button>
+            <button
+              className={`inline-flex h-8 items-center justify-center rounded-full bg-black px-3 text-sm font-medium text-white hover:bg-[#303030] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${buttonMotion}`}
+              onClick={() => notifyMenuAction("Edit massal")}
+              type="button"
+            >
+              Simpan perubahan
+            </button>
+          </>
+        }
+        judul={`Edit massal ${selectedMenus.length} menu`}
+        onTutup={() => setBulkDialog(null)}
+      >
+        <p className="mb-3 text-sm text-muted">Preview editor. Penyimpanan perubahan akan dihubungkan ke backend.</p>
+        <div className="overflow-x-auto rounded-lg border border-line">
+          <table className="w-full min-w-[760px] text-left text-xs">
+            <thead className="bg-[#f3f4f3] text-muted">
+              <tr>
+                <th className="px-3 py-2 font-medium">Menu</th>
+                <th className="px-3 py-2 font-medium">Status</th>
+                <th className="px-3 py-2 font-medium">Kategori</th>
+                <th className="px-3 py-2 font-medium">Layanan</th>
+                <th className="px-3 py-2 font-medium">Ukuran porsi</th>
+                <th className="px-3 py-2 font-medium">Harga</th>
+                <th className="px-3 py-2 font-medium">Porsi tersedia</th>
+              </tr>
+            </thead>
+            <tbody>
+              {selectedMenus.map((menu) => (
+                <tr className="border-t border-line" key={menu.id}>
+                  <td className="max-w-48 truncate px-3 py-2 text-ink">{menu.name}</td>
+                  <td className="px-3 py-2 text-ink">{menu.status}</td>
+                  <td className="px-3 py-2 text-ink">{categoryNames.get(menu.categoryId) || "Tanpa kategori"}</td>
+                  <td className="px-3 py-2 text-ink">{menu.service}</td>
+                  <td className="px-3 py-2 text-ink">{menu.portionLabel}</td>
+                  <td className="whitespace-nowrap px-3 py-2 text-ink">{formatRupiah(menuStartingPrice(menu))}</td>
+                  <td className="px-3 py-2 text-ink">{menuStockAt(menu, locationId) ?? "Tidak dilacak"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Dialog>
+      <Dialog
+        buka={bulkDialog === "delete"}
+        footer={
+          <>
+            <button
+              className={`inline-flex h-8 items-center justify-center rounded-full border border-line bg-white px-3 text-sm font-medium text-ink hover:bg-[#f5f7f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${buttonMotion}`}
+              onClick={() => setBulkDialog(null)}
+              type="button"
+            >
+              Batal
+            </button>
+            <button
+              className={`inline-flex h-8 items-center justify-center rounded-full bg-[#b42318] px-3 text-sm font-medium text-white hover:bg-[#982018] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${buttonMotion}`}
+              onClick={() => notifyMenuAction("Hapus menu")}
+              type="button"
+            >
+              Hapus menu
+            </button>
+          </>
+        }
+        judul={`Hapus ${selectedMenus.length} menu?`}
+        onTutup={() => setBulkDialog(null)}
+      >
+        <p className="text-sm text-muted">
+          Konfirmasi tampil sebagai preview. Data menu dan porsi belum berubah sampai backend dihubungkan.
+        </p>
       </Dialog>
     </div>
   );
