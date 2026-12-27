@@ -1,4 +1,4 @@
-import { ArchiveIcon, NoteEditIcon } from "@hugeicons/core-free-icons";
+import { NoteEditIcon, ShoppingBag01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
 
@@ -25,7 +25,7 @@ export function PesananNavigation({
         <HugeiconsIcon
           aria-hidden="true"
           color="currentColor"
-          icon={ArchiveIcon}
+          icon={ShoppingBag01Icon}
           size={16}
           strokeWidth={1.5}
         />

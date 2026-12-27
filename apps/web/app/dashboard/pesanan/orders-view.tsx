@@ -1,8 +1,12 @@
 "use client";
 
-import { ArchiveIcon } from "@hugeicons/core-free-icons";
+import {
+  Add01Icon,
+  Cancel01Icon,
+  Search01Icon,
+  ShoppingBag01Icon,
+} from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { MagnifyingGlass, X } from "@phosphor-icons/react/ssr";
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
@@ -20,7 +24,7 @@ const tampilanPesanan = [
 type TampilanPesanan = (typeof tampilanPesanan)[number];
 
 const filterButtonClassName =
-  "h-7 cursor-not-allowed rounded-lg border border-line bg-white px-2.5 text-xs leading-4 text-muted opacity-60";
+  "h-7 cursor-not-allowed rounded-full border border-line bg-white px-2.5 text-xs leading-4 text-muted opacity-60";
 
 export function OrdersView() {
   const [tampilan, setTampilan] = useState<TampilanPesanan>("Semua");
@@ -33,7 +37,7 @@ export function OrdersView() {
       : `Belum ada pesanan: ${tampilan.toLowerCase()}`;
 
   return (
-    <div className="px-5 py-8 sm:px-8 sm:py-10">
+    <div className="px-5 py-4 sm:px-6 sm:py-5">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <DashboardPageHeading
@@ -41,7 +45,7 @@ export function OrdersView() {
               <HugeiconsIcon
                 aria-hidden="true"
                 color="currentColor"
-                icon={ArchiveIcon}
+                icon={ShoppingBag01Icon}
                 size={20}
                 strokeWidth={1.5}
               />
@@ -50,17 +54,18 @@ export function OrdersView() {
           />
         </div>
         <Link
-          className="inline-flex h-7 items-center justify-center rounded-full bg-black px-3 py-1.5 text-xs leading-4 font-medium text-white no-underline transition-[background-color,box-shadow,transform] duration-[400ms] ease-[cubic-bezier(0.2,0.8,0,1)] hover:bg-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
+          className="inline-flex h-7 items-center justify-center gap-1 rounded-full border border-black bg-black px-2.5 text-xs leading-4 font-medium text-white no-underline transition-colors duration-150 ease-out hover:bg-[#303030] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
           href="/dashboard/pesanan/draf/baru"
           transitionTypes={["nav-forward"]}
         >
+          <HugeiconsIcon aria-hidden="true" icon={Add01Icon} size={14} strokeWidth={1.5} />
           Buat draf pesanan
         </Link>
       </header>
 
       <PesananNavigation aktif="pesanan" />
 
-      <section className="mt-5 overflow-hidden rounded-xl border border-line bg-white">
+      <section className="mt-5">
         <div className="overflow-x-auto border-b border-line">
           <div
             aria-label="Tampilan pesanan"
@@ -85,13 +90,15 @@ export function OrdersView() {
           </div>
         </div>
 
-        <div className="border-b border-line p-3 sm:p-4">
+        <div className="border-b border-line py-3">
           <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
-            <label className="flex h-10 min-w-56 flex-1 items-center gap-2 rounded-lg border border-line px-3 focus-within:border-[#8a8a8a]">
-              <MagnifyingGlass
+            <label className="flex h-10 min-w-56 flex-1 items-center gap-2 rounded-full border border-line bg-white px-3 focus-within:border-[#8a8a8a]">
+              <HugeiconsIcon
                 aria-hidden="true"
                 className="shrink-0 text-muted"
+                icon={Search01Icon}
                 size={17}
+                strokeWidth={1.5}
               />
               <span className="sr-only">Cari pesanan</span>
               <input
@@ -108,7 +115,7 @@ export function OrdersView() {
                   onClick={() => setPencarian("")}
                   type="button"
                 >
-                  <X aria-hidden="true" size={15} />
+                  <HugeiconsIcon aria-hidden="true" icon={Cancel01Icon} size={14} strokeWidth={1.5} />
                 </button>
               ) : null}
             </label>
@@ -142,32 +149,32 @@ export function OrdersView() {
           <table className="w-full min-w-[960px] border-separate border-spacing-0 text-left text-[13px]">
             <caption className="sr-only">Daftar pesanan Sajiola</caption>
             <thead>
-              <tr className="bg-[#f8f9f8] text-muted">
-                <th className="px-4 py-3 font-medium" scope="col">
+              <tr className="bg-[#f3f4f3] text-muted">
+                <th className="px-4 py-2.5 font-medium" scope="col">
                   Pesanan
                 </th>
-                <th className="px-4 py-3 font-medium" scope="col">
+                <th className="px-4 py-2.5 font-medium" scope="col">
                   Tanggal
                 </th>
-                <th className="px-4 py-3 font-medium" scope="col">
+                <th className="px-4 py-2.5 font-medium" scope="col">
                   Pelanggan
                 </th>
-                <th className="px-4 py-3 font-medium" scope="col">
+                <th className="px-4 py-2.5 font-medium" scope="col">
                   Total
                 </th>
-                <th className="px-4 py-3 font-medium" scope="col">
+                <th className="px-4 py-2.5 font-medium" scope="col">
                   Pembayaran
                 </th>
-                <th className="px-4 py-3 font-medium" scope="col">
+                <th className="px-4 py-2.5 font-medium" scope="col">
                   Pemenuhan
                 </th>
-                <th className="px-4 py-3 font-medium" scope="col">
+                <th className="px-4 py-2.5 font-medium" scope="col">
                   Item
                 </th>
-                <th className="px-4 py-3 font-medium" scope="col">
+                <th className="px-4 py-2.5 font-medium" scope="col">
                   Pengantaran
                 </th>
-                <th className="px-4 py-3 font-medium" scope="col">
+                <th className="px-4 py-2.5 font-medium" scope="col">
                   Tag
                 </th>
               </tr>
@@ -183,7 +190,7 @@ export function OrdersView() {
                       alt=""
                       className="size-[226px] max-w-full object-contain"
                       height={226}
-                      src="/assets/sajiola-empty-pesanan.svg"
+                      src="/assets/sajiola-empty-pesanan.png"
                       width={226}
                     />
                     <h2 className="mt-4 text-base font-semibold text-ink">
