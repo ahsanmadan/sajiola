@@ -188,7 +188,7 @@ export function MenuCollections() {
       ) : null}
 
       <section aria-busy={!ready} aria-label="Daftar koleksi" className="mt-4">
-        <div className="flex h-10 items-center gap-2 rounded-full border border-line bg-white px-2">
+        <div className="flex h-9 items-center gap-2 rounded-full border border-line bg-white px-2">
           <DashboardSelect
             alignItemWithTrigger={false}
             appearance="menu-metadata"

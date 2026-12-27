@@ -20,7 +20,7 @@ import {
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { toast } from "sonner";
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type RefObject } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Dialog as AnimateDialog } from "@animate-ui/react/primitives/base-ui/dialog";
 import { Popover as RadixPopover } from "@animate-ui/react/primitives/radix-ui";
@@ -36,6 +36,7 @@ import {
   Popover as AnimatePopover,
 } from "@animate-ui/react/primitives/react-aria";
 import { Combobox } from "@animate-ui/react/primitives/base-ui/combobox";
+import { Combobox as BaseCombobox } from "@base-ui/react/combobox";
 import { DashboardPageHeading } from "../components/dashboard-page-heading";
 import { DashboardSelect } from "../components/dashboard-select";
 import { MenuNavigation } from "./menu-navigation";
@@ -104,6 +105,7 @@ function CategoryCombobox({
   options,
   value,
   onChange,
+  portalContainer,
   indicator = "down",
   className = "",
 }: {
@@ -112,31 +114,21 @@ function CategoryCombobox({
   options: CategoryComboboxOption[];
   value: string;
   onChange: (value: string) => void;
+  portalContainer: RefObject<HTMLDivElement | null>;
   indicator?: "down" | "sort";
   className?: string;
 }) {
-  const [inputValue, setInputValue] = useState("");
   const labelByValue = new Map(options.map((option) => [option.value, option.label]));
   const selectedLabel = labelByValue.get(value) ?? value;
 
   return (
     <Combobox.Root
-      filter={(optionValue, query) =>
-        (labelByValue.get(optionValue) ?? optionValue)
-          .toLocaleLowerCase("id-ID")
-          .includes(query.trim().toLocaleLowerCase("id-ID"))
-      }
-      inputValue={inputValue}
+      filter={null}
       itemToStringLabel={(optionValue) => labelByValue.get(optionValue) ?? optionValue}
       items={options.map((option) => option.value)}
-      onInputValueChange={setInputValue}
-      onOpenChange={(open) => {
-        if (!open) setInputValue("");
-      }}
       onValueChange={(nextValue) => {
         if (typeof nextValue !== "string") return;
         onChange(nextValue);
-        setInputValue("");
       }}
       value={value}
     >
@@ -156,40 +148,22 @@ function CategoryCombobox({
           strokeWidth={1.5}
         />
       </Combobox.Trigger>
-      <Combobox.Portal>
+      <Combobox.Portal container={portalContainer}>
         <Combobox.Positioner
           align="end"
-          className="isolate z-50"
-          collisionAvoidance={{ side: "shift", align: "shift" }}
-          side="top"
+          className="isolate z-[100001]"
+          collisionAvoidance={{ side: "flip", align: "shift" }}
+          side="bottom"
           sideOffset={4}
         >
           <Combobox.Popup
-            className="w-[min(240px,calc(100vw-2rem))] overflow-hidden rounded-xl border border-line bg-white text-sm text-ink shadow-lg"
+            className="max-h-(--available-height) w-[min(240px,calc(100vw-2rem))] overflow-x-hidden overflow-y-auto rounded-xl border border-line bg-white text-sm text-ink shadow-lg"
             initialFocus={true}
           >
-            <div className="flex h-8 items-center gap-2 border-b border-line px-3">
-              <HugeiconsIcon
-                aria-hidden="true"
-                className="size-4 shrink-0 text-muted"
-                color="currentColor"
-                icon={Search01Icon}
-                size={16}
-                strokeWidth={1.5}
-              />
-              <Combobox.Input
-                aria-label={`Cari ${label.toLocaleLowerCase("id-ID")}`}
-                className="h-full min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted"
-                placeholder="Cari"
-              />
-            </div>
-            <Combobox.Empty className="px-3 py-4 text-center text-sm text-muted">
-              Tidak ada pilihan yang cocok.
-            </Combobox.Empty>
-            <Combobox.List className="max-h-56 overflow-y-auto p-1">
+            <Combobox.List className="max-h-56 overflow-x-hidden overflow-y-auto p-2">
               {(optionValue: string, index: number) => (
                 <Combobox.Item
-                  className="flex min-h-8 w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-1.5 text-left text-sm text-ink outline-none transition-colors duration-100 data-[highlighted]:bg-[#f2f2f2] data-[selected]:bg-[#f2f2f2] active:bg-[#e6e6e6] motion-reduce:transition-none"
+                  className="flex min-h-8 w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-1.5 text-left text-sm text-ink outline-none data-[highlighted]:bg-[#f2f2f2] [&:not([data-highlighted])>[data-slot=item-highlight]]:hidden"
                   index={index}
                   key={optionValue}
                   value={optionValue}
@@ -218,9 +192,11 @@ function CategoryCombobox({
 function CategorySortCombobox({
   sort,
   onChange,
+  portalContainer,
 }: {
   sort: CategorySort;
   onChange: (sort: CategorySort) => void;
+  portalContainer: RefObject<HTMLDivElement | null>;
 }) {
   const [open, setOpen] = useState(false);
   const [inputValue, setInputValue] = useState("");
@@ -274,16 +250,16 @@ function CategorySortCombobox({
         <span className="truncate">{labelByValue.get(sort.key) ?? sort.key}</span>
         <HugeiconsIcon aria-hidden="true" color="currentColor" icon={UnfoldMoreIcon} size={14} strokeWidth={1.5} />
       </Combobox.Trigger>
-      <Combobox.Portal>
+      <Combobox.Portal container={portalContainer}>
         <Combobox.Positioner
           align="end"
-          className="isolate z-50"
-          collisionAvoidance={{ side: "shift", align: "shift" }}
-          side="top"
+          className="isolate z-[100001]"
+          collisionAvoidance={{ side: "flip", align: "shift" }}
+          side="bottom"
           sideOffset={4}
         >
           <Combobox.Popup
-            className="w-[min(240px,calc(100vw-2rem))] overflow-hidden rounded-xl border border-line bg-white text-sm text-ink shadow-lg"
+            className="max-h-(--available-height) w-[min(240px,calc(100vw-2rem))] overflow-x-hidden overflow-y-auto rounded-xl border border-line bg-white text-sm text-ink shadow-lg"
             initialFocus={true}
           >
             <div className="flex h-8 items-center gap-2 border-b border-line px-3">
@@ -294,13 +270,13 @@ function CategorySortCombobox({
                 placeholder="Cari"
               />
             </div>
-            <Combobox.Empty className="px-3 py-4 text-center text-sm text-muted">
+            <Combobox.Empty className="px-3 py-4 text-center text-sm text-muted empty:p-0">
               Tidak ada kolom yang cocok.
             </Combobox.Empty>
-            <Combobox.List className="p-1">
+            <Combobox.List className="p-2">
               {(optionValue: string, index: number) => (
-                <Combobox.Item
-                  className="flex min-h-8 w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-1.5 text-left text-sm text-ink outline-none transition-colors duration-100 data-[highlighted]:bg-[#f2f2f2] data-[selected]:bg-[#f2f2f2] active:bg-[#e6e6e6] motion-reduce:transition-none"
+                <BaseCombobox.Item
+                  className="flex min-h-8 w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-1.5 text-left text-sm text-ink outline-none transition-colors duration-100 hover:bg-[#f2f2f2] focus-visible:bg-[#f2f2f2] data-[highlighted]:bg-[#f2f2f2] active:bg-[#e6e6e6] motion-reduce:transition-none"
                   index={index}
                   key={optionValue}
                   value={optionValue}
@@ -309,14 +285,14 @@ function CategorySortCombobox({
                   {optionValue === sort.key ? (
                     <HugeiconsIcon aria-hidden="true" className="size-4 shrink-0" color="currentColor" icon={CheckIcon} size={16} strokeWidth={1.5} />
                   ) : null}
-                </Combobox.Item>
+                </BaseCombobox.Item>
               )}
             </Combobox.List>
-            <div aria-label="Arah pengurutan" className="border-t border-line p-1" role="group">
+            <div aria-label="Arah pengurutan" className="border-t border-line p-2" role="group">
               {sortDirectionOptions.map((option) => (
                 <button
                   aria-pressed={sort.direction === option.value}
-                  className={`flex min-h-9 w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm text-ink outline-none hover:bg-[#f2f2f2] focus-visible:bg-[#f2f2f2] active:bg-[#e6e6e6] ${buttonMotion}`}
+                  className="flex min-h-8 w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-1.5 text-left text-sm text-ink outline-none transition-colors duration-100 hover:bg-[#f2f2f2] focus-visible:bg-[#f2f2f2] active:bg-[#e6e6e6] motion-reduce:transition-none"
                   key={option.value}
                   onClick={() => {
                     onChange({
@@ -378,6 +354,7 @@ export function MenuCategories() {
   const shouldReduceMotion = useReducedMotion();
   const searchRef = useRef<HTMLInputElement>(null);
   const selectAllRef = useRef<HTMLInputElement>(null);
+  const categoryOptionsPortalRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     try {
@@ -897,68 +874,6 @@ export function MenuCategories() {
               </button>
             ) : null}
           </div>
-          <DialogTrigger>
-            <AriaButton
-              aria-label="Opsi tampilan"
-              className={`grid size-7 cursor-pointer list-none place-items-center rounded-full text-ink hover:bg-[#f5f6f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${buttonMotion}`}
-              type="button"
-            >
-              <HugeiconsIcon
-                aria-hidden="true"
-                color="currentColor"
-                icon={Layout3ColumnIcon}
-                size={18}
-                strokeWidth={1.5}
-              />
-            </AriaButton>
-            <AnimatePopover
-              className="z-30 w-[min(256px,calc(100vw-2rem))] rounded-xl border border-line bg-white p-2.5 shadow-lg"
-              offset={8}
-              placement="bottom end"
-            >
-              <PopoverDialog aria-label="Opsi tampilan kategori" className="grid gap-2 outline-none">
-                <div className="flex items-center justify-between gap-3 py-1">
-                  <div className="flex items-center gap-2 text-sm text-ink">
-                    <HugeiconsIcon aria-hidden="true" color="currentColor" icon={ArrowUpDownIcon} size={16} strokeWidth={1.5} />
-                    <span>Urutkan berdasarkan</span>
-                  </div>
-                  <CategorySortCombobox sort={sort} onChange={setSort} />
-                </div>
-              <div className="flex items-center justify-between gap-3 border-t border-line pt-2">
-                <span className="text-sm text-ink">Filter penggunaan</span>
-                <CategoryCombobox
-                  className="min-w-28 justify-between"
-                  id="category-usage-filter"
-                  label="Filter penggunaan"
-                  onChange={(value) => setFilter(value as CategoryFilter)}
-                  options={categoryFilters.map((value) => ({ value, label: value }))}
-                  value={filter}
-                />
-              </div>
-              <div className="border-t border-line pt-2">
-                <p className="mb-1 px-1 text-xs font-medium text-muted">Kolom</p>
-                <div className="flex items-center justify-between gap-3 rounded-md px-1 py-1.5">
-                  <span className="text-sm text-ink">Jumlah menu</span>
-                  <button
-                    aria-label={`${menuCountVisible ? "Sembunyikan" : "Tampilkan"} kolom Jumlah menu`}
-                    aria-pressed={menuCountVisible}
-                    className={`grid size-7 cursor-pointer place-items-center rounded-md text-muted hover:bg-[#f2f2f2] hover:text-ink focus-visible:outline-2 focus-visible:outline-accent ${buttonMotion}`}
-                    onClick={() => setMenuCountVisible((current) => !current)}
-                    type="button"
-                  >
-                    <HugeiconsIcon
-                      aria-hidden="true"
-                      color="currentColor"
-                      icon={menuCountVisible ? ViewIcon : ViewOffIcon}
-                      size={16}
-                      strokeWidth={1.5}
-                    />
-                  </button>
-                </div>
-              </div>
-              </PopoverDialog>
-            </AnimatePopover>
-          </DialogTrigger>
           <AnimatePresence>
             {viewChanged ? (
               <motion.div
@@ -1079,6 +994,71 @@ export function MenuCategories() {
               </motion.div>
             ) : null}
           </AnimatePresence>
+          <DialogTrigger>
+            <AriaButton
+              aria-label="Opsi tampilan"
+              className={`grid size-7 shrink-0 cursor-pointer list-none place-items-center rounded-full text-ink hover:bg-[#f5f6f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${buttonMotion}`}
+              type="button"
+            >
+              <HugeiconsIcon
+                aria-hidden="true"
+                color="currentColor"
+                icon={Layout3ColumnIcon}
+                size={18}
+                strokeWidth={1.5}
+              />
+            </AriaButton>
+            <AnimatePopover
+              className="z-30 w-[min(288px,calc(100vw-2rem))] rounded-xl border border-line bg-white p-3 shadow-lg"
+              offset={8}
+              placement="bottom end"
+            >
+              <PopoverDialog aria-label="Opsi tampilan kategori" className="grid gap-2 outline-none">
+                <div className="contents" ref={categoryOptionsPortalRef}>
+                <div className="flex items-center justify-between gap-3 py-1">
+                  <div className="flex items-center gap-2 text-sm text-ink">
+                    <HugeiconsIcon aria-hidden="true" color="currentColor" icon={ArrowUpDownIcon} size={16} strokeWidth={1.5} />
+                    <span>Urutkan berdasarkan</span>
+                  </div>
+                  <CategorySortCombobox sort={sort} onChange={setSort} portalContainer={categoryOptionsPortalRef} />
+                </div>
+              <div className="flex items-center justify-between gap-3 border-t border-line pt-2">
+                <span className="text-sm text-ink">Filter penggunaan</span>
+                <CategoryCombobox
+                  className="min-w-28 justify-between"
+                  id="category-usage-filter"
+                  label="Filter penggunaan"
+                  onChange={(value) => setFilter(value as CategoryFilter)}
+                  options={categoryFilters.map((value) => ({ value, label: value }))}
+                  portalContainer={categoryOptionsPortalRef}
+                  value={filter}
+                />
+              </div>
+              <div className="border-t border-line pt-2">
+                <p className="mb-1 px-1 text-xs font-medium text-muted">Kolom</p>
+                <div className="flex items-center justify-between gap-3 rounded-md px-1 py-1.5">
+                  <span className="text-sm text-ink">Jumlah menu</span>
+                  <button
+                    aria-label={`${menuCountVisible ? "Sembunyikan" : "Tampilkan"} kolom Jumlah menu`}
+                    aria-pressed={menuCountVisible}
+                    className={`grid size-7 cursor-pointer place-items-center rounded-md text-muted hover:bg-[#f2f2f2] hover:text-ink focus-visible:outline-2 focus-visible:outline-accent ${buttonMotion}`}
+                    onClick={() => setMenuCountVisible((current) => !current)}
+                    type="button"
+                  >
+                    <HugeiconsIcon
+                      aria-hidden="true"
+                      color="currentColor"
+                      icon={menuCountVisible ? ViewIcon : ViewOffIcon}
+                      size={16}
+                      strokeWidth={1.5}
+                    />
+                  </button>
+                </div>
+              </div>
+                </div>
+              </PopoverDialog>
+            </AnimatePopover>
+          </DialogTrigger>
         </div>
 
         {savedViewsWarning ? (

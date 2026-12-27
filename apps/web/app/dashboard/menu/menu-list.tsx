@@ -1257,7 +1257,7 @@ export function MenuList() {
           <div className="mt-3 divide-y divide-line border-y border-line">
             {menus
               .filter((menu) => menu.status === "Aktif")
-              .flatMap((menu) =>
+              .flatMap<{ menu: MenuRecord; variant: MenuRecord["variants"][number] | undefined }>((menu) =>
                 menu.variants.length
                   ? menu.variants.map((variant) => ({ menu, variant }))
                   : [{ menu, variant: undefined }],

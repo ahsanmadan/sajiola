@@ -30,7 +30,7 @@ export function DashboardSelect({
   id: string;
   label: string;
   value: string;
-  options: (DashboardSelectOption | string)[];
+  options: readonly (DashboardSelectOption | string)[];
   onChange: (value: string) => void;
   className?: string;
   height?: number;
