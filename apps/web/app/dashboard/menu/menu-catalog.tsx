@@ -169,12 +169,13 @@ type MenuCatalogContextValue = Catalog & {
   addLocation: (name: string, isPrimary: boolean) => boolean;
   addMenu: (menu: Omit<MenuRecord, "id">, adjustments?: StockAdjustment[]) => MenuRecord;
   updateMenu: (id: string, menu: Omit<MenuRecord, "id">, adjustments?: StockAdjustment[]) => boolean;
-  updateStock: (
-    menuId: string,
-    locationId: string,
-    quantity: number,
-    variantId?: string,
-    reason?: InventoryAdjustmentReason,
+  updateStocks: (
+    changes: Array<{
+      menuId: string;
+      variantId?: string;
+      locationId: string;
+      quantity: number;
+    }>,
   ) => void;
   setMenusStatus: (ids: string[], status: MenuStatus) => void;
   importMenus: (rows: MenuCsvRow[]) => number;
@@ -1045,61 +1046,59 @@ export function MenuCatalogProvider({ children }: { children: ReactNode }) {
     return true;
   }
 
-  function updateStock(
-    menuId: string,
-    locationId: string,
-    quantity: number,
-    variantId?: string,
+  function updateStocks(
+    changes: Array<{
+      menuId: string;
+      variantId?: string;
+      locationId: string;
+      quantity: number;
+    }>,
     reason: InventoryAdjustmentReason = "Koreksi",
   ) {
-    const menu = catalog.menus.find((item) => item.id === menuId);
-    if (
-      !menu ||
-      !catalog.locations.some((location) => location.id === locationId) ||
-      !Number.isSafeInteger(quantity) ||
-      quantity < 0 ||
-      (variantId && !menu.variants.some((variant) => variant.id === variantId))
-    ) {
-      return;
-    }
-    const previousQuantity = variantId
-      ? menu.variants.find((variant) => variant.id === variantId)?.stockByLocation[locationId] ?? 0
-      : menu.stockByLocation[locationId] ?? 0;
-    if (previousQuantity === quantity) return;
-    const updated = {
-      ...menu,
-      ...(variantId
+    let menus = catalog.menus;
+    const events: InventoryAdjustment[] = [];
+    for (const { menuId, variantId, locationId, quantity } of changes) {
+      const menu = menus.find((item) => item.id === menuId);
+      const variant = menu?.variants.find((item) => item.id === variantId);
+      if (
+        !menu ||
+        !catalog.locations.some((location) => location.id === locationId) ||
+        !Number.isSafeInteger(quantity) ||
+        quantity < 0 ||
+        (variantId && !variant)
+      ) {
+        continue;
+      }
+      const previousQuantity = (variant ?? menu).stockByLocation[locationId] ?? 0;
+      if (previousQuantity === quantity) continue;
+      const updated = variant
         ? {
-            variants: menu.variants.map((variant) =>
-              variant.id === variantId
-                ? { ...variant, stockByLocation: { ...variant.stockByLocation, [locationId]: quantity } }
-                : variant,
+            ...menu,
+            variants: menu.variants.map((item) =>
+              item.id === variant.id
+                ? { ...item, stockByLocation: { ...item.stockByLocation, [locationId]: quantity } }
+                : item,
             ),
           }
-        : { stockByLocation: { ...menu.stockByLocation, [locationId]: quantity } }),
-    };
+        : { ...menu, stockByLocation: { ...menu.stockByLocation, [locationId]: quantity } };
+      menus = menus.map((item) => (item.id === menuId ? updated : item));
+      events.push({
+        id: createId(),
+        menuId,
+        menuName: menu.name,
+        ...(variant ? { variantId: variant.id, variantLabel: variant.label } : {}),
+        locationId,
+        previousQuantity,
+        newQuantity: quantity,
+        reason,
+        createdAt: new Date().toISOString(),
+      });
+    }
+    if (events.length === 0) return;
     commit({
       ...catalog,
-      menus: catalog.menus.map((item) => (item.id === menuId ? updated : item)),
-      inventoryHistory: [
-        ...catalog.inventoryHistory,
-        {
-          id: createId(),
-          menuId,
-          menuName: menu.name,
-          ...(variantId
-            ? {
-                variantId,
-                variantLabel: menu.variants.find((variant) => variant.id === variantId)?.label,
-              }
-            : {}),
-          locationId,
-          previousQuantity,
-          newQuantity: quantity,
-          reason,
-          createdAt: new Date().toISOString(),
-        },
-      ].slice(-5000),
+      menus,
+      inventoryHistory: [...catalog.inventoryHistory, ...events].slice(-5000),
     });
   }
 
@@ -1210,7 +1209,7 @@ export function MenuCatalogProvider({ children }: { children: ReactNode }) {
         addLocation,
         addMenu,
         updateMenu,
-        updateStock,
+        updateStocks,
         setMenusStatus,
         importMenus,
         clearNotice: () => setNotice(""),
