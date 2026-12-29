@@ -139,7 +139,7 @@ export function Picker({
               placeholder="Cari..."
             />
             <Combobox.Empty className="px-3 text-sm text-muted not-empty:py-2">Tidak ada pilihan.</Combobox.Empty>
-            <Combobox.List className="max-h-56 overflow-y-auto">
+            <Combobox.List className="max-h-72 overflow-x-hidden overflow-y-auto">
               {(item: string) => (
                 <Combobox.Item
                   className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-lg px-3 text-sm outline-none data-[highlighted]:bg-[#f2f2f2] md:min-h-8"
