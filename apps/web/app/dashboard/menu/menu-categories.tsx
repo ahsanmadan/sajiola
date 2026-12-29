@@ -830,7 +830,7 @@ export function MenuCategories() {
           aria-label="Daftar kategori"
           className="mt-3"
         >
-        <div className="flex h-9 items-center gap-2 rounded-full border border-line bg-white pl-2 pr-2">
+        <div className="relative z-20 flex h-9 items-center gap-2 rounded-full border border-line bg-white pl-2 pr-2">
           <DashboardSelect
             appearance="menu-metadata"
             className={`w-fit shrink-0 ${buttonMotion}`}
@@ -1070,28 +1070,17 @@ export function MenuCategories() {
           <p className="mt-2 text-xs text-muted" role="status">{viewNotice}</p>
         ) : null}
 
+        <div className="relative z-10">
         <AnimatePresence>
           {selectedCategories.length > 0 ? (
             <motion.div
               aria-label="Pilihan kategori"
-              animate={
-                shouldReduceMotion
-                  ? { opacity: 1 }
-                  : { opacity: 1, y: 0 }
-              }
-              className="mt-3 flex flex-wrap items-center gap-2 border-b border-line bg-[#f8f9f8] px-3 py-2 text-xs"
-              exit={
-                shouldReduceMotion
-                  ? { opacity: 0 }
-                  : { opacity: 0, y: -4 }
-              }
-              initial={
-                shouldReduceMotion
-                  ? { opacity: 0 }
-                  : { opacity: 0, y: -4 }
-              }
+              animate={shouldReduceMotion ? { opacity: 1 } : { clipPath: "inset(0 0 0% 0)", y: 0 }}
+              className="absolute inset-x-0 -top-5 z-10 flex h-[84px] items-center gap-2 overflow-x-auto whitespace-nowrap rounded-b-[20px] border border-t-0 border-line bg-[#f8f9f8] pt-8 pr-3 pl-14 text-xs"
+              exit={shouldReduceMotion ? { opacity: 0 } : { clipPath: "inset(0 0 100% 0)", y: -12 }}
+              initial={shouldReduceMotion ? { opacity: 0 } : { clipPath: "inset(0 0 100% 0)", y: -12 }}
               role="group"
-              transition={{ duration: 0.16, ease: "easeOut" }}
+              transition={{ duration: 0.22, ease: [0.2, 0.8, 0, 1] }}
               key="category-selection-toolbar"
             >
               <RadixPopover.Root open={selectionCountOpen} onOpenChange={setSelectionCountOpen}>
@@ -1184,6 +1173,7 @@ export function MenuCategories() {
             </motion.div>
           ) : null}
         </AnimatePresence>
+        </div>
 
         <div className="mt-3 overflow-x-auto">
           <table className="w-full min-w-[520px] border-separate border-spacing-0 text-left text-[13px]">
@@ -1191,7 +1181,7 @@ export function MenuCategories() {
               <thead>
                 <tr className="bg-[#f3f4f3] text-muted">
                   <th className="w-10 rounded-l-lg px-3 py-2.5" scope="col">
-                    <span className="group grid size-8 shrink-0 grid-cols-1 grid-rows-1 place-items-center rounded-lg transition-colors hover:bg-[#f2f2f2] motion-reduce:transition-none">
+                    <span className="group relative z-20 grid size-8 shrink-0 grid-cols-1 grid-rows-1 place-items-center rounded-lg transition-colors hover:bg-[#f2f2f2] motion-reduce:transition-none">
                       <input
                         aria-checked={sebagianTerpilih ? "mixed" : semuaTerpilih}
                         aria-label={`Pilih semua ${displayedCategories.length} kategori yang ditampilkan`}

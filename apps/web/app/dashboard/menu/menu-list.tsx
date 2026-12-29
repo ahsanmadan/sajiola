@@ -685,7 +685,7 @@ export function MenuList() {
         aria-busy={!ready}
         className="mt-8"
       >
-        <div className="flex h-10 items-center gap-3 rounded-full border border-line bg-white px-3">
+        <div className="relative z-20 flex h-10 items-center gap-3 rounded-full border border-line bg-white px-3">
           <AnimatePopover.Root open={statusPopoverOpen} onOpenChange={setStatusPopoverOpen}>
             <AnimatePopover.Trigger asChild>
               <button
@@ -873,28 +873,17 @@ export function MenuList() {
             </AnimatePopover.Portal>
           </AnimatePopover.Root>
         </div>
+        <div className="relative z-10">
         <AnimatePresence>
           {selectedMenus.length > 0 ? (
             <motion.div
               aria-label="Pilihan menu"
-              animate={
-                shouldReduceMotion
-                  ? { opacity: 1 }
-                  : { opacity: 1, y: 0 }
-              }
-              className="flex flex-wrap items-center gap-2 border-b border-line bg-[#f8f9f8] px-3 py-2 text-xs"
-              exit={
-                shouldReduceMotion
-                  ? { opacity: 0 }
-                  : { opacity: 0, y: -4 }
-              }
-              initial={
-                shouldReduceMotion
-                  ? { opacity: 0 }
-                  : { opacity: 0, y: -4 }
-              }
+              animate={shouldReduceMotion ? { opacity: 1 } : { clipPath: "inset(0 0 0% 0)", y: 0 }}
+              className="absolute inset-x-0 -top-5 z-10 flex h-[84px] items-center gap-2 overflow-x-auto whitespace-nowrap rounded-b-[20px] border border-t-0 border-line bg-[#f8f9f8] pt-8 pr-3 pl-14 text-xs"
+              exit={shouldReduceMotion ? { opacity: 0 } : { clipPath: "inset(0 0 100% 0)", y: -12 }}
+              initial={shouldReduceMotion ? { opacity: 0 } : { clipPath: "inset(0 0 100% 0)", y: -12 }}
               role="group"
-              transition={{ duration: 0.16, ease: "easeOut" }}
+              transition={{ duration: 0.22, ease: [0.2, 0.8, 0, 1] }}
               key="menu-selection-toolbar"
             >
               <AnimatePopover.Root open={selectionCountOpen} onOpenChange={setSelectionCountOpen}>
@@ -1016,6 +1005,7 @@ export function MenuList() {
             </motion.div>
           ) : null}
         </AnimatePresence>
+        </div>
 
         <div className="mt-3 overflow-x-auto">
           <table className="w-full min-w-[1040px] border-separate border-spacing-0 text-left text-[13px]">
@@ -1023,7 +1013,7 @@ export function MenuList() {
             <thead>
               <tr className="bg-[#f3f4f3] text-muted">
                 <th className="w-10 rounded-l-lg px-3 py-2.5" scope="col">
-                  <span className="group grid size-8 shrink-0 grid-cols-1 grid-rows-1 place-items-center rounded-lg transition-colors hover:bg-[#f2f2f2] motion-reduce:transition-none">
+                  <span className="group relative z-20 grid size-8 shrink-0 grid-cols-1 grid-rows-1 place-items-center rounded-lg transition-colors hover:bg-[#f2f2f2] motion-reduce:transition-none">
                     <input
                       aria-checked={sebagianTerpilih ? "mixed" : semuaTerpilih}
                       aria-label="Pilih semua menu yang ditampilkan"
