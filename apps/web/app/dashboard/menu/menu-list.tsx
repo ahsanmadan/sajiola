@@ -77,6 +77,8 @@ const defaultColumns: Record<TableColumn, boolean> = {
 };
 const buttonMotion =
   "motion-safe:transition-[background-color,border-color,box-shadow,color,scale] motion-safe:duration-150 motion-safe:ease-out motion-safe:hover:scale-[1.015] motion-safe:active:scale-[0.98] disabled:scale-100";
+const popupItemMotion =
+  "motion-safe:transition-[background-color,color,scale] motion-safe:duration-150 motion-safe:ease-out motion-safe:active:scale-[0.98]";
 
 function menuStartingPrice(menu: MenuRecord) {
   return menu.variants.length
@@ -486,7 +488,7 @@ export function MenuList() {
                   sideOffset={4}
                 >
                   <button
-                    className={`flex h-7 w-full items-center rounded-md px-2.5 text-left text-xs leading-4 text-ink hover:bg-[#f5f6f5] focus-visible:outline-2 focus-visible:outline-accent ${buttonMotion}`}
+                    className={`flex h-7 w-full items-center rounded-md px-2.5 text-left text-xs leading-4 text-ink hover:bg-[#f5f6f5] focus-visible:outline-2 focus-visible:outline-accent ${popupItemMotion}`}
                     onClick={() => {
                       setDesktopActionsOpen(false);
                       exportSelected();
@@ -523,7 +525,7 @@ export function MenuList() {
                   ["Ekspor", exportSelected],
                 ].map(([label, action]) => (
                   <button
-                    className={`flex h-7 w-full items-center rounded-md px-2.5 text-left text-xs leading-4 text-ink hover:bg-[#f5f6f5] focus-visible:outline-2 focus-visible:outline-accent ${buttonMotion}`}
+                    className={`flex h-7 w-full items-center rounded-md px-2.5 text-left text-xs leading-4 text-ink hover:bg-[#f5f6f5] focus-visible:outline-2 focus-visible:outline-accent ${popupItemMotion}`}
                     key={label as string}
                     onClick={() => {
                       setMobileActionsOpen(false);
@@ -706,7 +708,7 @@ export function MenuList() {
                 {statusFilters.map((filter) => (
                   <button
                     aria-pressed={status === filter}
-                    className={`flex h-7 items-center rounded-lg px-2.5 text-left text-xs leading-4 text-ink hover:bg-[#f5f6f5] focus-visible:outline-2 focus-visible:outline-accent ${buttonMotion}`}
+                    className={`flex h-7 items-center rounded-lg px-2.5 text-left text-xs leading-4 text-ink hover:bg-[#f5f6f5] focus-visible:outline-2 focus-visible:outline-accent ${popupItemMotion}`}
                     key={filter}
                     onClick={() => {
                       setStatus(filter);
@@ -916,7 +918,7 @@ export function MenuList() {
                     sideOffset={4}
                   >
                     <button
-                      className={`flex h-7 w-full items-center rounded-lg px-2.5 text-left text-xs leading-4 text-ink hover:bg-[#f2f2f2] focus-visible:outline-2 focus-visible:outline-accent ${buttonMotion}`}
+                      className={`flex h-7 w-full items-center rounded-lg px-2.5 text-left text-xs leading-4 text-ink hover:bg-[#f2f2f2] focus-visible:outline-2 focus-visible:outline-accent ${popupItemMotion}`}
                       onClick={() => {
                         setSelectedIds([]);
                         setShowSelectedOnly(false);
@@ -975,7 +977,7 @@ export function MenuList() {
                               action === "Hapus menu"
                                 ? "text-[#b42318] hover:bg-[#fff2f0]"
                                 : "text-ink hover:bg-[#f2f2f2]"
-                            } focus-visible:outline-2 focus-visible:outline-accent ${buttonMotion}`}
+                            } focus-visible:outline-2 focus-visible:outline-accent ${popupItemMotion}`}
                             key={action}
                             onClick={() => {
                               setBulkActionsOpen(false);

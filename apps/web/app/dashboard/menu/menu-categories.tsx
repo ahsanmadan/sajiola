@@ -60,6 +60,8 @@ const categoryViewsStorageKey = "sajiola-menu-category-views-v1";
 const categoryFilters: CategoryFilter[] = ["Semua", "Digunakan", "Belum digunakan"];
 const buttonMotion =
   "motion-safe:transition-[background-color,border-color,box-shadow,color,scale] motion-safe:duration-150 motion-safe:ease-out motion-safe:hover:scale-[1.015] motion-safe:active:scale-[0.98] disabled:scale-100";
+const popupItemMotion =
+  "motion-safe:transition-[background-color,color,scale] motion-safe:duration-150 motion-safe:ease-out motion-safe:active:scale-[0.98]";
 const defaultCategoryView: CategoryViewSettings = {
   query: "",
   filter: "Semua",
@@ -957,7 +959,7 @@ export function MenuCategories() {
                               ? "Control+S Meta+S"
                               : undefined
                           }
-                          className={`flex h-7 w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 text-left text-xs leading-4 text-ink outline-none hover:bg-[#f2f2f2] focus-visible:bg-[#f2f2f2] active:bg-[#e9e9e9] disabled:cursor-not-allowed disabled:text-muted disabled:hover:bg-white ${buttonMotion}`}
+                          className={`flex h-7 w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 text-left text-xs leading-4 text-ink outline-none hover:bg-[#f2f2f2] focus-visible:bg-[#f2f2f2] active:bg-[#e9e9e9] disabled:cursor-not-allowed disabled:text-muted disabled:hover:bg-white ${popupItemMotion}`}
                           disabled={!activeSavedView}
                           onClick={updateCurrentView}
                           type="button"
@@ -973,7 +975,7 @@ export function MenuCategories() {
                         </button>
                         <button
                           aria-keyshortcuts="Control+Shift+S Meta+Shift+S"
-                          className={`flex h-7 w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 text-left text-xs leading-4 text-ink outline-none hover:bg-[#f2f2f2] focus-visible:bg-[#f2f2f2] active:bg-[#e9e9e9] ${buttonMotion}`}
+                          className={`flex h-7 w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 text-left text-xs leading-4 text-ink outline-none hover:bg-[#f2f2f2] focus-visible:bg-[#f2f2f2] active:bg-[#e9e9e9] ${popupItemMotion}`}
                           onClick={() => openSavedViewDialog(currentViewSettings)}
                           type="button"
                         >
@@ -1041,7 +1043,7 @@ export function MenuCategories() {
                   <button
                     aria-label={`${menuCountVisible ? "Sembunyikan" : "Tampilkan"} kolom Jumlah menu`}
                     aria-pressed={menuCountVisible}
-                    className={`grid size-7 cursor-pointer place-items-center rounded-md text-muted hover:bg-[#f2f2f2] hover:text-ink focus-visible:outline-2 focus-visible:outline-accent ${buttonMotion}`}
+                    className="grid size-7 cursor-pointer place-items-center rounded-md text-muted hover:bg-[#f2f2f2] hover:text-ink focus-visible:outline-2 focus-visible:outline-accent motion-safe:transition-[background-color,color,scale] motion-safe:duration-150 motion-safe:ease-out motion-safe:active:scale-[0.98]"
                     onClick={() => setMenuCountVisible((current) => !current)}
                     type="button"
                   >
@@ -1113,7 +1115,7 @@ export function MenuCategories() {
                     sideOffset={4}
                   >
                     <button
-                      className={`flex h-7 w-full items-center rounded-lg px-2.5 text-left text-xs leading-4 text-ink hover:bg-[#f2f2f2] focus-visible:outline-2 focus-visible:outline-accent ${buttonMotion}`}
+                      className={`flex h-7 w-full items-center rounded-lg px-2.5 text-left text-xs leading-4 text-ink hover:bg-[#f2f2f2] focus-visible:outline-2 focus-visible:outline-accent ${popupItemMotion}`}
                       onClick={() => {
                         clearSelection();
                         setSelectionCountOpen(false);
@@ -1152,7 +1154,7 @@ export function MenuCategories() {
                     sideOffset={4}
                   >
                     <button
-                      className={`flex h-7 w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 text-left text-xs leading-4 text-[#c0392b] hover:bg-[#fff2f0] focus-visible:outline-2 focus-visible:outline-accent ${buttonMotion}`}
+                      className={`flex h-7 w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 text-left text-xs leading-4 text-[#c0392b] hover:bg-[#fff2f0] focus-visible:outline-2 focus-visible:outline-accent ${popupItemMotion}`}
                       onClick={() => {
                         setBulkActionsOpen(false);
                         setBulkDialog("delete");
