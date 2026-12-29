@@ -1,6 +1,6 @@
 "use client";
 
-import { X } from "@phosphor-icons/react";
+import { Plus, X } from "@phosphor-icons/react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState } from "react";
@@ -20,39 +20,53 @@ type Langkah = {
   ilustrasi: Ilustrasi[];
   aksi?: string;
   href?: string;
+  tambah?: boolean;
 };
+
+const geserKiriAtas =
+  "group-hover/card:-translate-x-[7px] group-hover/card:-translate-y-[7px]";
+const geserKananBawah =
+  "group-hover/card:translate-x-[7px] group-hover/card:translate-y-[7px]";
+const geserKananAtas =
+  "group-hover/card:translate-x-[7px] group-hover/card:-translate-y-[7px]";
+const geserKiriBawah =
+  "group-hover/card:-translate-x-[7px] group-hover/card:translate-y-[7px]";
 
 const langkah: Langkah[] = [
   {
     judul: "Tambahkan menu untuk dijual",
     keterangan:
       "Cukup nama menu, jumlah porsi, dan harga untuk mulai menerima pesanan. Lengkapi detailnya nanti.",
+    aksi: "Tambah menu",
+    tambah: true,
     ilustrasi: [
       {
-        src: "/assets/beranda-cutouts/menu-piring-utama.png",
-        posisi: "left-0 top-[5px] z-20 h-[130px] w-[130px]",
-        gerak:
-          "group-hover/card:-translate-x-1 group-hover/card:-translate-y-1 group-hover/card:rotate-[-3deg] group-hover/card:scale-[1.03]",
+        src: "/assets/beranda-v2/menu-daun-pisang.png",
+        posisi: "-left-[10px] top-[96px] z-0 h-[56px] w-[65px] rotate-[8deg] blur-[2px]",
+        gerak: geserKiriAtas,
       },
       {
-        src: "/assets/beranda-cutouts/menu-sayur-asem.png",
-        posisi: "left-[119px] top-[45px] z-10 h-[76px] w-[76px]",
-        gerak:
-          "group-hover/card:translate-x-1 group-hover/card:translate-y-1 group-hover/card:rotate-[3deg] group-hover/card:scale-[1.04]",
+        src: "/assets/beranda-v2/menu-rantang.png",
+        posisi: "left-[112px] top-[20px] z-20 h-[100px] w-[63px] rotate-[-4deg]",
+        gerak: geserKananAtas,
       },
       {
-        src: "/assets/beranda-cutouts/menu-sambal.png",
-        posisi: "left-[171px] top-[76px] z-30 h-[54px] w-[54px]",
-        gerak:
-          "group-hover/card:translate-x-1 group-hover/card:-translate-y-1 group-hover/card:rotate-[-4deg] group-hover/card:scale-[1.05]",
+        src: "/assets/beranda-v2/menu-kotak-nasi.png",
+        posisi: "left-[190px] top-[72px] z-30 h-[62px] w-[57px] rotate-[6deg]",
+        gerak: geserKiriBawah,
       },
       {
-        src: "/assets/beranda-cutouts/menu-es-teh.png",
-        posisi: "left-[207px] top-0 z-20 h-[138px] w-[76px]",
-        gerak:
-          "group-hover/card:translate-x-1 group-hover/card:-translate-y-1 group-hover/card:rotate-[3deg] group-hover/card:scale-[1.03]",
+        src: "/assets/beranda-v2/menu-es-teh.png",
+        posisi: "left-[40px] -top-[8px] z-20 h-[70px] w-[51px] rotate-[-8deg]",
+        gerak: geserKananBawah,
+      },
+      {
+        src: "/assets/beranda-v2/menu-sambal.png",
+        posisi: "left-[62px] top-[96px] z-10 h-[36px] w-[41px] rotate-[5deg]",
+        gerak: geserKananAtas,
       },
     ],
+    href: "/dashboard/menu/baru",
   },
   {
     judul: "Atur paket langganan",
@@ -60,22 +74,29 @@ const langkah: Langkah[] = [
       "Tentukan pilihan paket dan jadwal pengantarannya supaya pelanggan bisa berlangganan.",
     ilustrasi: [
       {
-        src: "/assets/beranda-cutouts/subscription-meal-box-stack.png",
-        posisi: "left-[9px] top-[8px] z-20 h-[120px] w-[120px]",
-        gerak:
-          "group-hover/card:-translate-x-1 group-hover/card:-translate-y-1 group-hover/card:rotate-[-2deg] group-hover/card:scale-[1.03]",
+        src: "/assets/beranda-v2/subs-panah.png",
+        posisi: "left-[212px] -top-[12px] z-0 h-[70px] w-[72px] rotate-[10deg] blur-[2px]",
+        gerak: geserKananAtas,
       },
       {
-        src: "/assets/beranda-cutouts/subscription-delivery-tote.png",
-        posisi: "left-[159px] top-[5px] z-10 h-[124px] w-[124px]",
-        gerak:
-          "group-hover/card:translate-x-1 group-hover/card:translate-y-1 group-hover/card:rotate-[3deg] group-hover/card:scale-[1.03]",
+        src: "/assets/beranda-v2/subs-kotak.png",
+        posisi: "left-[92px] top-[20px] z-30 h-[100px] w-[100px] rotate-[-2deg]",
+        gerak: geserKiriAtas,
       },
       {
-        src: "/assets/beranda-cutouts/subscription-calendar.png",
-        posisi: "left-[105px] top-[57px] z-30 h-[72px] w-[72px]",
-        gerak:
-          "group-hover/card:translate-x-1 group-hover/card:-translate-y-1 group-hover/card:rotate-[-3deg] group-hover/card:scale-[1.04]",
+        src: "/assets/beranda-v2/subs-kalender.png",
+        posisi: "left-[10px] top-[14px] z-20 h-[52px] w-[69px] rotate-[-6deg]",
+        gerak: geserKananBawah,
+      },
+      {
+        src: "/assets/beranda-v2/subs-sendok.png",
+        posisi: "left-[228px] top-[84px] z-20 h-[46px] w-[44px] rotate-[12deg]",
+        gerak: geserKananAtas,
+      },
+      {
+        src: "/assets/beranda-v2/subs-garpu.png",
+        posisi: "left-[12px] top-[86px] z-20 h-[44px] w-[44px] rotate-[-14deg]",
+        gerak: geserKiriBawah,
       },
     ],
   },
@@ -86,22 +107,24 @@ const langkah: Langkah[] = [
     aksi: "Buat pesanan",
     ilustrasi: [
       {
-        src: "/assets/beranda-cutouts/event-chafing-dish.png",
-        posisi: "left-[3px] top-[6px] z-20 h-[122px] w-[136px]",
-        gerak:
-          "group-hover/card:-translate-x-1 group-hover/card:-translate-y-1 group-hover/card:rotate-[-2deg] group-hover/card:scale-[1.03]",
+        src: "/assets/beranda-v2/event-pita.png",
+        posisi: "left-[226px] -top-[10px] z-0 h-[64px] w-[62px] rotate-[12deg] blur-[2px]",
+        gerak: geserKiriBawah,
       },
       {
-        src: "/assets/beranda-cutouts/event-snack-platter.png",
-        posisi: "left-[114px] top-[46px] z-10 h-[86px] w-[121px]",
-        gerak:
-          "group-hover/card:translate-x-1 group-hover/card:translate-y-1 group-hover/card:rotate-[3deg] group-hover/card:scale-[1.04]",
+        src: "/assets/beranda-v2/event-tumpeng.png",
+        posisi: "left-[60px] top-[18px] z-30 h-[102px] w-[104px] rotate-[-3deg]",
+        gerak: geserKananAtas,
       },
       {
-        src: "/assets/beranda-cutouts/event-serving-tongs.png",
-        posisi: "left-[190px] top-[7px] z-30 h-[96px] w-[88px]",
-        gerak:
-          "group-hover/card:translate-x-1 group-hover/card:-translate-y-1 group-hover/card:rotate-[-3deg] group-hover/card:scale-[1.04]",
+        src: "/assets/beranda-v2/event-kardus.png",
+        posisi: "left-[200px] top-[76px] z-20 h-[58px] w-[67px] rotate-[7deg]",
+        gerak: geserKiriAtas,
+      },
+      {
+        src: "/assets/beranda-v2/event-amplop.png",
+        posisi: "left-[14px] top-[92px] z-10 h-[38px] w-[52px] rotate-[-9deg]",
+        gerak: geserKananBawah,
       },
     ],
     href: "/dashboard/pesanan/draf/baru",
@@ -110,43 +133,66 @@ const langkah: Langkah[] = [
     judul: "Kumpulkan data pelanggan",
     keterangan:
       "Simpan data pelanggan supaya pesanan dan langganan berikutnya lebih cepat dibuat.",
+    aksi: "Tambah pelanggan",
     ilustrasi: [
       {
-        src: "/assets/beranda-cutouts/customer-phone-menu.png",
-        posisi: "left-[31px] top-0 z-10 h-[140px] w-[104px]",
-        gerak:
-          "group-hover/card:-translate-x-1 group-hover/card:-translate-y-1 group-hover/card:rotate-[-3deg] group-hover/card:scale-[1.03]",
+        src: "/assets/beranda-v2/customer-bubble.png",
+        posisi: "left-[220px] -top-[8px] z-0 h-[46px] w-[62px] rotate-[10deg] blur-[2px]",
+        gerak: geserKiriBawah,
       },
       {
-        src: "/assets/beranda-cutouts/customer-profile-cards.png",
-        posisi: "left-[151px] top-[27px] z-20 h-[101px] w-[101px]",
-        gerak:
-          "group-hover/card:translate-x-1 group-hover/card:translate-y-1 group-hover/card:rotate-[3deg] group-hover/card:scale-[1.04]",
+        src: "/assets/beranda-v2/customer-pin.png",
+        posisi: "left-[107px] top-[20px] z-30 h-[100px] w-[70px] rotate-[-4deg]",
+        gerak: geserKananAtas,
+      },
+      {
+        src: "/assets/beranda-v2/customer-kartu.png",
+        posisi: "left-[16px] top-[22px] z-20 h-[52px] w-[80px] rotate-[-7deg]",
+        gerak: geserKananBawah,
+      },
+      {
+        src: "/assets/beranda-v2/customer-kartu-2.png",
+        posisi: "left-[196px] top-[76px] z-20 h-[52px] w-[72px] rotate-[6deg]",
+        gerak: geserKiriAtas,
       },
     ],
+    href: "/dashboard/pelanggan/baru",
   },
   {
     judul: "Pantau laporan usaha",
     keterangan: "Lihat pesanan, langganan, dan pendapatan dari satu halaman.",
     ilustrasi: [
       {
-        src: "/assets/beranda-cutouts/report-tablet-chart.png",
-        posisi: "left-[33px] top-0 z-10 h-[140px] w-[110px]",
-        gerak:
-          "group-hover/card:-translate-x-1 group-hover/card:-translate-y-1 group-hover/card:rotate-[-2deg] group-hover/card:scale-[1.03]",
+        src: "/assets/beranda-v2/report-kaca.png",
+        posisi: "left-[220px] top-[84px] z-0 h-[60px] w-[57px] rotate-[-10deg] blur-[2px]",
+        gerak: geserKiriBawah,
       },
       {
-        src: "/assets/beranda-cutouts/report-chart-papers.png",
-        posisi: "left-[157px] top-[22px] z-20 h-[108px] w-[108px]",
-        gerak:
-          "group-hover/card:translate-x-1 group-hover/card:translate-y-1 group-hover/card:rotate-[3deg] group-hover/card:scale-[1.04]",
+        src: "/assets/beranda-v2/report-grafik.png",
+        posisi: "left-[88px] top-[18px] z-30 h-[104px] w-[107px] rotate-[-2deg]",
+        gerak: geserKananAtas,
+      },
+      {
+        src: "/assets/beranda-v2/report-papan.png",
+        posisi: "left-[20px] top-[14px] z-20 h-[74px] w-[47px] rotate-[-8deg]",
+        gerak: geserKiriAtas,
+      },
+      {
+        src: "/assets/beranda-v2/report-koin.png",
+        posisi: "left-[232px] top-[10px] z-20 h-[46px] w-[42px] rotate-[6deg]",
+        gerak: geserKananBawah,
+      },
+      {
+        src: "/assets/beranda-v2/report-pesawat.png",
+        posisi: "left-[22px] top-[92px] z-20 h-[36px] w-[43px] rotate-[10deg]",
+        gerak: geserKiriBawah,
       },
     ],
   },
 ];
 
 const gerakIlustrasi =
-  "opacity-95 transition-[translate,rotate,scale,opacity] duration-[1100ms] [transition-timing-function:cubic-bezier(0.2,0.8,0,1)] group-hover/card:opacity-100 motion-reduce:transition-none";
+  "opacity-95 transition-[translate,rotate,scale,opacity] duration-[1100ms] [transition-timing-function:cubic-bezier(0.2,0.8,0,1)] group-hover/card:opacity-100 motion-reduce:transition-none motion-reduce:translate-none!";
 
 export function BerandaSetup() {
   const [disembunyikan, setDisembunyikan] = useState<string[]>([]);
@@ -192,6 +238,14 @@ export function BerandaSetup() {
                     width={600}
                   />
                 ))}
+                {item.tambah ? (
+                  <div
+                    aria-hidden="true"
+                    className="absolute left-[232px] top-[10px] z-40 grid size-[40px] place-items-center rounded-[12px] border-[1.5px] border-dashed border-[#c4cad3] bg-white text-muted"
+                  >
+                    <Plus size={20} />
+                  </div>
+                ) : null}
               </div>
               <div className="min-h-0 flex-1 px-3 pt-3">
                 <h3 className="text-[15px] font-medium leading-[1.25] text-ink">
