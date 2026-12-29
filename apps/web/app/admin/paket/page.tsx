@@ -1,13 +1,34 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
 import {
-  Bidang,
+  Add01Icon,
+  CheckmarkCircle02Icon,
+  Delete02Icon,
+  PencilEdit02Icon,
+  RepeatIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
+import { Dialog } from "@/components/animate-ui/dialog";
+import { DashboardPageHeading } from "../../dashboard/components/dashboard-page-heading";
+import {
+  Bagian,
+  Baris,
   Kartu,
-  Memuat,
+  Pemisah,
+  Sakelar,
+  TombolPil,
+} from "../../dashboard/pengaturan/components/potongan";
+import {
+  BidangAdmin,
+  gayaIsianAdmin,
+  gayaIsianAreaAdmin,
+  KeadaanKosong,
+  KerangkaMemuat,
+  LencanaAdmin,
   PesanError,
-  Tombol,
-  kelasInput,
+  tombolUtamaAdmin,
 } from "../components";
 import { apiFetch, formatRupiah, type PaketLangganan } from "../lib";
 
@@ -49,11 +70,11 @@ function keForm(p: PaketLangganan): FormPaket {
 export default function AdminPaketPage() {
   const [daftar, setDaftar] = useState<PaketLangganan[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [pesan, setPesan] = useState<string | null>(null);
   const [proses, setProses] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [form, setForm] = useState<FormPaket>(FORM_KOSONG);
   const [tampilForm, setTampilForm] = useState(false);
+  const [hapusPaket, setHapusPaket] = useState<PaketLangganan | null>(null);
 
   const muat = useCallback(async () => {
     setDaftar(await apiFetch<PaketLangganan[]>("/admin/paket-langganan"));
@@ -78,7 +99,6 @@ export default function AdminPaketPage() {
   async function simpan(e: React.FormEvent) {
     e.preventDefault();
     setProses(true);
-    setPesan(null);
     const body = {
       nama: form.nama,
       harga: Number(form.harga),
@@ -99,265 +119,383 @@ export default function AdminPaketPage() {
             method: "POST",
             body: JSON.stringify(body),
           });
-      setPesan(
+      toast.success(
         `Paket "${hasil.nama}" tersimpan dengan harga ${formatRupiah(hasil.harga)} ${hasil.periodeLabel}.`,
+        { position: "top-center" },
       );
       setTampilForm(false);
       setEditId(null);
       await muat();
     } catch (err) {
-      setPesan(err instanceof Error ? err.message : "Gagal menyimpan paket.");
+      toast.error(
+        err instanceof Error ? err.message : "Gagal menyimpan paket.",
+        { position: "top-center" },
+      );
     } finally {
       setProses(false);
     }
   }
 
-  async function ubahAktif(p: PaketLangganan) {
+  async function ubahAktif(p: PaketLangganan, aktif: boolean) {
     setProses(true);
-    setPesan(null);
     try {
       const hasil = await apiFetch<PaketLangganan>(
         `/admin/paket-langganan/${p.id}`,
         {
           method: "PATCH",
-          body: JSON.stringify({ aktif: !p.aktif }),
+          body: JSON.stringify({ aktif }),
         },
       );
-      setPesan(
+      toast.success(
         `Paket "${hasil.nama}" sekarang ${hasil.aktif ? "aktif" : "nonaktif"}.`,
+        { position: "top-center" },
       );
       await muat();
     } catch (err) {
-      setPesan(err instanceof Error ? err.message : "Gagal mengubah paket.");
+      toast.error(
+        err instanceof Error ? err.message : "Gagal mengubah paket.",
+        { position: "top-center" },
+      );
     } finally {
       setProses(false);
     }
   }
 
-  async function hapus(p: PaketLangganan) {
-    if (!window.confirm(`Hapus paket "${p.nama}"? Tindakan ini permanen.`)) {
-      return;
-    }
+  async function hapus() {
+    if (!hapusPaket) return;
     setProses(true);
-    setPesan(null);
     try {
-      await apiFetch(`/admin/paket-langganan/${p.id}`, { method: "DELETE" });
-      setPesan(`Paket "${p.nama}" terhapus.`);
+      await apiFetch(`/admin/paket-langganan/${hapusPaket.id}`, {
+        method: "DELETE",
+      });
+      toast.success(`Paket "${hapusPaket.nama}" terhapus.`, {
+        position: "top-center",
+      });
+      setHapusPaket(null);
       await muat();
     } catch (err) {
-      setPesan(err instanceof Error ? err.message : "Gagal menghapus paket.");
+      toast.error(
+        err instanceof Error ? err.message : "Gagal menghapus paket.",
+        { position: "top-center" },
+      );
     } finally {
       setProses(false);
     }
   }
 
   if (error) return <PesanError pesan={error} />;
+  if (daftar === null) {
+    return <KerangkaMemuat label="Memuat paket langganan…" />;
+  }
 
   const hargaPratinjau = Number(form.harga);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">Paket &amp; Harga Langganan</h1>
-          <p className="mt-1 text-sm text-muted">
-            Atur paket langganan untuk pemilik katering beserta harganya.
-            Perubahan tersimpan di backend dan langsung berlaku.
-          </p>
-        </div>
-        <Tombol onClick={mulaiTambah}>+ Tambah paket</Tombol>
+    <div className="masuk-halaman px-5 py-4 sm:px-6 sm:py-5">
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <DashboardPageHeading
+          icon={
+            <HugeiconsIcon
+              aria-hidden="true"
+              color="currentColor"
+              icon={RepeatIcon}
+              size={20}
+              strokeWidth={1.5}
+            />
+          }
+          title="Paket & Harga Langganan"
+        />
+        <button
+          className={tombolUtamaAdmin}
+          onClick={mulaiTambah}
+          type="button"
+        >
+          <HugeiconsIcon
+            aria-hidden="true"
+            icon={Add01Icon}
+            size={14}
+            strokeWidth={1.5}
+          />
+          Tambah paket
+        </button>
+      </header>
+
+      <div className="mt-8">
+        <Bagian
+          judul="Paket langganan pemilik katering"
+          keterangan="Atur paket beserta harganya. Perubahan tersimpan di backend dan langsung berlaku."
+        >
+          {daftar.length === 0 ? (
+            <Kartu>
+              <KeadaanKosong
+                judul="Belum ada paket langganan"
+                keterangan="Tambahkan paket pertama beserta harganya untuk pemilik katering."
+                aksi={
+                  <button
+                    className={tombolUtamaAdmin}
+                    onClick={mulaiTambah}
+                    type="button"
+                  >
+                    <HugeiconsIcon
+                      aria-hidden="true"
+                      icon={Add01Icon}
+                      size={14}
+                      strokeWidth={1.5}
+                    />
+                    Tambah paket
+                  </button>
+                }
+              />
+            </Kartu>
+          ) : (
+            <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {daftar.map((p) => (
+                <Kartu className={p.aktif ? "" : "opacity-70"} key={p.id}>
+                  <div className="px-4 pt-4 pb-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <h2 className="text-[15px] leading-5 font-semibold text-[#101010]">
+                        {p.nama}
+                      </h2>
+                      <LencanaAdmin hijau={p.aktif}>
+                        {p.aktif ? "Aktif" : "Nonaktif"}
+                      </LencanaAdmin>
+                    </div>
+                    <p className="mt-2">
+                      <span className="text-[26px] leading-8 font-semibold tracking-[-0.025em] text-ink">
+                        {formatRupiah(p.harga)}
+                      </span>{" "}
+                      <span className="text-[13px] leading-5 text-[#4a4a4a]">
+                        {p.periodeLabel} · {p.durasiHari} hari
+                      </span>
+                    </p>
+                    {p.deskripsi ? (
+                      <p className="mt-1 text-[13px] leading-5 text-[#4a4a4a]">
+                        {p.deskripsi}
+                      </p>
+                    ) : null}
+                  </div>
+                  {p.fitur.length > 0 ? (
+                    <>
+                      <Pemisah />
+                      <ul className="space-y-2 px-4 py-3">
+                        {p.fitur.map((f) => (
+                          <li
+                            className="flex items-start gap-2 text-[13px] leading-5 text-[#101010]"
+                            key={f}
+                          >
+                            <HugeiconsIcon
+                              aria-hidden="true"
+                              className="mt-0.5 shrink-0 text-[#35684a]"
+                              color="currentColor"
+                              icon={CheckmarkCircle02Icon}
+                              size={16}
+                              strokeWidth={1.5}
+                            />
+                            {f}
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  ) : null}
+                  <Pemisah />
+                  <Baris
+                    ikon={(props) => (
+                      <HugeiconsIcon
+                        aria-hidden="true"
+                        color="currentColor"
+                        icon={RepeatIcon}
+                        size={props.size ?? 20}
+                        strokeWidth={1.5}
+                      />
+                    )}
+                    judul="Paket aktif"
+                    keterangan="Bisa dipilih pemilik katering"
+                    kanan={
+                      <Sakelar
+                        checked={p.aktif}
+                        label={`Aktifkan paket ${p.nama}`}
+                        onChange={(aktif) => void ubahAktif(p, aktif)}
+                      />
+                    }
+                  />
+                  <div className="flex flex-wrap gap-2 px-4 pt-1 pb-4">
+                    <TombolPil
+                      disabled={proses}
+                      gelap
+                      onClick={() => mulaiEdit(p)}
+                    >
+                      <HugeiconsIcon
+                        aria-hidden="true"
+                        icon={PencilEdit02Icon}
+                        size={14}
+                        strokeWidth={1.5}
+                      />
+                      Ubah harga / paket
+                    </TombolPil>
+                    <TombolPil
+                      disabled={proses}
+                      garis
+                      onClick={() => setHapusPaket(p)}
+                    >
+                      <HugeiconsIcon
+                        aria-hidden="true"
+                        icon={Delete02Icon}
+                        size={14}
+                        strokeWidth={1.5}
+                      />
+                      Hapus
+                    </TombolPil>
+                  </div>
+                </Kartu>
+              ))}
+            </div>
+          )}
+        </Bagian>
       </div>
 
-      {pesan ? (
-        <p
-          role="status"
-          className="rounded-xl border border-line bg-white px-4 py-3 text-sm"
-        >
-          {pesan}
-        </p>
-      ) : null}
-
-      {tampilForm ? (
-        <Kartu
-          judul={editId ? "Ubah paket langganan" : "Tambah paket langganan"}
-        >
-          <form onSubmit={simpan} className="grid gap-4 sm:grid-cols-2">
-            <Bidang label="Nama paket">
-              <input
-                required
-                className={kelasInput}
-                placeholder="mis. Dasar"
-                value={form.nama}
-                onChange={(e) => setForm({ ...form, nama: e.target.value })}
-              />
-            </Bidang>
-            <Bidang
-              label="Harga langganan (Rp)"
-              bantuan={
-                Number.isFinite(hargaPratinjau) && form.harga !== ""
-                  ? `Tampil sebagai ${formatRupiah(hargaPratinjau)} ${form.periodeLabel}`
-                  : "Isi angka saja, tanpa titik/koma. Contoh: 99000"
+      <Dialog
+        buka={tampilForm}
+        judul={editId ? "Ubah paket langganan" : "Tambah paket langganan"}
+        lebar
+        onTutup={() => setTampilForm(false)}
+      >
+        <form className="grid gap-4 sm:grid-cols-2" onSubmit={simpan}>
+          <BidangAdmin label="Nama paket">
+            <input
+              className={gayaIsianAdmin}
+              onChange={(e) => setForm({ ...form, nama: e.target.value })}
+              placeholder="mis. Dasar"
+              required
+              value={form.nama}
+            />
+          </BidangAdmin>
+          <BidangAdmin
+            bantuan={
+              Number.isFinite(hargaPratinjau) && form.harga !== ""
+                ? `Tampil sebagai ${formatRupiah(hargaPratinjau)} ${form.periodeLabel}`
+                : "Isi angka saja, tanpa titik/koma. Contoh: 99000"
+            }
+            label="Harga langganan (Rp)"
+          >
+            <input
+              className={gayaIsianAdmin}
+              min={0}
+              onChange={(e) => setForm({ ...form, harga: e.target.value })}
+              placeholder="99000"
+              required
+              step={1000}
+              type="number"
+              value={form.harga}
+            />
+          </BidangAdmin>
+          <BidangAdmin label="Durasi (hari)">
+            <input
+              className={gayaIsianAdmin}
+              min={1}
+              onChange={(e) =>
+                setForm({ ...form, durasiHari: e.target.value })
               }
+              required
+              type="number"
+              value={form.durasiHari}
+            />
+          </BidangAdmin>
+          <BidangAdmin label="Label periode">
+            <input
+              className={gayaIsianAdmin}
+              onChange={(e) =>
+                setForm({ ...form, periodeLabel: e.target.value })
+              }
+              placeholder="per bulan"
+              value={form.periodeLabel}
+            />
+          </BidangAdmin>
+          <div className="sm:col-span-2">
+            <BidangAdmin label="Deskripsi">
+              <textarea
+                className={gayaIsianAreaAdmin}
+                onChange={(e) =>
+                  setForm({ ...form, deskripsi: e.target.value })
+                }
+                rows={2}
+                value={form.deskripsi}
+              />
+            </BidangAdmin>
+          </div>
+          <div className="sm:col-span-2">
+            <BidangAdmin bantuan="Satu fitur per baris." label="Fitur paket">
+              <textarea
+                className={gayaIsianAreaAdmin}
+                onChange={(e) => setForm({ ...form, fitur: e.target.value })}
+                placeholder={"Dashboard usaha\nKatalog menu dan porsi"}
+                rows={4}
+                value={form.fitur}
+              />
+            </BidangAdmin>
+          </div>
+          <BidangAdmin label="Urutan tampil">
+            <input
+              className={gayaIsianAdmin}
+              min={0}
+              onChange={(e) => setForm({ ...form, urutan: e.target.value })}
+              type="number"
+              value={form.urutan}
+            />
+          </BidangAdmin>
+          <div className="flex items-center justify-between gap-4 self-end pb-1">
+            <span className="text-[13px] leading-5 text-[#101010]">
+              Paket aktif
+              <span className="block text-[12px] leading-[18px] text-[#4a4a4a]">
+                Bisa dipilih pemilik katering
+              </span>
+            </span>
+            <Sakelar
+              checked={form.aktif}
+              label="Paket aktif"
+              onChange={(aktif) => setForm({ ...form, aktif })}
+            />
+          </div>
+          <div className="flex justify-end gap-2 sm:col-span-2">
+            <TombolPil
+              disabled={proses}
+              garis
+              onClick={() => setTampilForm(false)}
             >
-              <input
-                required
-                type="number"
-                min={0}
-                step={1000}
-                className={kelasInput}
-                placeholder="99000"
-                value={form.harga}
-                onChange={(e) => setForm({ ...form, harga: e.target.value })}
-              />
-            </Bidang>
-            <Bidang label="Durasi (hari)">
-              <input
-                required
-                type="number"
-                min={1}
-                className={kelasInput}
-                value={form.durasiHari}
-                onChange={(e) =>
-                  setForm({ ...form, durasiHari: e.target.value })
-                }
-              />
-            </Bidang>
-            <Bidang label="Label periode">
-              <input
-                className={kelasInput}
-                placeholder="per bulan"
-                value={form.periodeLabel}
-                onChange={(e) =>
-                  setForm({ ...form, periodeLabel: e.target.value })
-                }
-              />
-            </Bidang>
-            <div className="sm:col-span-2">
-              <Bidang label="Deskripsi">
-                <textarea
-                  className={kelasInput}
-                  rows={2}
-                  value={form.deskripsi}
-                  onChange={(e) =>
-                    setForm({ ...form, deskripsi: e.target.value })
-                  }
-                />
-              </Bidang>
-            </div>
-            <div className="sm:col-span-2">
-              <Bidang
-                label="Fitur paket"
-                bantuan="Satu fitur per baris."
-              >
-                <textarea
-                  className={kelasInput}
-                  rows={4}
-                  placeholder={"Dashboard usaha\nKatalog menu dan porsi"}
-                  value={form.fitur}
-                  onChange={(e) =>
-                    setForm({ ...form, fitur: e.target.value })
-                  }
-                />
-              </Bidang>
-            </div>
-            <Bidang label="Urutan tampil">
-              <input
-                type="number"
-                min={0}
-                className={kelasInput}
-                value={form.urutan}
-                onChange={(e) => setForm({ ...form, urutan: e.target.value })}
-              />
-            </Bidang>
-            <label className="flex items-center gap-2 self-end pb-2 text-sm">
-              <input
-                type="checkbox"
-                checked={form.aktif}
-                onChange={(e) =>
-                  setForm({ ...form, aktif: e.target.checked })
-                }
-              />
-              Paket aktif (bisa dipilih pemilik katering)
-            </label>
-            <div className="flex gap-2 sm:col-span-2">
-              <Tombol type="submit" disabled={proses}>
-                {proses ? "Menyimpan…" : "Simpan paket"}
-              </Tombol>
-              <Tombol
-                varian="biasa"
-                disabled={proses}
-                onClick={() => setTampilForm(false)}
-              >
-                Batal
-              </Tombol>
-            </div>
-          </form>
-        </Kartu>
-      ) : null}
+              Batal
+            </TombolPil>
+            <TombolPil disabled={proses} gelap type="submit">
+              {proses ? "Menyimpan…" : "Simpan paket"}
+            </TombolPil>
+          </div>
+        </form>
+      </Dialog>
 
-      {daftar === null ? (
-        <Memuat label="Memuat paket langganan…" />
-      ) : daftar.length === 0 ? (
-        <Kartu>
-          <p className="text-sm text-muted">
-            Belum ada paket langganan. Klik “+ Tambah paket” untuk membuat
-            paket pertama beserta harganya.
-          </p>
-        </Kartu>
-      ) : (
-        <div className="grid gap-4 md:grid-cols-3">
-          {daftar.map((p) => (
-            <article
-              key={p.id}
-              className={`rounded-2xl border border-line bg-white p-5 ${
-                p.aktif ? "" : "opacity-60"
-              }`}
+      <Dialog
+        buka={hapusPaket !== null}
+        judul={
+          hapusPaket ? `Hapus paket "${hapusPaket.nama}"?` : "Hapus paket"
+        }
+        onTutup={() => setHapusPaket(null)}
+        footer={
+          <>
+            <TombolPil
+              disabled={proses}
+              garis
+              onClick={() => setHapusPaket(null)}
             >
-              <div className="flex items-start justify-between gap-2">
-                <h2 className="text-base font-semibold">{p.nama}</h2>
-                <span
-                  className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                    p.aktif
-                      ? "bg-accent-soft text-accent-strong"
-                      : "bg-[#eeeeee] text-muted"
-                  }`}
-                >
-                  {p.aktif ? "Aktif" : "Nonaktif"}
-                </span>
-              </div>
-              <p className="mt-2">
-                <span className="text-2xl font-semibold">
-                  {formatRupiah(p.harga)}
-                </span>{" "}
-                <span className="text-sm text-muted">
-                  {p.periodeLabel} · {p.durasiHari} hari
-                </span>
-              </p>
-              {p.deskripsi ? (
-                <p className="mt-2 text-sm text-muted">{p.deskripsi}</p>
-              ) : null}
-              {p.fitur.length > 0 ? (
-                <ul className="mt-3 list-disc space-y-1 pl-5 text-sm">
-                  {p.fitur.map((f) => (
-                    <li key={f}>{f}</li>
-                  ))}
-                </ul>
-              ) : null}
-              <div className="mt-4 flex flex-wrap gap-2">
-                <Tombol varian="biasa" disabled={proses} onClick={() => mulaiEdit(p)}>
-                  Ubah harga / paket
-                </Tombol>
-                <Tombol varian="biasa" disabled={proses} onClick={() => ubahAktif(p)}>
-                  {p.aktif ? "Nonaktifkan" : "Aktifkan"}
-                </Tombol>
-                <Tombol varian="bahaya" disabled={proses} onClick={() => hapus(p)}>
-                  Hapus
-                </Tombol>
-              </div>
-            </article>
-          ))}
-        </div>
-      )}
+              Batal
+            </TombolPil>
+            <TombolPil disabled={proses} gelap onClick={hapus}>
+              {proses ? "Menghapus…" : "Ya, hapus"}
+            </TombolPil>
+          </>
+        }
+      >
+        <p className="text-[13px] leading-5 text-[#4a4a4a]">
+          Tindakan ini permanen. Paket yang terhapus tidak bisa dipilih lagi
+          oleh pemilik katering.
+        </p>
+      </Dialog>
     </div>
   );
 }

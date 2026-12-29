@@ -79,13 +79,8 @@ export const LABEL_STATUS: Record<StatusPemilik, string> = {
   ditolak: "Ditolak",
 };
 
-export function formatRupiah(nilai: number): string {
-  return new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: "IDR",
-    maximumFractionDigits: 0,
-  }).format(nilai);
-}
+// Pakai ulang formatter dashboard pemilik agar format harga konsisten.
+export { formatRupiah } from "../dashboard/menu/menu-utils";
 
 export function formatTanggal(iso: string): string {
   const tanggal = new Date(iso);

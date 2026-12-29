@@ -1,46 +1,64 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Settings01Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import {
-  Bidang,
+  Bell,
+  CalendarCheck,
+  CreditCard,
+  EnvelopeSimple,
+  MapPin,
+  Package,
+  ShieldCheck,
+  Storefront,
+  WhatsappLogo,
+} from "@phosphor-icons/react";
+import { useEffect, useState, type ComponentType } from "react";
+import { toast } from "sonner";
+import { DashboardPageHeading } from "../../dashboard/components/dashboard-page-heading";
+import {
+  Bagian,
+  Banner,
+  Baris,
+  Catatan,
   Kartu,
-  Memuat,
-  PesanError,
-  Tombol,
-  kelasInput,
-} from "../components";
+  Pemisah,
+  Sakelar,
+  TombolPil,
+} from "../../dashboard/pengaturan/components/potongan";
 import {
-  apiFetch,
-  formatRupiah,
-  type PengaturanPlatform,
-} from "../lib";
+  BidangAdmin,
+  gayaIsianAdmin,
+  gayaIsianAreaAdmin,
+  KerangkaMemuat,
+  PesanError,
+} from "../components";
+import { apiFetch, formatRupiah, type PengaturanPlatform } from "../lib";
 
-function Sakelar({
-  label,
+type IkonBaris = ComponentType<{ className?: string; size?: number }>;
+
+function BarisSakelar({
+  ikon,
+  judul,
   keterangan,
   nilai,
   onChange,
 }: {
-  label: string;
+  ikon: IkonBaris;
+  judul: string;
   keterangan?: string;
   nilai: boolean;
   onChange: (v: boolean) => void;
 }) {
   return (
-    <label className="flex items-start justify-between gap-4 py-1">
-      <span>
-        <span className="block text-sm font-medium">{label}</span>
-        {keterangan ? (
-          <span className="block text-xs text-muted">{keterangan}</span>
-        ) : null}
-      </span>
-      <input
-        type="checkbox"
-        className="mt-1 h-4 w-4 shrink-0 accent-[#35684a]"
-        checked={nilai}
-        onChange={(e) => onChange(e.target.checked)}
-      />
-    </label>
+    <Baris
+      ikon={ikon}
+      judul={judul}
+      keterangan={keterangan}
+      kanan={
+        <Sakelar checked={nilai} label={judul} onChange={onChange} />
+      }
+    />
   );
 }
 
@@ -48,7 +66,6 @@ export default function AdminPengaturanPage() {
   const [data, setData] = useState<PengaturanPlatform | null>(null);
   const [metodeTeks, setMetodeTeks] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [pesan, setPesan] = useState<string | null>(null);
   const [proses, setProses] = useState(false);
 
   useEffect(() => {
@@ -61,7 +78,9 @@ export default function AdminPengaturanPage() {
   }, []);
 
   if (error) return <PesanError pesan={error} />;
-  if (!data) return <Memuat label="Memuat pengaturan platform…" />;
+  if (!data) {
+    return <KerangkaMemuat label="Memuat pengaturan platform…" />;
+  }
 
   const ubah = <K extends keyof PengaturanPlatform>(
     bagian: K,
@@ -72,7 +91,6 @@ export default function AdminPengaturanPage() {
     e.preventDefault();
     if (!data) return;
     setProses(true);
-    setPesan(null);
     try {
       const hasil = await apiFetch<PengaturanPlatform>("/admin/pengaturan", {
         method: "PATCH",
@@ -89,287 +107,375 @@ export default function AdminPengaturanPage() {
       });
       setData(hasil);
       setMetodeTeks(hasil.pembayaran.metodeDiterima.join("\n"));
-      setPesan("Pengaturan platform tersimpan di backend.");
+      toast.success("Perubahan disimpan", {
+        position: "top-center",
+        duration: 2800,
+      });
     } catch (err) {
-      setPesan(
+      toast.error(
         err instanceof Error ? err.message : "Gagal menyimpan pengaturan.",
+        { position: "top-center" },
       );
     } finally {
       setProses(false);
     }
   }
 
+  const tombolSimpan = (
+    <TombolPil disabled={proses} gelap type="submit">
+      {proses ? "Menyimpan…" : "Simpan"}
+    </TombolPil>
+  );
+
   return (
-    <form onSubmit={simpan} className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">Pengaturan Platform</h1>
-          <p className="mt-1 text-sm text-muted">
-            Pengaturan level admin Sajiola (berlaku untuk seluruh platform,
-            bukan satu usaha katering). Harga paket langganan diatur di
-            halaman Paket &amp; Harga Langganan.
-          </p>
-        </div>
-        <Tombol type="submit" disabled={proses}>
-          {proses ? "Menyimpan…" : "Simpan semua pengaturan"}
-        </Tombol>
+    <form
+      className="masuk-halaman mx-auto w-full max-w-[784px] px-5 py-10 sm:px-8"
+      onSubmit={simpan}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <DashboardPageHeading
+          icon={
+            <HugeiconsIcon
+              aria-hidden="true"
+              color="currentColor"
+              icon={Settings01Icon}
+              size={20}
+              strokeWidth={1.5}
+            />
+          }
+          title="Pengaturan"
+        />
+        {tombolSimpan}
       </div>
 
-      {pesan ? (
-        <p
-          role="status"
-          className="rounded-xl border border-line bg-white px-4 py-3 text-sm"
-        >
-          {pesan}
-        </p>
-      ) : null}
+      <div className="mt-6">
+        <Banner>
+          Pengaturan level admin Sajiola, berlaku untuk seluruh platform —
+          bukan satu usaha katering. Harga paket langganan diatur di halaman
+          Paket &amp; Harga Langganan.
+        </Banner>
+      </div>
 
-      <Kartu judul="Umum">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Bidang label="Nama platform">
-            <input
-              className={kelasInput}
-              value={data.umum.namaPlatform}
-              onChange={(e) => ubah("umum", { namaPlatform: e.target.value })}
-            />
-          </Bidang>
-          <Bidang label="Email kontak">
-            <input
-              type="email"
-              className={kelasInput}
-              value={data.umum.emailKontak}
-              onChange={(e) => ubah("umum", { emailKontak: e.target.value })}
-            />
-          </Bidang>
-          <Bidang label="Telepon / WhatsApp">
-            <input
-              className={kelasInput}
-              value={data.umum.teleponWhatsapp}
-              onChange={(e) =>
-                ubah("umum", { teleponWhatsapp: e.target.value })
-              }
-            />
-          </Bidang>
-          <Bidang label="Jam operasional">
-            <input
-              className={kelasInput}
-              value={data.umum.jamOperasional}
-              onChange={(e) =>
-                ubah("umum", { jamOperasional: e.target.value })
-              }
-            />
-          </Bidang>
-          <div className="sm:col-span-2">
-            <Bidang label="Alamat">
-              <input
-                className={kelasInput}
-                value={data.umum.alamat}
-                onChange={(e) => ubah("umum", { alamat: e.target.value })}
-              />
-            </Bidang>
-          </div>
-        </div>
-      </Kartu>
+      <Bagian
+        judul="Umum"
+        keterangan="Identitas dan kontak platform Sajiola."
+      >
+        <Kartu>
+          <Baris
+            ikon={Storefront}
+            judul="Profil platform"
+            keterangan="Nama, kontak, dan jam operasional yang ditampilkan ke pengguna."
+            bawah={
+              <div className="grid gap-4 sm:grid-cols-2">
+                <BidangAdmin label="Nama platform">
+                  <input
+                    className={gayaIsianAdmin}
+                    onChange={(e) =>
+                      ubah("umum", { namaPlatform: e.target.value })
+                    }
+                    value={data.umum.namaPlatform}
+                  />
+                </BidangAdmin>
+                <BidangAdmin label="Email kontak">
+                  <input
+                    className={gayaIsianAdmin}
+                    onChange={(e) =>
+                      ubah("umum", { emailKontak: e.target.value })
+                    }
+                    type="email"
+                    value={data.umum.emailKontak}
+                  />
+                </BidangAdmin>
+                <BidangAdmin label="Telepon / WhatsApp">
+                  <input
+                    className={gayaIsianAdmin}
+                    onChange={(e) =>
+                      ubah("umum", { teleponWhatsapp: e.target.value })
+                    }
+                    value={data.umum.teleponWhatsapp}
+                  />
+                </BidangAdmin>
+                <BidangAdmin label="Jam operasional">
+                  <input
+                    className={gayaIsianAdmin}
+                    onChange={(e) =>
+                      ubah("umum", { jamOperasional: e.target.value })
+                    }
+                    value={data.umum.jamOperasional}
+                  />
+                </BidangAdmin>
+                <div className="sm:col-span-2">
+                  <BidangAdmin label="Alamat">
+                    <input
+                      className={gayaIsianAdmin}
+                      onChange={(e) =>
+                        ubah("umum", { alamat: e.target.value })
+                      }
+                      value={data.umum.alamat}
+                    />
+                  </BidangAdmin>
+                </div>
+              </div>
+            }
+          />
+        </Kartu>
+      </Bagian>
 
-      <Kartu judul="Layanan">
-        <div className="divide-y divide-line">
-          <Sakelar
-            label="Katering Langganan aktif"
+      <Bagian
+        judul="Layanan"
+        keterangan="Layanan katering yang tersedia di platform dan aturan pemesanannya."
+      >
+        <Kartu>
+          <BarisSakelar
+            ikon={Package}
+            judul="Katering Langganan aktif"
             keterangan="Pemilik katering bisa menerima pesanan langganan."
             nilai={data.layanan.kateringLanggananAktif}
             onChange={(v) => ubah("layanan", { kateringLanggananAktif: v })}
           />
-          <Sakelar
-            label="Katering Acara aktif"
+          <Pemisah />
+          <BarisSakelar
+            ikon={CalendarCheck}
+            judul="Katering Acara aktif"
             keterangan="Pemilik katering bisa menerima pesanan acara."
             nilai={data.layanan.kateringAcaraAktif}
             onChange={(v) => ubah("layanan", { kateringAcaraAktif: v })}
           />
-        </div>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <Bidang
-            label="Cutoff pemesanan"
-            bantuan="Batas akhir pemesanan, mis. 20.00 WIB H-1."
-          >
-            <input
-              className={kelasInput}
-              value={data.layanan.cutoffPemesanan}
-              onChange={(e) =>
-                ubah("layanan", { cutoffPemesanan: e.target.value })
-              }
-            />
-          </Bidang>
-          <Bidang label="Kapasitas default (porsi per hari)">
-            <input
-              type="number"
-              min={0}
-              className={kelasInput}
-              value={data.layanan.kapasitasDefault}
-              onChange={(e) =>
-                ubah("layanan", { kapasitasDefault: Number(e.target.value) })
-              }
-            />
-          </Bidang>
-          <Bidang
-            label="DP katering acara (%)"
-            bantuan="Persentase uang muka dari total pesanan acara."
-          >
-            <input
-              type="number"
-              min={0}
-              max={100}
-              className={kelasInput}
-              value={data.layanan.dpAcaraPersen}
-              onChange={(e) =>
-                ubah("layanan", { dpAcaraPersen: Number(e.target.value) })
-              }
-            />
-          </Bidang>
-          <Bidang
-            label="Tenggat pelunasan (hari sebelum acara)"
-          >
-            <input
-              type="number"
-              min={0}
-              className={kelasInput}
-              value={data.layanan.tenggatPelunasanHari}
-              onChange={(e) =>
-                ubah("layanan", {
-                  tenggatPelunasanHari: Number(e.target.value),
-                })
-              }
-            />
-          </Bidang>
-        </div>
-      </Kartu>
+          <Pemisah />
+          <Baris
+            ikon={MapPin}
+            judul="Aturan pemesanan"
+            keterangan="Cutoff, kapasitas, uang muka, dan tenggat pelunasan."
+            bawah={
+              <div className="grid gap-4 sm:grid-cols-2">
+                <BidangAdmin
+                  bantuan="Batas akhir pemesanan, mis. 20.00 WIB H-1."
+                  label="Cutoff pemesanan"
+                >
+                  <input
+                    className={gayaIsianAdmin}
+                    onChange={(e) =>
+                      ubah("layanan", { cutoffPemesanan: e.target.value })
+                    }
+                    value={data.layanan.cutoffPemesanan}
+                  />
+                </BidangAdmin>
+                <BidangAdmin label="Kapasitas default (porsi per hari)">
+                  <input
+                    className={gayaIsianAdmin}
+                    min={0}
+                    onChange={(e) =>
+                      ubah("layanan", {
+                        kapasitasDefault: Number(e.target.value),
+                      })
+                    }
+                    type="number"
+                    value={data.layanan.kapasitasDefault}
+                  />
+                </BidangAdmin>
+                <BidangAdmin
+                  bantuan="Persentase uang muka dari total pesanan acara."
+                  label="DP katering acara (%)"
+                >
+                  <input
+                    className={gayaIsianAdmin}
+                    max={100}
+                    min={0}
+                    onChange={(e) =>
+                      ubah("layanan", {
+                        dpAcaraPersen: Number(e.target.value),
+                      })
+                    }
+                    type="number"
+                    value={data.layanan.dpAcaraPersen}
+                  />
+                </BidangAdmin>
+                <BidangAdmin label="Tenggat pelunasan (hari sebelum acara)">
+                  <input
+                    className={gayaIsianAdmin}
+                    min={0}
+                    onChange={(e) =>
+                      ubah("layanan", {
+                        tenggatPelunasanHari: Number(e.target.value),
+                      })
+                    }
+                    type="number"
+                    value={data.layanan.tenggatPelunasanHari}
+                  />
+                </BidangAdmin>
+              </div>
+            }
+          />
+        </Kartu>
+      </Bagian>
 
-      <Kartu judul="Pembayaran">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Bidang
-            label="Metode pembayaran yang diterima"
-            bantuan="Satu metode per baris, mis. Transfer bank, QRIS, E-wallet."
-          >
-            <textarea
-              className={kelasInput}
-              rows={4}
-              value={metodeTeks}
-              onChange={(e) => setMetodeTeks(e.target.value)}
-            />
-          </Bidang>
-          <Bidang
-            label="Info rekening / e-wallet tujuan"
-            bantuan="Teks saja yang ditampilkan ke pembayar."
-          >
-            <textarea
-              className={kelasInput}
-              rows={4}
-              value={data.pembayaran.infoRekening}
-              onChange={(e) =>
-                ubah("pembayaran", { infoRekening: e.target.value })
-              }
-            />
-          </Bidang>
-          <Bidang label="Pajak (%)">
-            <input
-              type="number"
-              min={0}
-              max={100}
-              step="0.1"
-              className={kelasInput}
-              value={data.pembayaran.pajakPersen}
-              onChange={(e) =>
-                ubah("pembayaran", { pajakPersen: Number(e.target.value) })
-              }
-            />
-          </Bidang>
-          <Bidang
-            label="Biaya layanan (Rp)"
-            bantuan={`Tampil sebagai ${formatRupiah(data.pembayaran.biayaLayanan || 0)}`}
-          >
-            <input
-              type="number"
-              min={0}
-              step={500}
-              className={kelasInput}
-              value={data.pembayaran.biayaLayanan}
-              onChange={(e) =>
-                ubah("pembayaran", { biayaLayanan: Number(e.target.value) })
-              }
-            />
-          </Bidang>
-        </div>
-      </Kartu>
+      <Bagian
+        judul="Pembayaran"
+        keterangan="Metode pembayaran, tujuan transfer, pajak, dan biaya layanan platform."
+      >
+        <Kartu>
+          <Baris
+            ikon={CreditCard}
+            judul="Pembayaran platform"
+            keterangan="Ditampilkan ke pembayar saat checkout."
+            bawah={
+              <div className="grid gap-4 sm:grid-cols-2">
+                <BidangAdmin
+                  bantuan="Satu metode per baris, mis. Transfer bank, QRIS, E-wallet."
+                  label="Metode pembayaran yang diterima"
+                >
+                  <textarea
+                    className={gayaIsianAreaAdmin}
+                    onChange={(e) => setMetodeTeks(e.target.value)}
+                    rows={4}
+                    value={metodeTeks}
+                  />
+                </BidangAdmin>
+                <BidangAdmin
+                  bantuan="Teks saja yang ditampilkan ke pembayar."
+                  label="Info rekening / e-wallet tujuan"
+                >
+                  <textarea
+                    className={gayaIsianAreaAdmin}
+                    onChange={(e) =>
+                      ubah("pembayaran", { infoRekening: e.target.value })
+                    }
+                    rows={4}
+                    value={data.pembayaran.infoRekening}
+                  />
+                </BidangAdmin>
+                <BidangAdmin label="Pajak (%)">
+                  <input
+                    className={gayaIsianAdmin}
+                    max={100}
+                    min={0}
+                    onChange={(e) =>
+                      ubah("pembayaran", {
+                        pajakPersen: Number(e.target.value),
+                      })
+                    }
+                    step="0.1"
+                    type="number"
+                    value={data.pembayaran.pajakPersen}
+                  />
+                </BidangAdmin>
+                <BidangAdmin
+                  bantuan={`Tampil sebagai ${formatRupiah(data.pembayaran.biayaLayanan || 0)}`}
+                  label="Biaya layanan (Rp)"
+                >
+                  <input
+                    className={gayaIsianAdmin}
+                    min={0}
+                    onChange={(e) =>
+                      ubah("pembayaran", {
+                        biayaLayanan: Number(e.target.value),
+                      })
+                    }
+                    step={500}
+                    type="number"
+                    value={data.pembayaran.biayaLayanan}
+                  />
+                </BidangAdmin>
+              </div>
+            }
+          />
+        </Kartu>
+      </Bagian>
 
-      <Kartu judul="Akun & verifikasi pemilik">
-        <Sakelar
-          label="Persetujuan pemilik baru otomatis"
-          keterangan="Kalau aktif, akun pemilik baru langsung berstatus Aktif tanpa menunggu verifikasi admin. Kalau nonaktif, akun masuk antrean Menunggu verifikasi."
-          nilai={data.akunVerifikasi.persetujuanOtomatis}
-          onChange={(v) => ubah("akunVerifikasi", { persetujuanOtomatis: v })}
-        />
-        <div className="mt-4">
-          <Bidang label="Syarat dokumen verifikasi">
-            <textarea
-              className={kelasInput}
-              rows={3}
-              value={data.akunVerifikasi.syaratDokumen}
-              onChange={(e) =>
-                ubah("akunVerifikasi", { syaratDokumen: e.target.value })
-              }
-            />
-          </Bidang>
-        </div>
-      </Kartu>
+      <Bagian
+        judul="Akun & verifikasi pemilik"
+        keterangan="Cara akun pemilik katering baru diterima di platform."
+      >
+        <Kartu>
+          <BarisSakelar
+            ikon={ShieldCheck}
+            judul="Persetujuan pemilik baru otomatis"
+            keterangan="Kalau aktif, akun pemilik baru langsung berstatus Aktif tanpa menunggu verifikasi admin. Kalau nonaktif, akun masuk antrean Menunggu verifikasi."
+            nilai={data.akunVerifikasi.persetujuanOtomatis}
+            onChange={(v) =>
+              ubah("akunVerifikasi", { persetujuanOtomatis: v })
+            }
+          />
+          <Pemisah />
+          <Baris
+            ikon={ShieldCheck}
+            judul="Syarat dokumen verifikasi"
+            keterangan="Dokumen yang wajib disiapkan pemilik katering."
+            bawah={
+              <BidangAdmin label="Syarat dokumen">
+                <textarea
+                  className={gayaIsianAreaAdmin}
+                  onChange={(e) =>
+                    ubah("akunVerifikasi", { syaratDokumen: e.target.value })
+                  }
+                  rows={3}
+                  value={data.akunVerifikasi.syaratDokumen}
+                />
+              </BidangAdmin>
+            }
+          />
+        </Kartu>
+      </Bagian>
 
-      <Kartu judul="Notifikasi admin">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Bidang label="Email admin">
-            <input
-              type="email"
-              className={kelasInput}
-              value={data.notifikasi.emailAdmin}
-              onChange={(e) =>
-                ubah("notifikasi", { emailAdmin: e.target.value })
-              }
-            />
-          </Bidang>
-          <Bidang label="WhatsApp admin">
-            <input
-              className={kelasInput}
-              value={data.notifikasi.whatsappAdmin}
-              onChange={(e) =>
-                ubah("notifikasi", { whatsappAdmin: e.target.value })
-              }
-            />
-          </Bidang>
-        </div>
-        <div className="mt-2 divide-y divide-line">
-          <Sakelar
-            label="Notifikasi pendaftar pemilik baru"
+      <Bagian
+        judul="Notifikasi admin"
+        keterangan="Tujuan dan jenis notifikasi untuk admin platform."
+      >
+        <Kartu>
+          <Baris
+            ikon={EnvelopeSimple}
+            judul="Kontak notifikasi"
+            keterangan="Email dan WhatsApp yang menerima notifikasi admin."
+            bawah={
+              <div className="grid gap-4 sm:grid-cols-2">
+                <BidangAdmin label="Email admin">
+                  <input
+                    className={gayaIsianAdmin}
+                    onChange={(e) =>
+                      ubah("notifikasi", { emailAdmin: e.target.value })
+                    }
+                    type="email"
+                    value={data.notifikasi.emailAdmin}
+                  />
+                </BidangAdmin>
+                <BidangAdmin label="WhatsApp admin">
+                  <input
+                    className={gayaIsianAdmin}
+                    onChange={(e) =>
+                      ubah("notifikasi", { whatsappAdmin: e.target.value })
+                    }
+                    value={data.notifikasi.whatsappAdmin}
+                  />
+                </BidangAdmin>
+              </div>
+            }
+          />
+          <Pemisah />
+          <BarisSakelar
+            ikon={Bell}
+            judul="Notifikasi pendaftar pemilik baru"
             nilai={data.notifikasi.notifikasiPendaftarBaru}
             onChange={(v) =>
               ubah("notifikasi", { notifikasiPendaftarBaru: v })
             }
           />
-          <Sakelar
-            label="Notifikasi pembayaran masuk"
+          <Pemisah />
+          <BarisSakelar
+            ikon={WhatsappLogo}
+            judul="Notifikasi pembayaran masuk"
             nilai={data.notifikasi.notifikasiPembayaran}
             onChange={(v) =>
               ubah("notifikasi", { notifikasiPembayaran: v })
             }
           />
-        </div>
-        <p className="mt-3 text-xs text-muted">
-          Catatan: pengiriman notifikasi email/WhatsApp belum terhubung ke
-          penyedia mana pun; pengaturan ini baru tersimpan sebagai konfigurasi.
-        </p>
-      </Kartu>
+        </Kartu>
+        <Catatan>
+          Pengiriman notifikasi email/WhatsApp belum terhubung ke penyedia
+          mana pun; pengaturan ini baru tersimpan sebagai konfigurasi.
+        </Catatan>
+      </Bagian>
 
-      <div className="flex justify-end">
-        <Tombol type="submit" disabled={proses}>
-          {proses ? "Menyimpan…" : "Simpan semua pengaturan"}
-        </Tombol>
-      </div>
+      <div className="mt-8 flex justify-end">{tombolSimpan}</div>
     </form>
   );
 }

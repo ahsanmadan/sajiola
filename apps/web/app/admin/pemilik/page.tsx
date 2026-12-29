@@ -1,14 +1,26 @@
 "use client";
 
+import { Add01Icon, Store01Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
+import { Dialog } from "@/components/animate-ui/dialog";
+import { DashboardPageHeading } from "../../dashboard/components/dashboard-page-heading";
+import {
+  Pemisah,
+  TombolPil,
+} from "../../dashboard/pengaturan/components/potongan";
 import {
   BadgeStatus,
-  Bidang,
-  Kartu,
-  Memuat,
+  BidangAdmin,
+  gayaIsianAdmin,
+  gayaIsianAreaAdmin,
+  InisialUsaha,
+  KeadaanKosong,
+  PencarianPil,
   PesanError,
-  Tombol,
-  kelasInput,
+  TabTampilan,
+  tombolUtamaAdmin,
 } from "../components";
 import {
   apiFetch,
@@ -18,24 +30,30 @@ import {
   type StatusPemilik,
 } from "../lib";
 
+type FilterStatus = "semua" | StatusPemilik;
+
+const TAB_STATUS: { nilai: FilterStatus; label: string }[] = [
+  { nilai: "semua", label: "Semua" },
+  { nilai: "menunggu", label: "Menunggu verifikasi" },
+  { nilai: "aktif", label: "Aktif" },
+  { nilai: "ditangguhkan", label: "Ditangguhkan" },
+  { nilai: "ditolak", label: "Ditolak" },
+];
+
 const AKSI: Record<
   StatusPemilik,
-  { label: string; status: StatusPemilik; varian: "utama" | "biasa" | "bahaya" }[]
+  { label: string; status: StatusPemilik; gelap?: boolean }[]
 > = {
   menunggu: [
-    { label: "Setujui & aktifkan", status: "aktif", varian: "utama" },
-    { label: "Tolak", status: "ditolak", varian: "bahaya" },
+    { label: "Setujui & aktifkan", status: "aktif", gelap: true },
+    { label: "Tolak", status: "ditolak" },
   ],
-  aktif: [
-    { label: "Tangguhkan", status: "ditangguhkan", varian: "bahaya" },
-  ],
+  aktif: [{ label: "Tangguhkan", status: "ditangguhkan" }],
   ditangguhkan: [
-    { label: "Aktifkan lagi", status: "aktif", varian: "utama" },
-    { label: "Tolak", status: "ditolak", varian: "bahaya" },
+    { label: "Aktifkan lagi", status: "aktif", gelap: true },
+    { label: "Tolak", status: "ditolak" },
   ],
-  ditolak: [
-    { label: "Tinjau ulang", status: "menunggu", varian: "biasa" },
-  ],
+  ditolak: [{ label: "Tinjau ulang", status: "menunggu" }],
 };
 
 const FORM_KOSONG = {
@@ -52,7 +70,7 @@ export default function AdminPemilikPage() {
   const [daftar, setDaftar] = useState<PemilikKatering[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [cari, setCari] = useState("");
-  const [filterStatus, setFilterStatus] = useState<string>("");
+  const [filterStatus, setFilterStatus] = useState<FilterStatus>("semua");
   const [terpilih, setTerpilih] = useState<PemilikKatering | null>(null);
   const [konfirmasi, setKonfirmasi] = useState<{
     pemilik: PemilikKatering;
@@ -61,14 +79,13 @@ export default function AdminPemilikPage() {
   } | null>(null);
   const [catatan, setCatatan] = useState("");
   const [proses, setProses] = useState(false);
-  const [pesan, setPesan] = useState<string | null>(null);
   const [tampilForm, setTampilForm] = useState(false);
   const [form, setForm] = useState(FORM_KOSONG);
 
   const muat = useCallback(async () => {
     const params = new URLSearchParams();
     if (cari.trim()) params.set("q", cari.trim());
-    if (filterStatus) params.set("status", filterStatus);
+    if (filterStatus !== "semua") params.set("status", filterStatus);
     const query = params.toString();
     const data = await apiFetch<PemilikKatering[]>(
       `/admin/pemilik${query ? `?${query}` : ""}`,
@@ -85,7 +102,12 @@ export default function AdminPemilikPage() {
     const statusAwal = new URLSearchParams(window.location.search).get(
       "status",
     );
-    if (statusAwal) setFilterStatus(statusAwal);
+    if (
+      statusAwal &&
+      TAB_STATUS.some((tab) => tab.nilai === statusAwal)
+    ) {
+      setFilterStatus(statusAwal as FilterStatus);
+    }
   }, []);
 
   useEffect(() => {
@@ -101,7 +123,6 @@ export default function AdminPemilikPage() {
   async function jalankanAksi() {
     if (!konfirmasi) return;
     setProses(true);
-    setPesan(null);
     try {
       const hasil = await apiFetch<PemilikKatering>(
         `/admin/pemilik/${konfirmasi.pemilik.id}/status`,
@@ -113,15 +134,18 @@ export default function AdminPemilikPage() {
           }),
         },
       );
-      setPesan(
+      toast.success(
         `Akun ${hasil.namaUsaha} sekarang berstatus "${LABEL_STATUS[hasil.status]}".`,
+        { position: "top-center" },
       );
       setTerpilih(hasil);
       setKonfirmasi(null);
       setCatatan("");
       await muat();
     } catch (e) {
-      setPesan(e instanceof Error ? e.message : "Aksi gagal.");
+      toast.error(e instanceof Error ? e.message : "Aksi gagal.", {
+        position: "top-center",
+      });
     } finally {
       setProses(false);
     }
@@ -130,20 +154,23 @@ export default function AdminPemilikPage() {
   async function tambahPemilik(e: React.FormEvent) {
     e.preventDefault();
     setProses(true);
-    setPesan(null);
     try {
       const hasil = await apiFetch<PemilikKatering>("/admin/pemilik", {
         method: "POST",
         body: JSON.stringify(form),
       });
-      setPesan(
+      toast.success(
         `Akun ${hasil.namaUsaha} ditambahkan dengan status "${LABEL_STATUS[hasil.status]}".`,
+        { position: "top-center" },
       );
       setForm(FORM_KOSONG);
       setTampilForm(false);
       await muat();
     } catch (err) {
-      setPesan(err instanceof Error ? err.message : "Gagal menambah akun.");
+      toast.error(
+        err instanceof Error ? err.message : "Gagal menambah akun.",
+        { position: "top-center" },
+      );
     } finally {
       setProses(false);
     }
@@ -152,286 +179,377 @@ export default function AdminPemilikPage() {
   if (error) return <PesanError pesan={error} />;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">Pemilik Katering</h1>
-          <p className="mt-1 text-sm text-muted">
-            Akun usaha katering yang terdaftar di platform Sajiola. Setujui,
-            tangguhkan, atau tolak akun dari sini.
-          </p>
-        </div>
-        <Tombol onClick={() => setTampilForm((v) => !v)}>
-          {tampilForm ? "Tutup form" : "+ Tambah pemilik"}
-        </Tombol>
-      </div>
-
-      {pesan ? (
-        <p
-          role="status"
-          className="rounded-xl border border-line bg-white px-4 py-3 text-sm"
-        >
-          {pesan}
-        </p>
-      ) : null}
-
-      {tampilForm ? (
-        <Kartu judul="Tambah akun pemilik katering">
-          <form
-            onSubmit={tambahPemilik}
-            className="grid gap-4 sm:grid-cols-2"
-          >
-            <Bidang label="Nama pemilik">
-              <input
-                required
-                className={kelasInput}
-                value={form.namaPemilik}
-                onChange={(e) =>
-                  setForm({ ...form, namaPemilik: e.target.value })
-                }
-              />
-            </Bidang>
-            <Bidang label="Nama usaha katering">
-              <input
-                required
-                className={kelasInput}
-                value={form.namaUsaha}
-                onChange={(e) =>
-                  setForm({ ...form, namaUsaha: e.target.value })
-                }
-              />
-            </Bidang>
-            <Bidang label="Email">
-              <input
-                required
-                type="email"
-                className={kelasInput}
-                value={form.email}
-                onChange={(e) => setForm({ ...form, email: e.target.value })}
-              />
-            </Bidang>
-            <Bidang label="Telepon / WhatsApp">
-              <input
-                required
-                className={kelasInput}
-                value={form.telepon}
-                onChange={(e) =>
-                  setForm({ ...form, telepon: e.target.value })
-                }
-              />
-            </Bidang>
-            <Bidang label="Kota">
-              <input
-                required
-                className={kelasInput}
-                value={form.kota}
-                onChange={(e) => setForm({ ...form, kota: e.target.value })}
-              />
-            </Bidang>
-            <Bidang label="Alamat">
-              <input
-                className={kelasInput}
-                value={form.alamat}
-                onChange={(e) => setForm({ ...form, alamat: e.target.value })}
-              />
-            </Bidang>
-            <div className="sm:col-span-2">
-              <Bidang label="Catatan verifikasi (opsional)">
-                <input
-                  className={kelasInput}
-                  value={form.catatanVerifikasi}
-                  onChange={(e) =>
-                    setForm({ ...form, catatanVerifikasi: e.target.value })
-                  }
-                />
-              </Bidang>
-            </div>
-            <div>
-              <Tombol type="submit" disabled={proses}>
-                {proses ? "Menyimpan…" : "Simpan akun pemilik"}
-              </Tombol>
-            </div>
-          </form>
-        </Kartu>
-      ) : null}
-
-      <div className="flex flex-wrap gap-3">
-        <input
-          type="search"
-          placeholder="Cari nama pemilik, usaha, email, kota…"
-          aria-label="Cari pemilik katering"
-          className={`${kelasInput} max-w-sm`}
-          value={cari}
-          onChange={(e) => setCari(e.target.value)}
+    <div className="masuk-halaman px-5 py-4 sm:px-6 sm:py-5">
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <DashboardPageHeading
+          icon={
+            <HugeiconsIcon
+              aria-hidden="true"
+              color="currentColor"
+              icon={Store01Icon}
+              size={20}
+              strokeWidth={1.5}
+            />
+          }
+          title="Pemilik Katering"
         />
-        <select
-          aria-label="Filter status akun"
-          className="rounded-lg border border-line bg-white px-3 py-2 text-sm"
-          value={filterStatus}
-          onChange={(e) => setFilterStatus(e.target.value)}
+        <button
+          className={tombolUtamaAdmin}
+          onClick={() => setTampilForm(true)}
+          type="button"
         >
-          <option value="">Semua status</option>
-          {(Object.keys(LABEL_STATUS) as StatusPemilik[]).map((s) => (
-            <option key={s} value={s}>
-              {LABEL_STATUS[s]}
-            </option>
-          ))}
-        </select>
-      </div>
+          <HugeiconsIcon
+            aria-hidden="true"
+            icon={Add01Icon}
+            size={14}
+            strokeWidth={1.5}
+          />
+          Tambah pemilik
+        </button>
+      </header>
 
-      {daftar === null ? (
-        <Memuat label="Memuat daftar pemilik katering…" />
-      ) : daftar.length === 0 ? (
-        <Kartu>
-          <p className="text-sm text-muted">
-            Tidak ada akun pemilik yang cocok dengan pencarian/filter ini.
-          </p>
-        </Kartu>
-      ) : (
-        <div className="overflow-x-auto rounded-2xl border border-line bg-white">
-          <table className="w-full min-w-[720px] text-left text-sm">
+      <section aria-label="Daftar pemilik katering" className="mt-5">
+        <TabTampilan
+          aktif={filterStatus}
+          label="Filter status akun pemilik"
+          onPilih={setFilterStatus}
+          pilihan={TAB_STATUS}
+        />
+
+        <div className="border-b border-line py-3">
+          <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
+            <PencarianPil
+              id="cari-pemilik"
+              label="Cari pemilik katering"
+              nilai={cari}
+              onChange={setCari}
+              placeholder="Cari nama pemilik, usaha, email, atau kota"
+            />
+          </div>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table
+            aria-busy={daftar === null}
+            className="w-full min-w-[820px] border-separate border-spacing-0 text-left text-[13px]"
+          >
+            <caption className="sr-only">
+              Daftar akun pemilik katering di platform Sajiola
+            </caption>
             <thead>
-              <tr className="border-b border-line text-muted">
-                <th className="px-4 py-3 font-medium">Usaha katering</th>
-                <th className="px-4 py-3 font-medium">Pemilik</th>
-                <th className="px-4 py-3 font-medium">Kota</th>
-                <th className="px-4 py-3 font-medium">Tanggal daftar</th>
-                <th className="px-4 py-3 font-medium">Status</th>
-                <th className="px-4 py-3 font-medium">Aksi</th>
+              <tr className="bg-[#f3f4f3] text-muted">
+                <th className="rounded-l-lg px-3 py-2.5 font-medium" scope="col">
+                  Usaha katering
+                </th>
+                <th className="px-3 py-2.5 font-medium" scope="col">
+                  Pemilik
+                </th>
+                <th className="px-3 py-2.5 font-medium" scope="col">
+                  Kota
+                </th>
+                <th className="px-3 py-2.5 font-medium" scope="col">
+                  Tanggal daftar
+                </th>
+                <th className="rounded-r-lg px-3 py-2.5 font-medium" scope="col">
+                  Status
+                </th>
               </tr>
             </thead>
             <tbody>
-              {daftar.map((p) => (
-                <tr
-                  key={p.id}
-                  className={`border-b border-line last:border-0 ${
-                    terpilih?.id === p.id ? "bg-accent-soft/40" : ""
-                  }`}
-                >
-                  <td className="px-4 py-3 font-medium">{p.namaUsaha}</td>
-                  <td className="px-4 py-3">
-                    {p.namaPemilik}
-                    <span className="block text-xs text-muted">{p.email}</span>
-                  </td>
-                  <td className="px-4 py-3">{p.kota}</td>
-                  <td className="px-4 py-3">{formatTanggal(p.tanggalDaftar)}</td>
-                  <td className="px-4 py-3">
-                    <BadgeStatus status={p.status} />
-                  </td>
-                  <td className="px-4 py-3">
-                    <button
-                      type="button"
-                      className="font-medium text-accent underline"
-                      onClick={() => setTerpilih(p)}
-                    >
-                      Detail
-                    </button>
+              {daftar === null ? (
+                <tr>
+                  <td
+                    className="h-36 border-b border-line text-center text-sm text-muted"
+                    colSpan={5}
+                    role="status"
+                  >
+                    Memuat pemilik katering…
                   </td>
                 </tr>
-              ))}
+              ) : daftar.length === 0 ? (
+                <tr>
+                  <td className="border-b border-line" colSpan={5}>
+                    <KeadaanKosong
+                      judul={
+                        cari.trim() || filterStatus !== "semua"
+                          ? "Tidak ada pemilik yang cocok"
+                          : "Belum ada pemilik katering"
+                      }
+                      keterangan={
+                        cari.trim() || filterStatus !== "semua"
+                          ? "Ubah pencarian atau filter status."
+                          : "Akun pemilik katering yang terdaftar akan muncul di daftar ini."
+                      }
+                    />
+                  </td>
+                </tr>
+              ) : (
+                daftar.map((p) => (
+                  <tr
+                    className={`cursor-pointer transition-colors hover:bg-[#fafbfa] motion-reduce:transition-none ${
+                      terpilih?.id === p.id ? "bg-[#f7f8f7]" : ""
+                    }`}
+                    key={p.id}
+                    onClick={() => setTerpilih(p)}
+                  >
+                    <td className="border-b border-line px-3 py-3">
+                      <span className="flex items-center gap-3">
+                        <InisialUsaha nama={p.namaUsaha} />
+                        <button
+                          className="text-left font-medium text-ink hover:underline focus-visible:rounded focus-visible:outline-2 focus-visible:outline-accent"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setTerpilih(p);
+                          }}
+                          type="button"
+                        >
+                          {p.namaUsaha}
+                        </button>
+                      </span>
+                    </td>
+                    <td className="border-b border-line px-3 py-3 text-ink">
+                      {p.namaPemilik}
+                      <span className="block max-w-64 truncate text-xs text-muted">
+                        {p.email}
+                      </span>
+                    </td>
+                    <td className="border-b border-line px-3 py-3 text-ink">
+                      {p.kota}
+                    </td>
+                    <td className="whitespace-nowrap border-b border-line px-3 py-3 text-ink">
+                      {formatTanggal(p.tanggalDaftar)}
+                    </td>
+                    <td className="border-b border-line px-3 py-3">
+                      <BadgeStatus status={p.status} />
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
-      )}
+      </section>
 
-      {terpilih ? (
-        <Kartu
-          judul={terpilih.namaUsaha}
-          keterangan={`Pemilik: ${terpilih.namaPemilik} · terdaftar ${formatTanggal(terpilih.tanggalDaftar)}`}
+      <Dialog
+        buka={tampilForm}
+        judul="Tambah akun pemilik katering"
+        lebar
+        onTutup={() => setTampilForm(false)}
+      >
+        <form
+          className="grid gap-4 sm:grid-cols-2"
+          onSubmit={tambahPemilik}
         >
-          <dl className="grid gap-3 text-sm sm:grid-cols-2">
-            <div>
-              <dt className="text-muted">Email</dt>
-              <dd>{terpilih.email}</dd>
-            </div>
-            <div>
-              <dt className="text-muted">Telepon / WhatsApp</dt>
-              <dd>{terpilih.telepon}</dd>
-            </div>
-            <div>
-              <dt className="text-muted">Kota</dt>
-              <dd>{terpilih.kota}</dd>
-            </div>
-            <div>
-              <dt className="text-muted">Alamat</dt>
-              <dd>{terpilih.alamat || "—"}</dd>
-            </div>
-            <div>
-              <dt className="text-muted">Status akun</dt>
-              <dd>
-                <BadgeStatus status={terpilih.status} />
-              </dd>
-            </div>
-            <div>
-              <dt className="text-muted">Catatan verifikasi</dt>
-              <dd>{terpilih.catatanVerifikasi || "—"}</dd>
-            </div>
-          </dl>
-          <div className="mt-5 flex flex-wrap gap-2">
-            {AKSI[terpilih.status].map((aksi) => (
-              <Tombol
-                key={aksi.status}
-                varian={aksi.varian}
-                onClick={() => {
-                  setCatatan(terpilih.catatanVerifikasi);
-                  setKonfirmasi({
-                    pemilik: terpilih,
-                    status: aksi.status,
-                    label: aksi.label,
-                  });
-                }}
-              >
-                {aksi.label}
-              </Tombol>
-            ))}
-            <Tombol varian="biasa" onClick={() => setTerpilih(null)}>
-              Tutup detail
-            </Tombol>
+          <BidangAdmin label="Nama pemilik">
+            <input
+              className={gayaIsianAdmin}
+              onChange={(e) =>
+                setForm({ ...form, namaPemilik: e.target.value })
+              }
+              required
+              value={form.namaPemilik}
+            />
+          </BidangAdmin>
+          <BidangAdmin label="Nama usaha katering">
+            <input
+              className={gayaIsianAdmin}
+              onChange={(e) =>
+                setForm({ ...form, namaUsaha: e.target.value })
+              }
+              required
+              value={form.namaUsaha}
+            />
+          </BidangAdmin>
+          <BidangAdmin label="Email">
+            <input
+              className={gayaIsianAdmin}
+              onChange={(e) => setForm({ ...form, email: e.target.value })}
+              required
+              type="email"
+              value={form.email}
+            />
+          </BidangAdmin>
+          <BidangAdmin label="Telepon / WhatsApp">
+            <input
+              className={gayaIsianAdmin}
+              onChange={(e) =>
+                setForm({ ...form, telepon: e.target.value })
+              }
+              required
+              value={form.telepon}
+            />
+          </BidangAdmin>
+          <BidangAdmin label="Kota">
+            <input
+              className={gayaIsianAdmin}
+              onChange={(e) => setForm({ ...form, kota: e.target.value })}
+              required
+              value={form.kota}
+            />
+          </BidangAdmin>
+          <BidangAdmin label="Alamat">
+            <input
+              className={gayaIsianAdmin}
+              onChange={(e) => setForm({ ...form, alamat: e.target.value })}
+              value={form.alamat}
+            />
+          </BidangAdmin>
+          <div className="sm:col-span-2">
+            <BidangAdmin label="Catatan verifikasi (opsional)">
+              <input
+                className={gayaIsianAdmin}
+                onChange={(e) =>
+                  setForm({ ...form, catatanVerifikasi: e.target.value })
+                }
+                value={form.catatanVerifikasi}
+              />
+            </BidangAdmin>
           </div>
-        </Kartu>
-      ) : null}
+          <div className="flex justify-end gap-2 sm:col-span-2">
+            <TombolPil
+              disabled={proses}
+              garis
+              onClick={() => setTampilForm(false)}
+            >
+              Batal
+            </TombolPil>
+            <TombolPil disabled={proses} gelap type="submit">
+              {proses ? "Menyimpan…" : "Simpan akun pemilik"}
+            </TombolPil>
+          </div>
+        </form>
+      </Dialog>
 
-      {konfirmasi ? (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Konfirmasi perubahan status"
-        >
-          <div className="w-full max-w-md rounded-2xl bg-white p-5">
-            <h2 className="text-base font-semibold">
-              {konfirmasi.label} — {konfirmasi.pemilik.namaUsaha}?
-            </h2>
-            <p className="mt-2 text-sm text-muted">
+      <Dialog
+        buka={terpilih !== null && konfirmasi === null}
+        judul={terpilih?.namaUsaha ?? "Detail pemilik katering"}
+        onTutup={() => setTerpilih(null)}
+        footer={
+          terpilih ? (
+            <>
+              {AKSI[terpilih.status].map((aksi) => (
+                <TombolPil
+                  gelap={aksi.gelap}
+                  garis={!aksi.gelap}
+                  key={aksi.status}
+                  onClick={() => {
+                    setCatatan(terpilih.catatanVerifikasi);
+                    setKonfirmasi({
+                      pemilik: terpilih,
+                      status: aksi.status,
+                      label: aksi.label,
+                    });
+                  }}
+                >
+                  {aksi.label}
+                </TombolPil>
+              ))}
+            </>
+          ) : null
+        }
+      >
+        {terpilih ? (
+          <div>
+            <div className="flex items-center gap-3">
+              <InisialUsaha nama={terpilih.namaUsaha} />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[15px] leading-5 font-semibold text-[#101010]">
+                  {terpilih.namaPemilik}
+                </p>
+                <p className="truncate text-[13px] leading-5 text-[#4a4a4a]">
+                  Terdaftar {formatTanggal(terpilih.tanggalDaftar)}
+                </p>
+              </div>
+              <BadgeStatus status={terpilih.status} />
+            </div>
+            <div className="mt-4">
+              <Pemisah />
+            </div>
+            <dl className="mt-4 grid gap-x-6 gap-y-4 text-[13px] leading-5 sm:grid-cols-2">
+              <div>
+                <dt className="text-[#4a4a4a]">Email</dt>
+                <dd className="mt-0.5 font-medium break-all text-[#101010]">
+                  {terpilih.email}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-[#4a4a4a]">Telepon / WhatsApp</dt>
+                <dd className="mt-0.5 font-medium text-[#101010]">
+                  {terpilih.telepon}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-[#4a4a4a]">Kota</dt>
+                <dd className="mt-0.5 font-medium text-[#101010]">
+                  {terpilih.kota}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-[#4a4a4a]">Alamat</dt>
+                <dd className="mt-0.5 font-medium text-[#101010]">
+                  {terpilih.alamat || "—"}
+                </dd>
+              </div>
+              <div className="sm:col-span-2">
+                <dt className="text-[#4a4a4a]">Catatan verifikasi</dt>
+                <dd className="mt-0.5 text-[#101010]">
+                  {terpilih.catatanVerifikasi || "—"}
+                </dd>
+              </div>
+            </dl>
+          </div>
+        ) : null}
+      </Dialog>
+
+      <Dialog
+        buka={konfirmasi !== null}
+        judul={
+          konfirmasi
+            ? `${konfirmasi.label} — ${konfirmasi.pemilik.namaUsaha}?`
+            : "Konfirmasi perubahan status"
+        }
+        onTutup={() => setKonfirmasi(null)}
+        footer={
+          <>
+            <TombolPil
+              disabled={proses}
+              garis
+              onClick={() => setKonfirmasi(null)}
+            >
+              Batal
+            </TombolPil>
+            <TombolPil disabled={proses} gelap onClick={jalankanAksi}>
+              {proses ? "Memproses…" : "Ya, lanjutkan"}
+            </TombolPil>
+          </>
+        }
+      >
+        {konfirmasi ? (
+          <div>
+            <p className="text-[13px] leading-5 text-[#4a4a4a]">
               Status akun berubah dari{" "}
-              <strong>{LABEL_STATUS[konfirmasi.pemilik.status]}</strong>{" "}
-              menjadi <strong>{LABEL_STATUS[konfirmasi.status]}</strong>.
+              <strong className="text-[#101010]">
+                {LABEL_STATUS[konfirmasi.pemilik.status]}
+              </strong>{" "}
+              menjadi{" "}
+              <strong className="text-[#101010]">
+                {LABEL_STATUS[konfirmasi.status]}
+              </strong>
+              .
             </p>
             <div className="mt-4">
-              <Bidang label="Catatan verifikasi">
+              <BidangAdmin label="Catatan verifikasi">
                 <textarea
-                  className={kelasInput}
+                  className={gayaIsianAreaAdmin}
+                  onChange={(e) => setCatatan(e.target.value)}
                   rows={3}
                   value={catatan}
-                  onChange={(e) => setCatatan(e.target.value)}
                 />
-              </Bidang>
-            </div>
-            <div className="mt-5 flex justify-end gap-2">
-              <Tombol
-                varian="biasa"
-                disabled={proses}
-                onClick={() => setKonfirmasi(null)}
-              >
-                Batal
-              </Tombol>
-              <Tombol disabled={proses} onClick={jalankanAksi}>
-                {proses ? "Memproses…" : "Ya, lanjutkan"}
-              </Tombol>
+              </BidangAdmin>
             </div>
           </div>
-        </div>
-      ) : null}
+        ) : null}
+      </Dialog>
     </div>
   );
 }
