@@ -29,7 +29,6 @@ export default function DrafPesananPage() {
                 strokeWidth={1.5}
               />
             }
-            sharedName="draft-order-mark"
             title="Draf"
           />
         </div>
