@@ -170,7 +170,7 @@ export function DashboardSidebar({ current }: { current: string }) {
       </header>
 
       <Container
-        className="sticky top-0 hidden h-dvh w-60 flex-col group-data-[collapsible=icon]:w-[3.75rem] md:flex"
+        className="sticky top-0 hidden h-dvh w-60 flex-col group-data-[collapsible=icon]:w-[3.75rem] md:flex transition-[width] duration-[250ms] ease-[cubic-bezier(0.2,0.8,0,1)] motion-reduce:transition-none"
         role="complementary"
       >
         <Highlight className="flex size-full flex-col">

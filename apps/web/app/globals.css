@@ -288,6 +288,24 @@ button:not(:disabled):active {
   scale: 0.97;
 }
 
+@keyframes pengaturan-baris {
+  from {
+    opacity: 0;
+    translate: -60px 0;
+    filter: blur(2px);
+  }
+}
+
+.pengaturan-baris {
+  animation: pengaturan-baris 400ms cubic-bezier(0.2, 0.8, 0, 1) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pengaturan-baris {
+    animation: none;
+  }
+}
+
 @keyframes pengaturan-lebar {
   from {
     width: 0;
