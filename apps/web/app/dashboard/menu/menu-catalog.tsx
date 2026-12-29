@@ -77,6 +77,8 @@ export type MenuLocation = {
   isPrimary: boolean;
 };
 
+export type MenuImage = { src: string; name: string; alt: string };
+
 export type MenuRecord = {
   id: string;
   name: string;
@@ -115,6 +117,9 @@ export type MenuRecord = {
   optionName: string;
   variants: MenuVariant[];
   imageDataUrl?: string;
+  imageName?: string;
+  imageAlt?: string;
+  extraImages?: MenuImage[];
   stockByLocation: Record<string, number>;
 };
 
@@ -248,6 +253,15 @@ function isImageDataUrl(value: unknown): value is string {
     typeof value === "string" &&
     value.length <= 600_000 &&
     /^data:image\/(?:png|jpeg|webp);base64,/i.test(value)
+  );
+}
+
+function isMenuImage(value: unknown): value is MenuImage {
+  return (
+    isRecord(value) &&
+    isImageDataUrl(value.src) &&
+    typeof value.name === "string" &&
+    typeof value.alt === "string"
   );
 }
 
@@ -413,6 +427,9 @@ function readMenu(value: unknown): MenuRecord | null {
     optionName,
     variants,
     imageDataUrl,
+    imageName,
+    imageAlt,
+    extraImages,
     stockByLocation,
   } = value;
   const menuCollections = collections === undefined ? [] : collections;
@@ -603,6 +620,9 @@ function readMenu(value: unknown): MenuRecord | null {
     optionName: menuOptionName.trim(),
     variants: menuVariants as MenuVariant[],
     ...(typeof imageDataUrl === "string" ? { imageDataUrl } : {}),
+    ...(typeof imageName === "string" ? { imageName } : {}),
+    ...(typeof imageAlt === "string" ? { imageAlt } : {}),
+    ...(Array.isArray(extraImages) ? { extraImages: extraImages.filter(isMenuImage) } : {}),
     stockByLocation: stock,
   };
 }

@@ -66,6 +66,6 @@
 - Data is local to one browser profile; it is not sent to a server or synchronized across devices.
 - Local availability and per-location portion counts are prototype values, not authoritative stock or shared-capacity policy. Menu-per-date/package eligibility remains governed by the SRS and is not defined here.
 - Restored values are validated before use. Invalid or unavailable browser storage is reported, and new edits remain session-only rather than overwriting unreadable data.
-- Menu photos are local-only PNG, JPG, or WebP files capped at 400 KB. They are not uploaded.
+- A menu has up to 5 local-only photos (PNG, JPG, or WebP, at most 10 MB each), shrunk in the browser before saving. Add by file picker or drag and drop. The first photo is the main one. Each photo can be previewed, named, given alt text, set as main, or removed. Nothing is uploaded.
 - Search, filters, sorting, and selected columns are transient until saved as a category view; selected kitchen location remains transient. The current prototype has no server pagination or multi-user conflict behavior.
 - Category and location pickers use the shared authored `DashboardSelect` backed by the existing accessible Select primitive.

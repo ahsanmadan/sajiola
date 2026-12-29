@@ -43,7 +43,9 @@ import {
   type MenuService,
   type MenuStatus,
   type StockAdjustment,
+  type MenuImage,
 } from "./menu-catalog";
+import { maxPhotos, MenuPhotos, readPhotos } from "./menu-photos";
 
 type FormVariant = {
   id: string;
@@ -88,10 +90,11 @@ type Fields = {
   optionName: string;
   variants: FormVariant[];
   stockByLocation: Record<string, number>;
-  imageDataUrl?: string;
+  photos: MenuImage[];
 };
 
 const initialFields: Fields = {
+  photos: [],
   name: "",
   description: "",
   categoryId: "",
@@ -212,7 +215,7 @@ function sameFields(left: Fields, right: Fields) {
     left.optionName === right.optionName &&
     JSON.stringify(left.variants) === JSON.stringify(right.variants) &&
     JSON.stringify(left.stockByLocation) === JSON.stringify(right.stockByLocation) &&
-    left.imageDataUrl === right.imageDataUrl
+    JSON.stringify(left.photos) === JSON.stringify(right.photos)
   );
 }
 
@@ -263,7 +266,12 @@ function fieldsFromMenu(menu: MenuRecord): Fields {
       stockByLocation: { ...variant.stockByLocation },
     })),
     stockByLocation: { ...menu.stockByLocation },
-    imageDataUrl: menu.imageDataUrl,
+    photos: menu.imageDataUrl
+      ? [
+          { src: menu.imageDataUrl, name: menu.imageName ?? "Foto menu", alt: menu.imageAlt ?? "" },
+          ...(menu.extraImages ?? []),
+        ]
+      : [],
   };
 }
 
@@ -322,6 +330,8 @@ export function MenuForm({ menuId }: { menuId?: string }) {
   const [fieldsMenuId, setFieldsMenuId] = useState<string>();
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [imageError, setImageError] = useState("");
+  const [photoBusy, setPhotoBusy] = useState(0);
+  const [dragging, setDragging] = useState(false);
   const [saveBarShakeKey, setSaveBarShakeKey] = useState(0);
   const [stickyHeaderRaised, setStickyHeaderRaised] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -750,29 +760,17 @@ export function MenuForm({ menuId }: { menuId?: string }) {
     });
   }
 
-  function pilihFoto(file: File | undefined) {
-    if (!file) return;
-    const allowedTypes = new Set(["image/png", "image/jpeg", "image/webp"]);
-    if (!allowedTypes.has(file.type)) {
-      setImageError("Gunakan file PNG, JPG, atau WebP.");
-      return;
-    }
-    if (file.size > 400 * 1024) {
-      setImageError("Ukuran foto maksimal 400 KB.");
-      return;
-    }
-
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result !== "string") {
-        setImageError("Foto tidak bisa dibaca. Pilih file lain.");
-        return;
-      }
-      update("imageDataUrl", reader.result);
-      setImageError("");
-    };
-    reader.onerror = () => setImageError("Foto tidak bisa dibaca. Pilih file lain.");
-    reader.readAsDataURL(file);
+  async function pilihFoto(files: File[]) {
+    if (fileInputRef.current) fileInputRef.current.value = "";
+    const room = maxPhotos - fields.photos.length - photoBusy;
+    if (files.length === 0 || room <= 0) return;
+    const chosen = files.slice(0, room);
+    setImageError("");
+    setPhotoBusy((count) => count + chosen.length);
+    const { photos, error } = await readPhotos(chosen);
+    setFields((current) => ({ ...current, photos: [...current.photos, ...photos].slice(0, maxPhotos) }));
+    setPhotoBusy((count) => count - chosen.length);
+    setImageError(error || (files.length > room ? `Maksimal ${maxPhotos} foto.` : ""));
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -968,7 +966,14 @@ export function MenuForm({ menuId }: { menuId?: string }) {
             ? existing.stockByLocation
             : variant.stockByLocation ?? defaultStock),
       })),
-      ...(fields.imageDataUrl ? { imageDataUrl: fields.imageDataUrl } : {}),
+      ...(fields.photos[0]
+        ? {
+            imageDataUrl: fields.photos[0].src,
+            imageName: fields.photos[0].name,
+            imageAlt: fields.photos[0].alt,
+            extraImages: fields.photos.slice(1),
+          }
+        : {}),
       stockByLocation: baseStockByLocation,
     };
 
@@ -1325,28 +1330,29 @@ export function MenuForm({ menuId }: { menuId?: string }) {
         onSubmit={submit}
       >
         <div className="grid content-start gap-4">
-          <section className="pb-2">
-            {fields.imageDataUrl ? (
-              <div className="mt-3 flex items-center gap-3">
-                <Image
-                  alt={`Pratinjau foto ${fields.name || "menu"}`}
-                  className="size-20 rounded-lg object-cover"
-                  height={80}
-                  src={fields.imageDataUrl}
-                  unoptimized
-                  width={80}
-                />
-                <button
-                  className="text-sm font-medium text-muted underline hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
-                  onClick={() => {
-                    update("imageDataUrl", undefined);
-                    if (fileInputRef.current) fileInputRef.current.value = "";
-                  }}
-                  type="button"
-                >
-                  Hapus foto
-                </button>
-              </div>
+          <section
+            className={`rounded-[20px] pb-2 ${dragging ? "outline-2 outline-offset-4 outline-accent outline-dashed" : ""}`}
+            onDragLeave={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false);
+            }}
+            onDragOver={(event) => {
+              if (!event.dataTransfer.types.includes("Files")) return;
+              event.preventDefault();
+              setDragging(true);
+            }}
+            onDrop={(event) => {
+              event.preventDefault();
+              setDragging(false);
+              pilihFoto(Array.from(event.dataTransfer.files));
+            }}
+          >
+            {fields.photos.length || photoBusy ? (
+              <MenuPhotos
+                busy={photoBusy}
+                onAdd={() => fileInputRef.current?.click()}
+                onChange={(photos) => update("photos", photos)}
+                photos={fields.photos}
+              />
             ) : (
               <button
                 aria-label="Unggah gambar, video, atau model 3D"
@@ -1431,9 +1437,10 @@ export function MenuForm({ menuId }: { menuId?: string }) {
             )}
             <input
               accept="image/png,image/jpeg,image/webp"
+              multiple
               aria-label="Foto menu"
               className="sr-only"
-              onChange={(event) => pilihFoto(event.target.files?.[0])}
+              onChange={(event) => pilihFoto(Array.from(event.target.files ?? []))}
               ref={fileInputRef}
               tabIndex={-1}
               type="file"
