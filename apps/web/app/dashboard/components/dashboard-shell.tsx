@@ -134,7 +134,7 @@ export function DashboardShell({
         />
       ) : null}
       <main
-        className="relative min-w-0 flex-1 bg-white md:mb-1 md:ml-1 md:mr-1 md:mt-1 md:min-h-0 md:overflow-y-auto md:scroll-smooth md:rounded-2xl"
+        className="relative min-w-0 flex-1 bg-white md:mb-1 md:ml-1 md:mr-1 md:mt-1 md:min-h-0 md:overflow-y-auto md:scroll-smooth md:rounded-2xl [body:has([data-view-as])_&]:mt-12"
         ref={mainRef}
       >
         <MenuCatalogProvider>
