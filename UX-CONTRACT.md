@@ -50,7 +50,7 @@
 ## Agentik
 
 - `/dashboard/agentik` shows a readiness headline, three setup cards (facts, active menu, store policy), a source list, and a floating assistant bar that expands on focus and collapses with its button or Escape. No channel list is shown until a real connector is implemented and verified.
-- `/dashboard/agentik/basis-pengetahuan` manages facts in five categories (Tentang usaha, Menu dan bahan, Pengiriman, Pesanan acara, Kebijakan) with search, per-category activate/deactivate, and a shared add/edit dialog. Facts saved before categories existed are read as Tentang usaha.
+- `/dashboard/agentik/basis-pengetahuan` manages facts in five categories (Tentang usaha, Menu dan bahan, Pengiriman, Pesanan acara, Kebijakan) with search, per-category activate/deactivate, and facts added and edited in inline cards (no dialog), staged in one top save bar (Buang or Simpan), including activate toggles. New facts start inactive. Facts saved before categories existed are read as Tentang usaha.
 - The assistant is read-only. It can answer and recommend from active public menu fields and facts explicitly marked active for AI; it must not read or receive customer identity, addresses, private notes, order history, payment data, or API keys.
 - AI chat history is transient. Public catalog fields and active facts are sent to Token Harbor only when the owner submits a question. Do not send customer/order data.
 - Facts are stored locally under `sajiola-agentic-facts-v1`. Activating a fact means it can be included in the next AI request; it does not publish to ChatGPT, Copilot, Shop, or another external channel.
