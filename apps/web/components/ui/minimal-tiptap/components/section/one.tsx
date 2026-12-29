@@ -117,7 +117,7 @@ export const SectionOne: React.FC<SectionOneProps> = ({
         key={label}
         onClick={() => handleStyleChange(level)}
         className={cn("flex flex-row items-center justify-between gap-4", {
-          "bg-accent": level
+          "bg-accent group-has-data-[highlighted]/heading:not-data-[highlighted]:bg-transparent": level
             ? editor.isActive("heading", { level })
             : editor.isActive("paragraph"),
         })}
@@ -149,7 +149,7 @@ export const SectionOne: React.FC<SectionOneProps> = ({
           <CaretDownIcon className="size-4" />
         </ToolbarButton>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-full">
+      <DropdownMenuContent align="start" className="group/heading w-full">
         {filteredActions.map(renderMenuItem)}
         <DropdownMenuItem
           aria-label="Kutipan blok"

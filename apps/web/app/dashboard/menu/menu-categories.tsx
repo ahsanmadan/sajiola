@@ -163,7 +163,7 @@ function CategoryCombobox({
             <Combobox.List className="max-h-56 overflow-x-hidden overflow-y-auto p-2">
               {(optionValue: string, index: number) => (
                 <Combobox.Item
-                  className="flex min-h-8 w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-1.5 text-left text-sm text-ink outline-none data-[highlighted]:bg-[#f2f2f2] [&:not([data-highlighted])>[data-slot=item-highlight]]:hidden"
+                  className="flex min-h-8 w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-1.5 text-left text-sm text-ink outline-none data-[highlighted]:bg-[#f2f2f2] [&:not([data-highlighted])>[data-slot=item-highlight]]:invisible"
                   index={index}
                   key={optionValue}
                   value={optionValue}
@@ -276,7 +276,7 @@ function CategorySortCombobox({
             <Combobox.List className="p-2">
               {(optionValue: string, index: number) => (
                 <BaseCombobox.Item
-                  className="flex min-h-8 w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-1.5 text-left text-sm text-ink outline-none transition-colors duration-100 hover:bg-[#f2f2f2] focus-visible:bg-[#f2f2f2] data-[highlighted]:bg-[#f2f2f2] active:bg-[#e6e6e6] motion-reduce:transition-none"
+                  className="flex min-h-8 w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-1.5 text-left text-sm text-ink outline-none focus-visible:bg-[#f2f2f2] data-[highlighted]:bg-[#f2f2f2] [&:not([data-highlighted])>[data-slot=item-highlight]]:invisible active:bg-[#e6e6e6]"
                   index={index}
                   key={optionValue}
                   value={optionValue}

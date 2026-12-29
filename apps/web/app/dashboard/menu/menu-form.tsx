@@ -1219,7 +1219,7 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                 className="z-50 w-48 rounded-xl border border-[#e5e5e5] bg-white p-1 text-ink shadow-[0_8px_24px_rgba(0,0,0,0.12)]"
                 sideOffset={4}
               >
-              <AnimateDropdownMenu.Item className="flex h-8 w-full cursor-default items-center gap-2.5 rounded-lg px-2 text-[13px] text-[#202223] outline-none transition-colors duration-100 data-[highlighted]:bg-[#f2f2f2]">
+              <AnimateDropdownMenu.Item className="flex h-8 w-full cursor-default items-center gap-2.5 rounded-lg px-2 text-[13px] text-[#202223] outline-none data-[highlighted]:bg-[#f2f2f2]">
                 <HugeiconsIcon
                   aria-hidden="true"
                   className="size-4 shrink-0 text-muted"
@@ -1230,7 +1230,7 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                 />
                 Duplikat menu
               </AnimateDropdownMenu.Item>
-              <AnimateDropdownMenu.Item className="flex h-8 w-full cursor-default items-center gap-2.5 rounded-lg px-2 text-[13px] text-[#202223] outline-none transition-colors duration-100 data-[highlighted]:bg-[#f2f2f2]">
+              <AnimateDropdownMenu.Item className="flex h-8 w-full cursor-default items-center gap-2.5 rounded-lg px-2 text-[13px] text-[#202223] outline-none data-[highlighted]:bg-[#f2f2f2]">
                 <HugeiconsIcon
                   aria-hidden="true"
                   className="size-4 shrink-0 text-muted"
@@ -1241,7 +1241,7 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                 />
                 Lihat aktivitas
               </AnimateDropdownMenu.Item>
-              <AnimateDropdownMenu.Item className="flex h-8 w-full cursor-default items-center gap-2.5 rounded-lg px-2 text-[13px] text-[#202223] outline-none transition-colors duration-100 data-[highlighted]:bg-[#f2f2f2]">
+              <AnimateDropdownMenu.Item className="flex h-8 w-full cursor-default items-center gap-2.5 rounded-lg px-2 text-[13px] text-[#202223] outline-none data-[highlighted]:bg-[#f2f2f2]">
                 <HugeiconsIcon
                   aria-hidden="true"
                   className="size-4 shrink-0 text-muted"
@@ -1252,7 +1252,7 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                 />
                 Arsipkan menu
               </AnimateDropdownMenu.Item>
-              <AnimateDropdownMenu.Item className="flex h-8 w-full cursor-default items-center gap-2.5 rounded-lg px-2 text-[13px] text-[#d92d20] outline-none transition-colors duration-100 data-[highlighted]:bg-[#fff1f0]">
+              <AnimateDropdownMenu.Item className="flex h-8 w-full cursor-default items-center gap-2.5 rounded-lg px-2 text-[13px] text-[#d92d20] outline-none data-[highlighted]:bg-[#fff1f0]">
                 <HugeiconsIcon
                   aria-hidden="true"
                   className="size-4 shrink-0"
@@ -2749,13 +2749,13 @@ export function MenuForm({ menuId }: { menuId?: string }) {
               <AnimateDropdownMenu.Portal>
                 <AnimateDropdownMenu.Content
                   align="end"
-                  className="z-50 w-[min(320px,calc(100vw-2rem))] rounded-2xl border border-line bg-white p-1.5 text-ink shadow-[0_12px_28px_rgba(0,0,0,0.14)]"
+                  className="group/status z-50 w-[min(320px,calc(100vw-2rem))] rounded-2xl border border-line bg-white p-1.5 text-ink shadow-[0_12px_28px_rgba(0,0,0,0.14)]"
                   sideOffset={4}
                 >
                   {menuStatusOptions.map((option) => (
                     <AnimateDropdownMenu.Item
-                      className={`flex min-h-14 w-full cursor-default items-start gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] text-ink outline-none transition-colors duration-100 active:bg-[#e6e6e6] data-[highlighted]:bg-[#f2f2f2] motion-reduce:transition-none ${
-                        fields.status === option.value ? "bg-[#f2f2f2]" : ""
+                      className={`flex min-h-14 w-full cursor-default items-start gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] text-ink outline-none active:bg-[#e6e6e6] data-[highlighted]:bg-[#f2f2f2] ${
+                        fields.status === option.value ? "bg-[#f2f2f2] group-has-data-[highlighted]/status:not-data-[highlighted]:bg-transparent" : ""
                       }`}
                       key={option.value}
                       onSelect={() => update("status", option.value)}
@@ -2849,10 +2849,10 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                       <Combobox.Empty className="text-center text-sm text-muted">
                         <span className="block px-4 py-6">Tidak ada kategori yang cocok.</span>
                       </Combobox.Empty>
-                      <Combobox.List className="max-h-72 overflow-y-auto p-1">
+                      <Combobox.List className="group/options max-h-72 overflow-y-auto p-1">
                         {(optionValue: string, index: number) => (
                           <Combobox.Item
-                            className="flex min-h-9 w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm text-ink outline-none transition-colors duration-100 data-[highlighted]:bg-[#f2f2f2] data-[selected]:bg-[#f2f2f2] active:bg-[#e6e6e6] motion-reduce:transition-none"
+                            className="flex min-h-9 w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm text-ink outline-none data-[highlighted]:bg-[#f2f2f2] [&:not([data-highlighted])>[data-slot=item-highlight]]:invisible data-[selected]:bg-[#f2f2f2] group-has-data-[highlighted]/options:data-[selected]:not-data-[highlighted]:bg-transparent active:bg-[#e6e6e6]"
                             index={index}
                             key={optionValue}
                             value={optionValue}
@@ -2983,12 +2983,12 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                             : "Belum ada koleksi."}
                         </span>
                       </Combobox.Empty>
-                      <Combobox.List className="max-h-60 overflow-y-auto p-1">
+                      <Combobox.List className="group/options max-h-60 overflow-y-auto p-1">
                         {(collection: string, index: number) => {
                           const selected = fields.collections.includes(collection);
                           return (
                             <Combobox.Item
-                              className="flex min-h-10 w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-ink outline-none transition-colors duration-100 data-[highlighted]:bg-[#f2f2f2] data-[selected]:bg-[#f2f2f2] active:bg-[#e6e6e6] motion-reduce:transition-none"
+                              className="flex min-h-10 w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-ink outline-none data-[highlighted]:bg-[#f2f2f2] [&:not([data-highlighted])>[data-slot=item-highlight]]:invisible data-[selected]:bg-[#f2f2f2] group-has-data-[highlighted]/options:data-[selected]:not-data-[highlighted]:bg-transparent active:bg-[#e6e6e6]"
                               index={index}
                               key={collection}
                               value={collection}
@@ -3188,10 +3188,10 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                           </div>
                         ) : null}
                       </Combobox.Empty>
-                      <Combobox.List className="max-h-60 overflow-y-auto p-1">
+                      <Combobox.List className="group/options max-h-60 overflow-y-auto p-1">
                         {(tag: string, index: number) => (
                           <Combobox.Item
-                            className="flex min-h-9 w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm text-ink outline-none transition-colors duration-100 data-[highlighted]:bg-[#f2f2f2] data-[selected]:bg-[#f2f2f2] active:bg-[#e6e6e6] motion-reduce:transition-none"
+                            className="flex min-h-9 w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm text-ink outline-none data-[highlighted]:bg-[#f2f2f2] [&:not([data-highlighted])>[data-slot=item-highlight]]:invisible data-[selected]:bg-[#f2f2f2] group-has-data-[highlighted]/options:data-[selected]:not-data-[highlighted]:bg-transparent active:bg-[#e6e6e6]"
                             index={index}
                             key={tag}
                             value={tag}
