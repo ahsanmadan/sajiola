@@ -1,0 +1,164 @@
+{
+  "paketLangganan": [
+    {
+      "id": "pkt-dasar",
+      "nama": "Dasar",
+      "harga": 99000,
+      "durasiHari": 30,
+      "periodeLabel": "per bulan",
+      "deskripsi": "Untuk usaha katering yang baru mulai mengelola pesanan langganan.",
+      "fitur": [
+        "Dashboard usaha",
+        "Katalog menu dan porsi",
+        "Pesanan langganan",
+        "1 akun pemilik"
+      ],
+      "aktif": true,
+      "urutan": 1
+    },
+    {
+      "aktif": true,
+      "deskripsi": "Untuk usaha yang melayani langganan dan katering acara sekaligus.",
+      "durasiHari": 30,
+      "fitur": [
+        "Semua fitur Dasar",
+        "Katering acara",
+        "Halaman pelanggan dan kurir",
+        "Laporan penjualan",
+        "3 akun tim"
+      ],
+      "harga": 199000,
+      "id": "pkt-tumbuh",
+      "nama": "Tumbuh",
+      "periodeLabel": "per bulan",
+      "urutan": 2
+    },
+    {
+      "aktif": true,
+      "deskripsi": "Untuk usaha katering dengan volume pesanan besar dan banyak lokasi dapur.",
+      "durasiHari": 30,
+      "fitur": [
+        "Semua fitur Tumbuh",
+        "Multi lokasi dapur",
+        "Akun tim tanpa batas",
+        "Prioritas dukungan"
+      ],
+      "harga": 349000,
+      "id": "pkt-pro",
+      "nama": "Pro",
+      "periodeLabel": "per bulan",
+      "urutan": 3
+    }
+  ],
+  "pemilik": [
+    {
+      "alamat": "Jl. Khatib Sulaiman No. 12, Padang",
+      "catatanVerifikasi": "KTP dan foto dapur terverifikasi.",
+      "email": "sari@dapursari.example.id",
+      "id": "pmk-001",
+      "kota": "Padang",
+      "namaPemilik": "Sari Wulandari",
+      "namaUsaha": "Dapur Sari Katering",
+      "status": "aktif",
+      "tanggalDaftar": "2026-11-20T08:00:00.000Z",
+      "telepon": "081234567801"
+    },
+    {
+      "alamat": "Jl. Sudirman No. 45, Bukittinggi",
+      "catatanVerifikasi": "Dokumen lengkap.",
+      "email": "budi@berkahrasa.example.id",
+      "id": "pmk-002",
+      "kota": "Bukittinggi",
+      "namaPemilik": "Budi Hartono",
+      "namaUsaha": "Berkah Rasa Catering",
+      "status": "aktif",
+      "tanggalDaftar": "2026-11-25T08:00:00.000Z",
+      "telepon": "081234567802"
+    },
+    {
+      "alamat": "Jl. Veteran No. 8, Padang",
+      "catatanVerifikasi": "Menunggu foto dapur produksi.",
+      "email": "rina@rinakitchen.example.id",
+      "id": "pmk-003",
+      "kota": "Padang",
+      "namaPemilik": "Rina Amelia",
+      "namaUsaha": "Rina Kitchen",
+      "status": "menunggu",
+      "tanggalDaftar": "2026-12-27T08:00:00.000Z",
+      "telepon": "081234567803"
+    },
+    {
+      "alamat": "Jl. Merdeka No. 21, Solok",
+      "catatanVerifikasi": "",
+      "email": "dedi@nusantarabox.example.id",
+      "id": "pmk-004",
+      "kota": "Solok",
+      "namaPemilik": "Dedi Saputra",
+      "namaUsaha": "Nusantara Box",
+      "status": "menunggu",
+      "tanggalDaftar": "2026-12-28T08:00:00.000Z",
+      "telepon": "081234567804"
+    },
+    {
+      "alamat": "Jl. Ahmad Yani No. 3, Payakumbuh",
+      "catatanVerifikasi": "Ditangguhkan sementara: keluhan keterlambatan berulang, menunggu klarifikasi.",
+      "email": "maya@mayacatering.example.id",
+      "id": "pmk-005",
+      "kota": "Payakumbuh",
+      "namaPemilik": "Maya Putri",
+      "namaUsaha": "Maya Catering & Bakery",
+      "status": "ditangguhkan",
+      "tanggalDaftar": "2026-12-02T08:00:00.000Z",
+      "telepon": "081234567805"
+    },
+    {
+      "alamat": "Jl. Soekarno Hatta No. 17, Padang Panjang",
+      "catatanVerifikasi": "Dokumen usaha tidak dapat diverifikasi.",
+      "email": "andi@andifood.example.id",
+      "id": "pmk-006",
+      "kota": "Padang Panjang",
+      "namaPemilik": "Andi Pratama",
+      "namaUsaha": "Andi Food Service",
+      "status": "ditolak",
+      "tanggalDaftar": "2026-12-10T08:00:00.000Z",
+      "telepon": "081234567806"
+    }
+  ],
+  "pengaturan": {
+    "umum": {
+      "alamat": "Padang, Sumatera Barat",
+      "emailKontak": "halo@sajiola.example.id",
+      "jamOperasional": "Senin–Sabtu, 08.00–20.00 WIB",
+      "namaPlatform": "Sajiola",
+      "teleponWhatsapp": "081200000000"
+    },
+    "layanan": {
+      "cutoffPemesanan": "20.00 WIB H-1",
+      "dpAcaraPersen": 30,
+      "kapasitasDefault": 200,
+      "kateringAcaraAktif": true,
+      "kateringLanggananAktif": true,
+      "tenggatPelunasanHari": 3
+    },
+    "pembayaran": {
+      "biayaLayanan": 0,
+      "infoRekening": "BCA 1234567890 a.n. Sajiola (contoh — ganti dengan rekening resmi)",
+      "metodeDiterima": [
+        "Transfer bank",
+        "QRIS",
+        "E-wallet"
+      ],
+      "pajakPersen": 0
+    },
+    "akunVerifikasi": {
+      "persetujuanOtomatis": false,
+      "syaratDokumen": "KTP pemilik, foto dapur produksi, dan nomor WhatsApp aktif."
+    },
+    "notifikasi": {
+      "emailAdmin": "admin@sajiola.example.id",
+      "notifikasiPembayaran": true,
+      "notifikasiPendaftarBaru": true,
+      "whatsappAdmin": "081200000000"
+    }
+  }
+}
