@@ -656,7 +656,7 @@ export function BerandaHome() {
               <IkonUkuranPanel besar={panelLebar} />
             </button>
             <button
-              aria-label="Tutup Sidekick"
+              aria-label="Tutup Asisten Sajiola"
               className={`${iconButton} rounded-full border border-line bg-white shadow-[0_1px_3px_rgba(0,0,0,0.06)]`}
               onClick={tutupPanel}
               type="button"
