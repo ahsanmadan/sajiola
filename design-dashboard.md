@@ -12,8 +12,8 @@ Approved visual references and their implementations:
 | `/dashboard/menu/kategori` | `apps/web/app/dashboard/menu/menu-categories.tsx` |
 | `/dashboard/menu` | `apps/web/app/dashboard/menu/menu-list.tsx` |
 | `/dashboard/menu/baru` | `apps/web/app/dashboard/menu/menu-form.tsx` |
-| `/dashboard/agentik` | `apps/web/app/dashboard/agentik/agentic-dashboard.tsx` |
-| `/dashboard/agentik` | `apps/web/app/dashboard/agentik/agentic-dashboard.tsx` |
+| `/dashboard/agentik` | `apps/web/app/dashboard/agentik/agentic-dashboard.tsx`, `assistant-bar.tsx` |
+| `/dashboard/agentik/basis-pengetahuan` | `apps/web/app/dashboard/agentik/basis-pengetahuan/knowledge-base.tsx` |
 
 Use `apps/web/app/globals.css` and the shared components below for tokens and behavior. `UX-CONTRACT.md` remains the source for product behavior, route rules, and local-data semantics; this file defines visual and component-reuse rules only.
 
@@ -204,12 +204,15 @@ Use this exact shell/classes from `menu-form.tsx` rather than making a second sa
 </div>
 ```
 
-### Agentik dashboard
+### Agentik
 
-- Keep the page focused on readiness and the assistant: the main column contains the read-only chat and owner-managed facts; the rail contains catalog/knowledge readiness and external channel status.
-- Display ChatGPT, Microsoft Copilot, Shop, and other channels as **Belum terhubung** until an actual connector is implemented. Do not imply Token Harbor itself connects these channels.
-- Use active local menus and explicitly activated public facts as the assistant's context. Show a short disclosure that this context and the user's prompt go to the configured provider; exclude customer and order data.
-- The assistant is read-only in the current phase. Do not add create/edit/publish actions to its output until server-side authentication, tenant-owned data, and a human confirmation flow are approved.
+- Centered `max-w-[1090px]` grid: main column plus a 280px rail that lists sources. The readiness headline is 26px; setup cards are one bordered carousel, at least 244px tall, with a transparent PNG from `public/assets/agentik/` bleeding past the top, right, and bottom edges.
+- The assistant is a sticky bottom bar (`assistant-bar.tsx`), max 640px wide, that expands into the conversation. Below 768px it is a button that opens a bottom drawer.
+- Use Animate UI Base UI primitives through `agentik-ui.tsx`: `DetailPanel` (popover on desktop, drawer on mobile) and `Picker` (combobox; pass `container` inside dialogs). Switch also comes from Animate UI.
+- Below 640px the card art becomes a top banner, and the card responds to horizontal touch swipes.
+- Knowledge base lives on its own route with category sections and add-suggestion chips.
+- Do not list external channels until a real connector exists. Token Harbor is the model provider, not a channel connector.
+- The assistant is read-only. Send only active menus and activated public facts; never customer or order data.
 
 ### Form breadcrumb/header (Image 2)
 
@@ -239,13 +242,6 @@ Canonical menu-header structure:
   </header>
 </div>
 ```
-
-### Agentik
-
-- Follow `agentic-dashboard.tsx`: one primary assistant surface, compact local-source readiness, and a separate channel-status rail.
-- Keep external channels **Belum terhubung** until a real connector exists. Token Harbor is the model provider, not a ChatGPT/Copilot/Shop channel connector.
-- The current assistant is read-only. Show catalog and explicitly activated public facts as its context; never include customer or order data.
-- Keep local facts owner-editable, with a clear distinction between draft facts and facts included in AI requests.
 
 ## Toasts and dialogs
 

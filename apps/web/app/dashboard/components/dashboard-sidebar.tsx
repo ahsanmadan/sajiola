@@ -341,7 +341,7 @@ export function DashboardSidebar({ current }: { current: string }) {
                 >
                   <li>
                     <Link
-                      aria-current={agentikAktif ? "page" : undefined}
+                      aria-current={current === "/dashboard/agentik" ? "page" : undefined}
                       className={`flex h-[30px] items-center gap-4 rounded-[0.75rem] px-3 text-[12px] no-underline transition-colors duration-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70 ${
                         agentikAktif
                           ? "bg-gradient-to-b from-[#303030] to-[#202020] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_1px_2px_rgba(0,0,0,0.24)]"
@@ -357,6 +357,25 @@ export function DashboardSidebar({ current }: { current: string }) {
                       Agentik
                     </Link>
                   </li>
+                  {agentikAktif ? (
+                    <li>
+                      <Link
+                        aria-current={
+                          current === "/dashboard/agentik/basis-pengetahuan"
+                            ? "page"
+                            : undefined
+                        }
+                        className={`flex h-[30px] items-center rounded-[0.75rem] pr-3 pl-11 text-[12px] no-underline transition-colors duration-100 hover:bg-[#1a1a1a] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70 ${
+                          current === "/dashboard/agentik/basis-pengetahuan"
+                            ? "font-medium text-white"
+                            : "text-white/60"
+                        }`}
+                        href="/dashboard/agentik/basis-pengetahuan"
+                      >
+                        Basis pengetahuan
+                      </Link>
+                    </li>
+                  ) : null}
                 </ul>
               </li>
             </ul>
