@@ -360,7 +360,7 @@ export function BerandaHome() {
             role={panelBuka ? "region" : undefined}
             tabIndex={panelBuka ? 0 : undefined}
           >
-            <div className="px-5 pt-12 pb-10 md:px-8 md:pt-[128px]">
+            <div className="beranda-masuk px-5 pt-12 pb-10 md:px-8 md:pt-[128px]">
             <h1 className="mx-auto max-w-[600px] text-center text-[28px] leading-[1.2] font-normal tracking-[-0.02em] text-ink">
               Selamat datang di{" "}
               <span className="italic text-[#6b963d]">Sajiola</span>
@@ -410,10 +410,10 @@ export function BerandaHome() {
                       >
                         {daftarSaran.map((saran, index) => (
                           <span
-                            className={`absolute inset-0 block pt-2 pl-1 transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none ${
+                            className={`absolute inset-0 block pt-2 pl-1 transition-[opacity,filter] duration-500 ease-[cubic-bezier(0.25,0.1,0.25,1)] motion-reduce:transition-none ${
                               !inputFokus && saranAktif === index
-                                ? "translate-y-0 opacity-100"
-                                : "translate-y-1 opacity-0"
+                                ? "opacity-100 blur-0"
+                                : "opacity-0 blur-[6px]"
                             }`}
                             key={saran}
                           >
@@ -421,10 +421,10 @@ export function BerandaHome() {
                           </span>
                         ))}
                         <span
-                          className={`absolute inset-0 block pt-2 pl-1 transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none ${
+                          className={`absolute inset-0 block pt-2 pl-1 transition-[opacity,filter] duration-500 ease-[cubic-bezier(0.25,0.1,0.25,1)] motion-reduce:transition-none ${
                             inputFokus
-                              ? "translate-y-0 opacity-100"
-                              : "translate-y-1 opacity-0"
+                              ? "opacity-100 blur-0"
+                              : "opacity-0 blur-[6px]"
                           }`}
                         >
                           Bekerja dengan Asisten Sajiola
