@@ -1,8 +1,11 @@
 import {
   alamatAwal,
+  infoLangganan,
   KUNCI_AKUN,
   profilAwal,
   type AlamatPelanggan,
+  type DataAkunTersimpan,
+  type JadwalKirim,
   type LanggananAktif,
   type ProfilPelanggan,
 } from "./data-akun";
@@ -96,5 +99,30 @@ export function muatAkun(): AkunDimuat {
     return hasil;
   } catch {
     return { ...awal(), rusak: true };
+  }
+}
+
+/**
+ * Menyimpan akun ke penyimpanan perangkat. Mengembalikan `false` bila penyimpanan
+ * gagal, misalnya penuh atau diblokir, lalu perubahan hanya berlaku di sesi ini.
+ */
+export function simpanAkun(akun: AkunDimuat, jadwal: JadwalKirim[]): boolean {
+  const data: DataAkunTersimpan = {
+    profil: akun.profil,
+    alamat: akun.alamat,
+    langganan: {
+      ...infoLangganan,
+      status: akun.status,
+      jadwalMendatang: jadwal.map((j) => ({
+        ...j,
+        dilewati: akun.dilewati.includes(j.tanggal),
+      })),
+    },
+  };
+  try {
+    window.localStorage.setItem(KUNCI_AKUN, JSON.stringify(data));
+    return true;
+  } catch {
+    return false;
   }
 }

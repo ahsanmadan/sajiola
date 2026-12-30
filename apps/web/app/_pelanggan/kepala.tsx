@@ -45,7 +45,7 @@ export function Kepala({
   idAtur,
 }: {
   toko?: MerekToko;
-  aktif: "toko" | "akun";
+  aktif?: "toko" | "akun";
   latar?: Latar;
   /** Nama toko di tengah, dengan tautan di bawahnya pada layar sempit. */
   tengah?: boolean;

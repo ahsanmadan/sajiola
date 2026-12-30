@@ -19,11 +19,19 @@ import {
 import { PengaturPorsi } from "./pengatur-porsi";
 import { Hidangan } from "./petak-menu";
 
-const denganMenu = (keranjang: ItemKeranjang[], katalog: MenuKatalog[]) =>
+type ItemLengkap = ItemKeranjang & { menu: MenuKatalog };
+
+export const denganMenu = (
+  keranjang: ItemKeranjang[],
+  katalog: MenuKatalog[],
+): ItemLengkap[] =>
   keranjang.flatMap((item) => {
     const menu = katalog.find((m) => m.id === item.menuId);
     return menu ? [{ ...item, menu }] : [];
   });
+
+export const hitungTotal = (isi: ItemLengkap[]) =>
+  isi.reduce((n, i) => n + i.menu.hargaPerPorsi * i.jumlahPorsi, 0);
 
 /** Nampan di bawah layar: hidangan yang dipilih tampak berdiri di atasnya. */
 export function Nampan({
@@ -36,7 +44,7 @@ export function Nampan({
   onBuka: () => void;
 }) {
   const isi = denganMenu(keranjang, katalog);
-  const total = isi.reduce((n, i) => n + i.menu.hargaPerPorsi * i.jumlahPorsi, 0);
+  const total = hitungTotal(isi);
 
   return (
     <AnimatePresence>
@@ -91,22 +99,18 @@ export function Nampan({
   );
 }
 
-export function LembarKeranjang({
+/** Isi keranjang yang bisa diubah. Paket yang dihapus bisa dikembalikan. */
+export function DaftarKeranjang({
   katalog,
   keranjang,
-  buka,
-  onTutup,
   onUbah,
 }: {
   katalog: MenuKatalog[];
   keranjang: ItemKeranjang[];
-  buka: boolean;
-  onTutup: () => void;
   onUbah: (keranjang: ItemKeranjang[]) => void;
 }) {
   const [sebelum, setSebelum] = useState<ItemKeranjang[] | null>(null);
   const isi = denganMenu(keranjang, katalog);
-  const total = isi.reduce((n, i) => n + i.menu.hargaPerPorsi * i.jumlahPorsi, 0);
 
   function hapus(baru: ItemKeranjang[]) {
     setSebelum(keranjang);
@@ -114,33 +118,7 @@ export function LembarKeranjang({
   }
 
   return (
-    <Lembar
-      buka={buka}
-      judul={isi.length > 0 ? "Keranjang" : "Keranjang masih kosong"}
-      kaki={
-        isi.length > 0 ? (
-          <>
-            <div className="flex items-baseline justify-between gap-4">
-              <span>Subtotal, belum termasuk ongkir</span>
-              <span className={`${judul} text-[1.5rem]`}>
-                {formatRupiah(total)}
-              </span>
-            </div>
-            <Link className={`${tombolGelap} mt-3 w-full`} href="/masuk">
-              Masuk untuk checkout
-            </Link>
-            <p className="mt-2 text-[0.875rem] leading-snug">
-              Login pelanggan dan pembayaran belum tersedia. Isi keranjang
-              tersimpan di perangkat ini.
-            </p>
-          </>
-        ) : null
-      }
-      onTutup={() => {
-        setSebelum(null);
-        onTutup();
-      }}
-    >
+    <>
       <div aria-live="polite">
         {sebelum ? (
           <p className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-(--t-acara-muda) py-1 pr-3 pl-4">
@@ -158,7 +136,123 @@ export function LembarKeranjang({
           </p>
         ) : null}
       </div>
+      {isi.length > 0 ? (
+        <ul className="mt-3">
+          {isi.map((i) => (
+            <li
+              className="flex gap-4 border-b-2 border-(--t-langganan-muda) py-5"
+              key={i.menuId}
+            >
+              <div className="w-20 shrink-0">
+                <Hidangan hias menu={i.menu} sizes="80px" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-start justify-between gap-3">
+                  <h3 className="leading-snug font-semibold">
+                    {i.menu.nama}
+                  </h3>
+                  <span className="font-semibold whitespace-nowrap">
+                    {formatRupiah(i.menu.hargaPerPorsi * i.jumlahPorsi)}
+                  </span>
+                </div>
+                {i.catatan ? (
+                  <p className="mt-1 text-[0.9375rem] break-words">
+                    Catatan: {i.catatan}
+                  </p>
+                ) : null}
+                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
+                  <PengaturPorsi
+                    minimal={i.menu.minimalPorsi}
+                    nama={i.menu.nama}
+                    nilai={i.jumlahPorsi}
+                    onUbah={(jumlahPorsi) =>
+                      onUbah(
+                        keranjang.map((k) =>
+                          k.menuId === i.menuId ? { ...k, jumlahPorsi } : k,
+                        ),
+                      )
+                    }
+                  />
+                  <button
+                    aria-label={`Hapus ${i.menu.nama}`}
+                    className={tombolTeks}
+                    onClick={() =>
+                      hapus(keranjang.filter((k) => k.menuId !== i.menuId))
+                    }
+                    type="button"
+                  >
+                    Hapus
+                  </button>
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {isi.length > 1 ? (
+        <button
+          className={`${tombolTeks} mt-3`}
+          onClick={() => hapus([])}
+          type="button"
+        >
+          Kosongkan keranjang
+        </button>
+      ) : null}
+    </>
+  );
+}
 
+export function LembarKeranjang({
+  idToko,
+  katalog,
+  keranjang,
+  buka,
+  onTutup,
+  onUbah,
+}: {
+  idToko: string;
+  katalog: MenuKatalog[];
+  keranjang: ItemKeranjang[];
+  buka: boolean;
+  onTutup: () => void;
+  onUbah: (keranjang: ItemKeranjang[]) => void;
+}) {
+  const isi = denganMenu(keranjang, katalog);
+  const total = hitungTotal(isi);
+
+  return (
+    <Lembar
+      buka={buka}
+      judul={isi.length > 0 ? "Keranjang" : "Keranjang masih kosong"}
+      kaki={
+        isi.length > 0 ? (
+          <>
+            <div className="flex items-baseline justify-between gap-4">
+              <span>Subtotal, belum termasuk ongkir</span>
+              <span className={`${judul} text-[1.5rem]`}>
+                {formatRupiah(total)}
+              </span>
+            </div>
+            <Link
+              className={`${tombolGelap} mt-3 w-full`}
+              href={`/checkout?toko=${idToko}`}
+            >
+              Lanjut ke checkout
+            </Link>
+            <p className="mt-2 text-[0.875rem] leading-snug">
+              Checkout masih simulasi, tanpa pembayaran. Isi keranjang tersimpan
+              di perangkat ini.
+            </p>
+          </>
+        ) : null
+      }
+      onTutup={onTutup}
+    >
+      <DaftarKeranjang
+        katalog={katalog}
+        keranjang={keranjang}
+        onUbah={onUbah}
+      />
       {isi.length === 0 ? (
         <>
           <p className="mt-3">Pilih paket di menu, lalu atur jumlah porsinya.</p>
@@ -170,70 +264,7 @@ export function LembarKeranjang({
             Kembali ke menu
           </button>
         </>
-      ) : (
-        <>
-          <ul className="mt-3">
-            {isi.map((i) => (
-              <li
-                className="flex gap-4 border-b-2 border-(--t-langganan-muda) py-5"
-                key={i.menuId}
-              >
-                <div className="w-20 shrink-0">
-                  <Hidangan hias menu={i.menu} sizes="80px" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-start justify-between gap-3">
-                    <h3 className="leading-snug font-semibold">
-                      {i.menu.nama}
-                    </h3>
-                    <span className="font-semibold whitespace-nowrap">
-                      {formatRupiah(i.menu.hargaPerPorsi * i.jumlahPorsi)}
-                    </span>
-                  </div>
-                  {i.catatan ? (
-                    <p className="mt-1 text-[0.9375rem] break-words">
-                      Catatan: {i.catatan}
-                    </p>
-                  ) : null}
-                  <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
-                    <PengaturPorsi
-                      minimal={i.menu.minimalPorsi}
-                      nama={i.menu.nama}
-                      nilai={i.jumlahPorsi}
-                      onUbah={(jumlahPorsi) =>
-                        onUbah(
-                          keranjang.map((k) =>
-                            k.menuId === i.menuId ? { ...k, jumlahPorsi } : k,
-                          ),
-                        )
-                      }
-                    />
-                    <button
-                      aria-label={`Hapus ${i.menu.nama}`}
-                      className={tombolTeks}
-                      onClick={() =>
-                        hapus(keranjang.filter((k) => k.menuId !== i.menuId))
-                      }
-                      type="button"
-                    >
-                      Hapus
-                    </button>
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ul>
-          {isi.length > 1 ? (
-            <button
-              className={`${tombolTeks} mt-3`}
-              onClick={() => hapus([])}
-              type="button"
-            >
-              Kosongkan keranjang
-            </button>
-          ) : null}
-        </>
-      )}
+      ) : null}
     </Lembar>
   );
 }

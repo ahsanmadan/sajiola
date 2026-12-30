@@ -259,3 +259,25 @@ export function tautanGoogleMaps(
   }
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(alamat.alamatLengkap)}`;
 }
+
+/**
+ * Menggabungkan hasil formulir alamat ke daftar. Id yang sudah ada menggantikan
+ * item di tempatnya, id baru ditambahkan di akhir. Alamat pertama otomatis
+ * utama, dan menjadikan alamat utama akan melepas utama yang lain.
+ */
+export function pasangAlamat(
+  daftar: AlamatPelanggan[],
+  form: AlamatPelanggan,
+  idBaru: string,
+): AlamatPelanggan[] {
+  const lama = daftar.find((a) => a.id === form.id);
+  const item: AlamatPelanggan = {
+    ...form,
+    id: form.id || idBaru,
+    utama: form.utama || Boolean(lama?.utama) || daftar.length === 0,
+  };
+  const lain = daftar.map((a) => (item.utama ? { ...a, utama: false } : a));
+  return lama
+    ? lain.map((a) => (a.id === item.id ? item : a))
+    : [...lain, item];
+}

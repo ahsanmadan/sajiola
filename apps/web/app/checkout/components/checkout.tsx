@@ -1,0 +1,527 @@
+"use client";
+
+import { MotionConfig } from "motion/react";
+import Link from "next/link";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
+import {
+  isian,
+  judul,
+  tepi,
+  tombolGaris,
+  tombolGelap,
+  tombolTeks,
+} from "../../_pelanggan/gaya";
+import type { Halaman } from "../../_pelanggan/halaman";
+import { Kaki, Kepala } from "../../_pelanggan/kepala";
+import { fokusGalat, Kolom } from "../../_pelanggan/kolom";
+import { Tema } from "../../_pelanggan/tema";
+import {
+  buatJadwalContoh,
+  formatTanggal,
+  isoTanggal,
+  pasangAlamat,
+  tautanGoogleMaps,
+  type AlamatPelanggan,
+} from "../../akun/components/data-akun";
+import { LembarAlamat } from "../../akun/components/lembar-alamat";
+import { muatAkun, simpanAkun } from "../../akun/components/simpanan";
+import {
+  alamatToko,
+  formatRupiah,
+  kunciKeranjang,
+  type ItemKeranjang,
+  type Toko,
+} from "../../toko/components/data-toko";
+import {
+  DaftarKeranjang,
+  denganMenu,
+  hitungTotal,
+} from "../../toko/components/keranjang";
+import { useToko } from "../../toko/components/pakai-toko";
+import { muatKeranjang } from "../../toko/components/simpanan";
+import { TokoTerkunci } from "../../toko/components/toko-terkunci";
+import { opsiJamKirim, periksaJadwal } from "./jadwal-kirim";
+
+const ID_FORM = "form-checkout";
+
+const caraBayar = [
+  {
+    id: "dp",
+    label: "DP dulu",
+    keterangan: "Besar DP ditentukan penjual setelah pesanan dikonfirmasi.",
+  },
+  {
+    id: "lunas",
+    label: "Lunas sekaligus",
+    keterangan: "Dibayar penuh setelah ongkir dikonfirmasi penjual.",
+  },
+] as const;
+
+type CaraBayar = (typeof caraBayar)[number]["id"];
+
+const judulHalaman = `${judul} text-[clamp(2.25rem,4.6vw,4.5rem)] leading-[0.95]`;
+const judulBagian = `${judul} text-[clamp(1.5rem,2.2vw,2.125rem)] leading-tight`;
+const fokusPilihan =
+  "has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-(--t-tinta)";
+const kartuPilihan = `flex cursor-pointer gap-3 rounded-2xl border-2 border-(--t-garis) p-4 transition-colors hover:bg-(--t-samar) has-checked:border-(--t-tinta) has-checked:bg-(--t-langganan-muda) ${fokusPilihan}`;
+const radio =
+  "mt-0.5 size-6 shrink-0 cursor-pointer accent-(--t-tinta) outline-none";
+
+const jamTeks = (jam: string) => jam.replace(":", ".");
+
+interface PesananSelesai {
+  alamat: AlamatPelanggan;
+  tanggal: string;
+  jam: string;
+  catatan: string;
+  bayar: CaraBayar | null;
+  paket: { nama: string; porsi: number }[];
+  total: number;
+}
+
+export function Checkout({ contoh }: { contoh: Toko }) {
+  const { toko, halaman, terkunci, siap, buka } = useToko(contoh);
+  // Keranjang dan akun ada di browser, jadi isinya menunggu halaman terpasang.
+  if (!siap) return <div className="min-h-dvh bg-white" />;
+  if (terkunci) {
+    return <TokoTerkunci halaman={halaman} idToko={toko.id} onBuka={buka} />;
+  }
+  return <IsiCheckout halaman={halaman} toko={toko} />;
+}
+
+function IsiCheckout({ toko, halaman }: { toko: Toko; halaman: Halaman }) {
+  const [{ isi: keranjang, rusak }, setKeranjang] = useState(() =>
+    muatKeranjang(toko),
+  );
+  const [akun, setAkun] = useState(muatAkun);
+  const [idAlamat, setIdAlamat] = useState(
+    () => (akun.alamat.find((a) => a.utama) ?? akun.alamat[0])?.id,
+  );
+  const [formAlamat, setFormAlamat] = useState({ buka: false, urutan: 0 });
+  const [hariIni] = useState(() => isoTanggal(new Date()));
+  const [tanggal, setTanggal] = useState(() => {
+    const besok = new Date();
+    besok.setDate(besok.getDate() + 1);
+    return isoTanggal(besok);
+  });
+  const [jam, setJam] = useState("11:30");
+  const [catatan, setCatatan] = useState(() => akun.profil.pantangan.join(", "));
+  const [bayar, setBayar] = useState<CaraBayar>("dp");
+  const [galat, setGalat] = useState<{
+    alamat?: string;
+    jadwal?: string | null;
+  }>({});
+  const [selesai, setSelesai] = useState<PesananSelesai | null>(null);
+  const judulSelesai = useRef<HTMLHeadingElement>(null);
+
+  // Menu, harga, atau keranjang bisa berubah dari tab lain.
+  useEffect(() => setKeranjang(muatKeranjang(toko)), [toko]);
+
+  useEffect(() => {
+    if (!selesai) return;
+    window.scrollTo(0, 0);
+    judulSelesai.current?.focus();
+  }, [selesai]);
+
+  const { kepala, tema } = halaman;
+  const nama = kepala.atur.nama?.trim() || "Toko tanpa nama";
+  const rumah = alamatToko(toko.slug);
+  const isi = denganMenu(keranjang, toko.katalog);
+  const total = hitungTotal(isi);
+  const adaAcara = isi.some((i) => i.menu.layanan !== "Langganan");
+  const alamat = akun.alamat.find((a) => a.id === idAlamat);
+
+  function ubahKeranjang(baru: ItemKeranjang[]) {
+    setKeranjang({ isi: baru, rusak: false });
+    try {
+      window.localStorage.setItem(kunciKeranjang(toko.id), JSON.stringify(baru));
+    } catch {
+      // Penyimpanan penuh atau diblokir: perubahan berlaku di halaman ini saja.
+    }
+  }
+
+  const tambahAlamat = () =>
+    setFormAlamat((f) => ({ buka: true, urutan: f.urutan + 1 }));
+
+  function simpanAlamat(form: AlamatPelanggan) {
+    const id = `alm-${Date.now()}`;
+    const baru = { ...akun, alamat: pasangAlamat(akun.alamat, form, id) };
+    setAkun(baru);
+    simpanAkun(baru, buatJadwalContoh(new Date()));
+    setIdAlamat(id);
+    setGalat((g) => ({ ...g, alamat: undefined }));
+    setFormAlamat((f) => ({ ...f, buka: false }));
+  }
+
+  function kirim(event: FormEvent) {
+    event.preventDefault();
+    const jadwal = periksaJadwal(tanggal, jam, new Date());
+    setGalat({
+      alamat: alamat ? undefined : "Tambahkan alamat tujuan dulu.",
+      jadwal,
+    });
+    if (!alamat) {
+      tambahAlamat();
+      return;
+    }
+    if (jadwal) {
+      fokusGalat(ID_FORM);
+      return;
+    }
+    setSelesai({
+      alamat,
+      tanggal,
+      jam,
+      catatan: catatan.trim(),
+      bayar: adaAcara ? bayar : null,
+      paket: isi.map((i) => ({ nama: i.menu.nama, porsi: i.jumlahPorsi })),
+      total,
+    });
+    ubahKeranjang([]);
+  }
+
+  let badan: ReactNode;
+  if (selesai) {
+    const baris: [string, ReactNode][] = [
+      [
+        "Kirim ke",
+        `${selesai.alamat.penerima}, ${selesai.alamat.alamatLengkap}`,
+      ],
+      [
+        "Waktu kirim",
+        `${formatTanggal(selesai.tanggal)}, pukul ${jamTeks(selesai.jam)}`,
+      ],
+      [
+        "Paket",
+        selesai.paket.map((p) => `${p.porsi} porsi ${p.nama}`).join(", "),
+      ],
+      ["Alergi atau pantangan", selesai.catatan || "Tidak ada"],
+      [
+        "Cara bayar",
+        caraBayar.find((c) => c.id === selesai.bayar)?.label ??
+          "Dikonfirmasi penjual",
+      ],
+      ["Total sebelum ongkir", formatRupiah(selesai.total)],
+    ];
+    badan = (
+      <main
+        className="grid flex-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
+        id="isi"
+      >
+        <div
+          className={`bg-(--t-langganan) py-[clamp(2.5rem,6vw,6rem)] ${tepi}`}
+        >
+          <h1
+            className={`${judulHalaman} outline-none`}
+            ref={judulSelesai}
+            tabIndex={-1}
+          >
+            Simulasi pesanan selesai
+          </h1>
+          <p className="mt-5 max-w-[46ch] text-[1.125rem] leading-relaxed">
+            Pesanan ini belum dikirim ke {nama} dan tidak ada pembayaran yang
+            diproses.
+          </p>
+          <Link className={`${tombolGelap} mt-7`} href={rumah}>
+            Kembali ke toko
+          </Link>
+        </div>
+        <dl className={`grid content-start py-[clamp(1.5rem,5vw,5rem)] ${tepi}`}>
+          {baris.map(([label, nilai]) => (
+            <div
+              className="border-b-2 border-(--t-langganan-muda) py-4"
+              key={label}
+            >
+              <dt className="text-(--t-sekunder)">{label}</dt>
+              <dd className="m-0 mt-1 text-[1.125rem] leading-snug font-semibold break-words">
+                {nilai}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </main>
+    );
+  } else if (!toko.menerima) {
+    badan = (
+      <main
+        className={`flex-1 bg-(--t-acara-muda) py-[clamp(2.5rem,7vw,7rem)] ${tepi}`}
+        id="isi"
+      >
+        <h1 className={judulHalaman}>Toko belum menerima pesanan</h1>
+        <p className="mt-5 max-w-[46ch] text-[1.125rem] leading-relaxed">
+          Isi keranjang Anda tetap tersimpan. Menu dan harganya masih bisa
+          dilihat di toko.
+        </p>
+        <Link className={`${tombolGelap} mt-7`} href={rumah}>
+          Kembali ke toko
+        </Link>
+      </main>
+    );
+  } else {
+    const kosong = isi.length === 0;
+    badan = (
+      <main
+        className={`grid flex-1 ${kosong ? "" : "lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]"}`}
+        id="isi"
+      >
+        {kosong ? null : (
+          <div className={`py-[clamp(1.75rem,4vw,4rem)] ${tepi}`}>
+            <h1 className={judulHalaman}>Checkout</h1>
+            <form
+              className="mt-[clamp(1.75rem,3vw,3rem)] grid gap-[clamp(2.25rem,4vw,3.5rem)]"
+              id={ID_FORM}
+              noValidate
+              onSubmit={kirim}
+            >
+              <section aria-labelledby="judul-alamat">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h2 className={judulBagian} id="judul-alamat">
+                    Kirim ke mana?
+                  </h2>
+                  <button
+                    className={tombolGaris}
+                    onClick={tambahAlamat}
+                    type="button"
+                  >
+                    Tambah alamat
+                  </button>
+                </div>
+                {toko.wilayah ? (
+                  <p className="mt-2">Wilayah antar toko ini: {toko.wilayah}</p>
+                ) : null}
+                <p
+                  className="mt-2 font-semibold text-[#b3261e] empty:hidden"
+                  role="alert"
+                >
+                  {galat.alamat}
+                </p>
+                {akun.alamat.length === 0 ? (
+                  <p className="mt-3">Belum ada alamat tersimpan.</p>
+                ) : (
+                  <ul className="mt-4 grid gap-x-4 gap-y-2 xl:grid-cols-2">
+                    {akun.alamat.map((a) => (
+                      <li className="flex flex-col items-start" key={a.id}>
+                        <label className={`${kartuPilihan} w-full flex-1`}>
+                          <input
+                            checked={a.id === idAlamat}
+                            className={radio}
+                            name="alamat"
+                            onChange={() => setIdAlamat(a.id)}
+                            type="radio"
+                          />
+                          <span className="min-w-0 break-words">
+                            <span className="block font-semibold">
+                              {a.label}
+                            </span>
+                            <span className="mt-1 block leading-snug">
+                              {a.alamatLengkap}
+                              {a.patokan ? `. ${a.patokan}` : ""}
+                            </span>
+                            <span className="mt-1 block text-[0.9375rem]">
+                              {a.penerima},{" "}
+                              <span className="whitespace-nowrap">{a.noHp}</span>
+                            </span>
+                          </span>
+                        </label>
+                        <a
+                          aria-label={`Lihat ${a.label} di Google Maps, tab baru`}
+                          className={tombolTeks}
+                          href={tautanGoogleMaps(a)}
+                          rel="noopener noreferrer"
+                          target="_blank"
+                        >
+                          Lihat peta
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+
+              <section aria-labelledby="judul-jadwal">
+                <h2 className={judulBagian} id="judul-jadwal">
+                  Kapan dikirim?
+                </h2>
+                <div className="mt-4 grid gap-5 xl:grid-cols-2">
+                  <Kolom
+                    galat={galat.jadwal ?? undefined}
+                    id="tanggal-kirim"
+                    label={adaAcara ? "Tanggal acara" : "Mulai kirim"}
+                    min={hariIni}
+                    onChange={(e) => {
+                      setTanggal(e.target.value);
+                      setGalat((g) => ({ ...g, jadwal: null }));
+                    }}
+                    required
+                    type="date"
+                    value={tanggal}
+                  />
+                  <fieldset className="min-w-0">
+                    <legend className="font-semibold">Jam kirim</legend>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {opsiJamKirim.map((j) => (
+                        <label
+                          className={`relative inline-flex min-h-12 cursor-pointer items-center rounded-full border-2 border-(--t-tinta) px-4 font-semibold tabular-nums transition-colors not-has-checked:hover:bg-(--t-samar) has-checked:bg-(--t-tinta) has-checked:text-white ${fokusPilihan}`}
+                          key={j}
+                        >
+                          <input
+                            checked={j === jam}
+                            className="sr-only"
+                            name="jam"
+                            onChange={() => {
+                              setJam(j);
+                              setGalat((g) => ({ ...g, jadwal: null }));
+                            }}
+                            type="radio"
+                          />
+                          {jamTeks(j)}
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                </div>
+                <label
+                  className="mt-5 block font-semibold"
+                  htmlFor="catatan-pantangan"
+                >
+                  Alergi atau pantangan (boleh kosong)
+                </label>
+                <textarea
+                  className={`${isian} mt-2 block py-3`}
+                  id="catatan-pantangan"
+                  maxLength={300}
+                  onChange={(e) => setCatatan(e.target.value)}
+                  placeholder="Contoh: tanpa kacang, sambal dipisah"
+                  rows={2}
+                  value={catatan}
+                />
+              </section>
+
+              {adaAcara ? (
+                <fieldset className="min-w-0">
+                  <legend className={judulBagian}>Mau bayar bagaimana?</legend>
+                  <div className="mt-4 grid gap-4 xl:grid-cols-2">
+                    {caraBayar.map((c) => (
+                      <label className={kartuPilihan} key={c.id}>
+                        <input
+                          checked={c.id === bayar}
+                          className={radio}
+                          name="bayar"
+                          onChange={() => setBayar(c.id)}
+                          type="radio"
+                        />
+                        <span>
+                          <span className="block font-semibold">{c.label}</span>
+                          <span className="mt-1 block leading-snug">
+                            {c.keterangan}
+                          </span>
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              ) : null}
+            </form>
+          </div>
+        )}
+
+        <section
+          aria-labelledby="judul-pesanan"
+          className={`bg-(--t-samar) ${tepi}`}
+          key="pesanan"
+        >
+          <div className="py-[clamp(1.75rem,4vw,4rem)] lg:sticky lg:top-0">
+            {kosong ? (
+              <h1 className={judulHalaman} id="judul-pesanan">
+                Keranjang masih kosong
+              </h1>
+            ) : (
+              <h2 className={judulBagian} id="judul-pesanan">
+                Pesanan Anda
+              </h2>
+            )}
+            {rusak ? (
+              <p className="mt-4 rounded-xl bg-(--t-acara-muda) p-4" role="status">
+                Sebagian isi keranjang tidak terbaca atau menunya sudah tidak
+                dijual, jadi dilepas. Silakan periksa lagi pesanan Anda.
+              </p>
+            ) : null}
+            <DaftarKeranjang
+              katalog={toko.katalog}
+              keranjang={keranjang}
+              onUbah={ubahKeranjang}
+            />
+            {kosong ? (
+              <>
+                <p className="mt-5 text-[1.125rem]">
+                  Pilih paket di toko dulu, lalu kembali ke sini.
+                </p>
+                <Link className={`${tombolGelap} mt-6`} href={rumah}>
+                  Lihat menu
+                </Link>
+              </>
+            ) : (
+              <>
+                <dl className="mt-5 grid gap-2">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+                    <dt>Ongkir</dt>
+                    <dd className="m-0 font-semibold">Dikonfirmasi penjual</dd>
+                  </div>
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+                    <dt>Total sebelum ongkir</dt>
+                    <dd className={`${judul} m-0 text-[1.75rem]`}>
+                      {formatRupiah(total)}
+                    </dd>
+                  </div>
+                </dl>
+                <button
+                  className={`${tombolGelap} mt-5 w-full`}
+                  form={ID_FORM}
+                  type="submit"
+                >
+                  Kirim pesanan
+                </button>
+                <p className="mt-3 leading-snug">
+                  Masih simulasi. Pesanan tidak dikirim ke penjual dan tidak ada
+                  pembayaran.
+                </p>
+              </>
+            )}
+          </div>
+        </section>
+      </main>
+    );
+  }
+
+  return (
+    <MotionConfig reducedMotion={tema.gerak === "tenang" ? "always" : "user"}>
+      <Tema gerak={tema.gerak} huruf={tema.huruf} warna={tema.warna} />
+      <div
+        className="flex min-h-dvh flex-col overflow-x-clip bg-white text-(--t-tinta)"
+        data-gerak=""
+      >
+        <Kepala
+          toko={{ nama, logo: kepala.atur.logo || null, alamat: rumah }}
+        />
+        {badan}
+        <Kaki milikToko>
+          Akun dan alamat di halaman ini data contoh, tersimpan di perangkat
+          Anda.
+        </Kaki>
+      </div>
+      <LembarAlamat
+        alamat={null}
+        buka={formAlamat.buka}
+        key={formAlamat.urutan}
+        onSimpan={simpanAlamat}
+        onTutup={() => setFormAlamat((f) => ({ ...f, buka: false }))}
+      />
+    </MotionConfig>
+  );
+}
