@@ -233,7 +233,7 @@ export function OrdersView() {
                   href: "/dashboard/pesanan/draf/baru",
                   transitionTypes: ["nav-forward"],
                 }}
-                gambar="/assets/sajiola-empty-pesanan.png"
+                gambar="/assets/sajiola-empty-pesanan.svg"
                 judul="Belum ada pesanan"
                 keterangan="Pesanan yang masuk akan muncul di daftar ini."
               />
