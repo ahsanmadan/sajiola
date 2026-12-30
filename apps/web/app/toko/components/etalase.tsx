@@ -296,6 +296,7 @@ function IsiToko({
           />
           <LembarKeranjang
             buka={keranjangBuka}
+            idToko={toko.id}
             katalog={katalog}
             keranjang={keranjang}
             onTutup={() => setKeranjangBuka(false)}

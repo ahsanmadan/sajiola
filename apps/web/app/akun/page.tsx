@@ -20,11 +20,10 @@ import {
   buatRiwayatContoh,
   infoLangganan,
   isoTanggal,
-  KUNCI_AKUN,
+  pasangAlamat,
   perkiraanPorsiTerakhir,
   tautanGoogleMaps,
   type AlamatPelanggan,
-  type DataAkunTersimpan,
   type JadwalKirim,
   type RiwayatPesanan,
 } from "./components/data-akun";
@@ -33,7 +32,11 @@ import { LembarProfil } from "./components/lembar-profil";
 import { NamaToko } from "./components/nama-toko";
 import { Pesanan } from "./components/pesanan";
 import { PetakHari } from "./components/sakelar-hari";
-import { muatAkun, type AkunDimuat } from "./components/simpanan";
+import {
+  muatAkun,
+  simpanAkun,
+  type AkunDimuat,
+} from "./components/simpanan";
 import { SisaPorsi } from "./components/sisa-porsi";
 
 const bagian = [
@@ -91,23 +94,7 @@ export default function HalamanAkunPelanggan() {
 
   useEffect(() => {
     if (!akun || !contoh) return;
-    const data: DataAkunTersimpan = {
-      profil: akun.profil,
-      alamat: akun.alamat,
-      langganan: {
-        ...infoLangganan,
-        status: akun.status,
-        jadwalMendatang: contoh.jadwal.map((j) => ({
-          ...j,
-          dilewati: akun.dilewati.includes(j.tanggal),
-        })),
-      },
-    };
-    try {
-      window.localStorage.setItem(KUNCI_AKUN, JSON.stringify(data));
-    } catch {
-      // Penyimpanan penuh atau diblokir: perubahan berlaku di sesi ini saja.
-    }
+    simpanAkun(akun, contoh.jadwal);
   }, [akun, contoh]);
 
   const jadwal = contoh?.jadwal ?? [];
@@ -124,20 +111,10 @@ export default function HalamanAkunPelanggan() {
 
   function simpanAlamat(form: AlamatPelanggan) {
     if (!akun) return;
-    const lama = akun.alamat.find((a) => a.id === form.id);
-    const item = {
-      ...form,
-      id: form.id || `alm-${Date.now()}`,
-      utama: form.utama || Boolean(lama?.utama) || akun.alamat.length === 0,
-    };
-    const lain = akun.alamat.map((a) =>
-      item.utama ? { ...a, utama: false } : a,
-    );
-    ubahAlamat(
-      lama ? lain.map((a) => (a.id === item.id ? item : a)) : [...lain, item],
-    );
+    const sudahAda = akun.alamat.some((a) => a.id === form.id);
+    ubahAlamat(pasangAlamat(akun.alamat, form, `alm-${Date.now()}`));
     setFormAlamat((f) => f && { ...f, buka: false });
-    toast(lama ? "Alamat diperbarui" : "Alamat ditambahkan");
+    toast(sudahAda ? "Alamat diperbarui" : "Alamat ditambahkan");
   }
 
   function hapusAlamat(alamat: AlamatPelanggan) {
