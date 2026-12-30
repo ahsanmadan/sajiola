@@ -105,7 +105,7 @@ export default function PengaturanLokasi() {
     return (
       <SubHalaman
         induk="Lokasi"
-        judul="Tambahkan lokasi"
+        judul="Tambah lokasi"
         onKembali={() => setTampilan("utama")}
       >
         <Bagian judul="Detail lokasi">
@@ -410,7 +410,7 @@ export default function PengaturanLokasi() {
         aksi={
           <TombolPil onClick={() => setTampilan("tambah")}>
             <Plus aria-hidden="true" size={14} weight="bold" />
-            Lokasi
+            Tambah lokasi
           </TombolPil>
         }
       >

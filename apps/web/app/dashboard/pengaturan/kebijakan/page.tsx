@@ -248,7 +248,7 @@ export default function PengaturanKebijakan() {
       {dialogAturan ? (
         <Dialog
           buka
-          judul="Tambahkan aturan pengembalian dan pembatalan"
+          judul="Tambah aturan pengembalian dan pembatalan"
           onTutup={() => setDialogAturan(false)}
           footer={
             <>

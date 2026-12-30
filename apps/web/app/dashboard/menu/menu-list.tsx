@@ -38,6 +38,7 @@ import {
 } from "@/components/ui/tooltip";
 import { DashboardSelect } from "../components/dashboard-select";
 import { ViewAsBar, ViewAsTable, type ViewAs } from "./menu-view-as";
+import { DaftarKosong } from "../components/daftar-kosong";
 import { DashboardPageHeading } from "../components/dashboard-page-heading";
 import { MenuNavigation } from "./menu-navigation";
 import { useMenuCatalog, type MenuRecord, type MenuService, type MenuStatus } from "./menu-catalog";
@@ -395,8 +396,8 @@ export function MenuList() {
   }
 
   return (
-    <div className="px-5 py-4 sm:px-6 sm:py-5">
-      <header className="flex flex-wrap items-start justify-between gap-4">
+    <div className="px-5 py-4 sm:px-6 sm:pb-5">
+      <header className="flex min-h-7 flex-wrap items-center justify-between gap-4">
         <DashboardPageHeading
           icon={
             <HugeiconsIcon
@@ -545,7 +546,7 @@ export function MenuList() {
             </span>
             <span className="hidden items-center gap-1 md:inline-flex">
               <HugeiconsIcon aria-hidden="true" color="currentColor" icon={Add01Icon} size={14} strokeWidth={1.5} />
-              Menu
+              Tambah menu
             </span>
           </Link>
         </div>
@@ -556,9 +557,9 @@ export function MenuList() {
       <TooltipProvider delayDuration={250}>
         <div
           aria-label="Ringkasan menu"
-          className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-[13px] sm:grid-cols-[110px_1fr_1fr_1.2fr] sm:gap-0"
+          className="mt-3 grid grid-cols-1 gap-x-4 gap-y-3 text-[13px] sm:grid-cols-[110px_1fr_1fr_1.2fr] sm:gap-0"
         >
-        <div className="relative flex items-center border-r border-line pr-3">
+        <div className="relative flex items-center border-line pr-3 sm:border-r">
           <AnimatePopover.Root open={metricRangeOpen} onOpenChange={setMetricRangeOpen}>
             <AnimatePopover.Trigger asChild>
               <button
@@ -620,7 +621,7 @@ export function MenuList() {
             </AnimatePopover.Portal>
           </AnimatePopover.Root>
         </div>
-        <div className="sm:pl-4">
+        <div className="min-w-0 sm:pl-4">
           <MetricTooltip
             title="Rata-rata tingkat penjualan"
             description="Tingkat penjualan selama periode tertentu"
@@ -628,7 +629,7 @@ export function MenuList() {
           />
           <p className="mt-1 text-ink">—</p>
         </div>
-        <div>
+        <div className="min-w-0">
           <MetricTooltip
             title="Produk berdasarkan jumlah hari inventaris tersisa"
             description="Perkiraan jumlah hari sisa inventaris"
@@ -636,7 +637,7 @@ export function MenuList() {
           />
           <p className="mt-1 text-ink">Tidak ada data</p>
         </div>
-        <div>
+        <div className="min-w-0">
           <MetricTooltip
             title="Analisis produk ABC"
             description="Nilai semua unit dalam inventaris pada akhir periode yang ditentukan, berdasarkan biayanya"
@@ -726,7 +727,7 @@ export function MenuList() {
                   aria-controls="menu-filter-options"
                   aria-expanded={filtersOpen}
                   aria-label="Cari dan filter"
-                  className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted"
+                  className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted max-md:text-base"
                   onChange={(event) => setQuery(event.target.value)}
                   onFocus={() => setFiltersOpen(true)}
                   placeholder="Cari dan filter"
@@ -1098,20 +1099,13 @@ export function MenuList() {
                     Memuat menu…
                   </td>
                 </tr>
-              ) : displayedMenus.length === 0 ? (
+              ) : menus.length === 0 ? null : displayedMenus.length === 0 ? (
                 <tr>
                   <td
                     className="h-44 text-center"
                     colSpan={3 + tableColumns.filter((column) => columns[column.id]).length}
                   >
-                    {menus.length === 0 ? (
-                      <>
-                        <p className="text-base font-medium text-ink">Belum ada menu</p>
-                        <p className="mt-1 text-sm text-muted">
-                          Tambahkan menu untuk mulai mengelola katalog.
-                        </p>
-                      </>
-                    ) : showSelectedOnly ? (
+                    {showSelectedOnly ? (
                       <p className="text-sm text-muted">Belum ada menu yang dipilih.</p>
                     ) : (
                       <p className="text-sm text-muted">
@@ -1243,6 +1237,14 @@ export function MenuList() {
           </table>
         </div>
         )}
+        {ready && !viewAs && menus.length === 0 ? (
+          <DaftarKosong
+            aksi={{ label: "Tambah menu", href: "/dashboard/menu/baru" }}
+            gambar="/assets/sajiola-empty-menu.svg"
+            judul="Belum ada menu"
+            keterangan="Tambahkan menu untuk mulai mengelola katalog."
+          />
+        ) : null}
       </section>
       {viewAs ? (
         <ViewAsBar locations={locations} onChange={setViewAs} onClose={closeViewAs} view={viewAs} />

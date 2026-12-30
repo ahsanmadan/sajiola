@@ -1,7 +1,7 @@
 "use client";
 
 import { Menu } from "@animate-ui/react/primitives/base-ui/menu";
-import { DotsThree, Files, MagnifyingGlass, X } from "@phosphor-icons/react";
+import { DotsThree, Files, MagnifyingGlass, Plus, X } from "@phosphor-icons/react";
 import {
   AnimatePresence,
   motion,
@@ -45,13 +45,13 @@ import {
   muatPreferensi,
   sedangTutup,
 } from "../../../_usaha/preferensi-toko";
+import { DaftarKosong } from "../../components/daftar-kosong";
 import { DashboardPageHeading } from "../../components/dashboard-page-heading";
-import { alamatEditor, fokus, gerak, pilAbu } from "../gaya";
+import { alamatEditor, bilahAtas, fokus, gerak, pilAbu, pilHitam } from "../gaya";
 import { Status } from "./status";
 
 const saringan = ["Semua", "Terlihat", "Tersembunyi", "Draf"] as const;
 const urutan = ["Terbaru diubah", "Judul"] as const;
-const utama = `inline-flex h-8 cursor-pointer items-center justify-center rounded-full bg-[#1a1a1a] px-3.5 text-[13px] leading-5 font-semibold text-white transition-colors hover:bg-[#2e2e2e] max-md:h-11 ${gerak} ${fokus}`;
 const isiMenu =
   "flex min-h-8 cursor-pointer items-center rounded-lg px-2 text-[13px] leading-5 text-[#101010] no-underline outline-none data-highlighted:bg-[#f2f2f2] max-md:min-h-11";
 const centang = "size-4 cursor-pointer accent-[#1a1a1a]";
@@ -185,17 +185,18 @@ export function DaftarHalaman() {
       reducedMotion="user"
       transition={{ duration: diam ? 0 : 0.3, ease: [0.2, 0.8, 0, 1] }}
     >
-      <header className="sticky top-0 z-20 flex min-h-14 flex-wrap items-center justify-between gap-2 border-b border-[#ebebeb] bg-white px-4 py-2 md:rounded-t-2xl">
+      <header className={bilahAtas}>
         <DashboardPageHeading
           icon={<Files aria-hidden="true" size={20} />}
           title="Halaman"
         />
         <button
-          className={utama}
+          className={pilHitam}
           onClick={() => setTambah(true)}
           ref={tombolTambah}
           type="button"
         >
+          <Plus aria-hidden="true" size={14} />
           Tambah halaman
         </button>
       </header>
@@ -221,25 +222,12 @@ export function DaftarHalaman() {
             ) : null}
 
             {semua.length === 0 ? (
-              <div className="flex flex-col items-center gap-3 rounded-[20px] border border-[#ebebeb] px-4 py-10 text-center">
-                <Image
-                  alt=""
-                  height={180}
-                  src="/assets/toko-online/halaman-kosong.webp"
-                  width={180}
-                />
-                <p className="max-w-sm text-[13px] leading-5 text-[#4a4a4a]">
-                  Belum ada halaman tambahan. Buat halaman seperti Tentang kami
-                  atau Kontak.
-                </p>
-                <button
-                  className={utama}
-                  onClick={() => setTambah(true)}
-                  type="button"
-                >
-                  Tambah halaman
-                </button>
-              </div>
+              <DaftarKosong
+                aksi={{ label: "Tambah halaman", onClick: () => setTambah(true) }}
+                gambar="/assets/toko-online/halaman-kosong.svg"
+                judul="Belum ada halaman tambahan"
+                keterangan="Tambahkan halaman seperti Tentang kami atau Kontak."
+              />
             ) : (
               <div className="rounded-[20px] shadow-[0_0_0_1px_rgba(0,0,0,0.08),0_1px_3px_rgba(0,0,0,0.06)]">
                 <div className="flex flex-wrap items-center gap-2 border-b border-[#ebebeb] p-2">
@@ -411,9 +399,9 @@ export function DaftarHalaman() {
                             </label>
                             <Image
                               alt=""
-                              className="h-10 w-14 shrink-0 rounded-md bg-[#eef1ec] object-contain p-0.5"
+                              className="h-10 w-14 shrink-0 rounded-md bg-[#f6f6f7] object-contain p-0.5"
                               height={40}
-                              src={`/assets/toko-online/templat-${h.templat}.webp`}
+                              src={`/assets/toko-online/templat-${h.templat}.svg`}
                               width={56}
                             />
                             <div className="min-w-0 flex-1 text-[13px] leading-5">
@@ -570,9 +558,9 @@ export function DaftarHalaman() {
               >
                 <Image
                   alt=""
-                  className="aspect-[8/5] h-auto w-full bg-[#eef1ec] object-contain p-2"
+                  className="aspect-[8/5] h-auto w-full bg-[#f6f6f7] object-contain p-2"
                   height={200}
-                  src={`/assets/toko-online/templat-${t.id}.webp`}
+                  src={`/assets/toko-online/templat-${t.id}.svg`}
                   width={320}
                 />
                 <span className="block p-3 text-[13px] leading-5">

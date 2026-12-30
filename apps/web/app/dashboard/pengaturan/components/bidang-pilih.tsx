@@ -50,7 +50,7 @@ export function BidangPilih({
               if (typeof value === "string") onChange?.(value);
             }}
           >
-            <SelectTrigger className="w-full" id={id}>
+            <SelectTrigger className="w-full !rounded-[10px]" id={id}>
               <SelectValue placeholder={placeholder} />
             </SelectTrigger>
             <SelectContent>

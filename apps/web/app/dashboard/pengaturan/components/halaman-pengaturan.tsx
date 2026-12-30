@@ -23,8 +23,8 @@ export function HalamanPengaturan({
   children?: ReactNode;
 }) {
   return (
-    <div className="masuk-halaman mx-auto w-full max-w-[784px] px-8 py-10">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="masuk-halaman mx-auto w-full max-w-[784px] px-8 pt-9 pb-10">
+      <div className="flex min-h-7 flex-wrap items-center justify-between gap-3">
         <DashboardPageHeading icon={ikon} title={judul} />
         {aksi ? <div className="flex items-center gap-2">{aksi}</div> : null}
       </div>

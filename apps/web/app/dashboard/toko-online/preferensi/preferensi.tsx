@@ -37,7 +37,7 @@ import { DashboardPageHeading } from "../../components/dashboard-page-heading";
 import { Bagian, Kartu, Sakelar } from "../../pengaturan/components/potongan";
 import { BilahSimpan } from "../bilah-simpan";
 import { namaToko } from "../data";
-import { pilAbu } from "../gaya";
+import { bilahAtas, pilAbu } from "../gaya";
 import { Isian } from "../isian";
 import { KartuTautan } from "../kartu-tautan";
 
@@ -67,7 +67,7 @@ export function Preferensi() {
   }, []);
 
   const kepala = (
-    <header className="sticky top-0 z-20 flex min-h-14 items-center border-b border-[#ebebeb] bg-white px-4 py-2 md:rounded-t-2xl">
+    <header className={bilahAtas}>
       <DashboardPageHeading
         icon={<SlidersHorizontal aria-hidden="true" size={20} />}
         title="Preferensi"

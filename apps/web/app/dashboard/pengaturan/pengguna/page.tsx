@@ -101,7 +101,7 @@ export default function PengaturanPengguna() {
     return (
       <SubHalaman
         induk="Pengguna"
-        judul="Tambahkan pengguna"
+        judul="Tambah pengguna"
         onKembali={() => setTampilan("daftar")}
       >
         <Bagian judul="Detail pengguna">
@@ -181,7 +181,7 @@ export default function PengaturanPengguna() {
               onClick={tambahAnggota}
               gelap
             >
-              Tambahkan
+              Tambah
             </TombolPil>
           </div>
         </Bagian>
@@ -407,7 +407,7 @@ export default function PengaturanPengguna() {
           </TombolPil>
           <TombolPil gelap onClick={() => setTampilan("tambah")}>
             <Plus aria-hidden="true" size={14} weight="bold" />
-            Pengguna
+            Tambah pengguna
           </TombolPil>
         </>
       }

@@ -12,6 +12,7 @@ import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
+import { DaftarKosong } from "../components/daftar-kosong";
 import { DashboardPageHeading } from "../components/dashboard-page-heading";
 import { DashboardSelect } from "../components/dashboard-select";
 import {
@@ -152,7 +153,7 @@ export function MenuInventory() {
   );
 
   return (
-    <div className="px-5 py-4 sm:px-6 sm:py-5">
+    <div className="px-5 py-4 sm:px-6 sm:pb-5">
       <div className="pointer-events-none sticky top-2 z-50 h-0">
         <div
           aria-hidden={!dirty}
@@ -166,10 +167,10 @@ export function MenuInventory() {
             className={`flex items-center gap-3 rounded-full bg-[#101010] p-1 pl-3 text-white shadow-[0_12px_28px_rgba(0,0,0,0.24)] ${shake ? "menu-savebar-shake" : ""}`}
             key={shake}
           >
-            <span className="whitespace-nowrap text-[13px] font-medium">
+            <span className="min-w-0 truncate text-[13px] font-medium">
               {invalid ? "Isi angka 0 atau lebih" : `${changes.length} perubahan belum disimpan`}
             </span>
-            <div className="flex items-center gap-1">
+            <div className="flex shrink-0 items-center gap-1">
               <button
                 className={`inline-flex h-7 cursor-pointer items-center rounded-full bg-[#303030] px-3 text-[13px] font-medium hover:bg-[#3a3a3a] ${focusRing}`}
                 onClick={() => setDrafts({})}
@@ -190,7 +191,7 @@ export function MenuInventory() {
         </div>
       </div>
 
-      <header className="flex flex-wrap items-center justify-between gap-3">
+      <header className="flex min-h-7 flex-wrap items-center justify-between gap-3">
         <DashboardPageHeading
           icon={<HugeiconsIcon aria-hidden="true" color="currentColor" icon={Package01Icon} size={20} strokeWidth={1.5} />}
           title="Inventaris porsi"
@@ -200,8 +201,8 @@ export function MenuInventory() {
           <span className="sr-only">Lokasi inventaris</span>
           <DashboardSelect
             alignItemWithTrigger={false}
-            className="min-w-40"
-            height={32}
+            className="min-w-40 max-md:!h-8"
+            height={28}
             id="menu-inventory-location"
             label="Lokasi inventaris"
             onChange={setLocationId}
@@ -224,15 +225,12 @@ export function MenuInventory() {
           Memuat inventaris…
         </p>
       ) : menus.length === 0 ? (
-        <div className="grid justify-items-center gap-2 px-6 py-10 text-center">
-          <h2 className="text-sm font-semibold text-ink">Belum ada inventaris menu</h2>
-          <p className="max-w-sm text-sm leading-5 text-muted">
-            Tambahkan menu terlebih dahulu. Jumlah porsi awalnya akan dimulai dari 0.
-          </p>
-          <Link className={`mt-1 text-sm font-medium text-ink underline ${focusRing}`} href="/dashboard/menu/baru">
-            Tambah menu
-          </Link>
-        </div>
+        <DaftarKosong
+          aksi={{ label: "Tambah menu", href: "/dashboard/menu/baru" }}
+          gambar="/assets/sajiola-empty-inventaris.svg"
+          judul="Belum ada porsi untuk diatur"
+          keterangan="Tambahkan menu dulu. Jumlah porsinya dimulai dari 0."
+        />
       ) : !location ? (
         <p className="px-4 py-8 text-center text-sm text-muted" role="status">
           Belum ada lokasi aktif.
@@ -267,7 +265,7 @@ export function MenuInventory() {
             <HugeiconsIcon aria-hidden="true" className="ml-1 shrink-0 text-muted" color="currentColor" icon={Search01Icon} size={17} strokeWidth={1.5} />
             <input
               aria-label="Cari menu"
-              className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted"
+              className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted max-md:text-base"
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Cari menu"
               type="search"
@@ -276,13 +274,13 @@ export function MenuInventory() {
           </div>
 
           <form className="mt-3 overflow-x-auto" id="inventory-form" noValidate onSubmit={save}>
-            <table className="w-full min-w-[560px] border-separate border-spacing-0 text-left text-[13px]">
+            <table className="w-full border-separate sm:min-w-[560px] border-spacing-0 text-left text-[13px]">
               <caption className="sr-only">Jumlah porsi yang tersedia di {location.name}</caption>
               <thead>
                 <tr className="bg-[#f3f4f3] text-muted">
-                  <th className="rounded-l-lg px-3 py-3 font-medium" scope="col">Menu</th>
-                  <th className="w-44 px-3 py-3 font-medium" scope="col">Status</th>
-                  <th className="w-64 rounded-r-lg px-3 py-3 font-medium" scope="col">Porsi tersedia</th>
+                  <th className="rounded-l-lg px-3 py-3 max-sm:px-2 font-medium" scope="col">Menu</th>
+                  <th className="w-44 max-sm:hidden px-3 py-3 font-medium" scope="col">Status</th>
+                  <th className="w-64 rounded-r-lg px-3 py-3 max-sm:w-px max-sm:px-2 max-sm:whitespace-nowrap font-medium" scope="col">Porsi tersedia</th>
                 </tr>
               </thead>
               <tbody>
@@ -294,7 +292,7 @@ export function MenuInventory() {
                   const name = variant ? `${menu.name}, ${variant.label}` : menu.name;
                   return (
                     <tr className="hover:bg-[#fafafa]" key={key}>
-                      <th className="border-b border-line px-3 py-2 text-left font-medium text-ink" scope="row">
+                      <th className="border-b border-line px-3 py-2 max-sm:px-2 text-left font-medium text-ink" scope="row">
                         <span className="flex items-center gap-3">
                           {menu.imageDataUrl ? (
                             <Image alt="" className="size-11 shrink-0 rounded-lg bg-[#f5f6f5] object-cover" height={44} src={menu.imageDataUrl} unoptimized width={44} />
@@ -311,15 +309,18 @@ export function MenuInventory() {
                               {variant ? `${menu.optionName}: ${variant.label}, ` : ""}
                               {menu.portionLabel}
                             </span>
+                            <span className="mt-1 inline-flex rounded-md bg-[#f0f1f0] px-1.5 py-0.5 text-xs font-normal text-ink sm:hidden">
+                              {menu.status}
+                            </span>
                           </span>
                         </span>
                       </th>
-                      <td className="border-b border-line px-3 py-2">
+                      <td className="border-b border-line px-3 py-2 max-sm:hidden">
                         <span className="inline-flex rounded-md bg-[#f0f1f0] px-2 py-1 text-xs text-ink">{menu.status}</span>
                       </td>
-                      <td className="border-b border-line px-3 py-2">
+                      <td className="border-b border-line px-3 py-2 max-sm:px-2">
                         {menu.inventoryTracked ? (
-                          <span className="flex items-center gap-3">
+                          <span className="flex items-center gap-3 max-sm:flex-col max-sm:items-start max-sm:gap-1">
                             <span className={`inline-flex items-center overflow-hidden rounded-lg border ${quantity === null ? "border-[#c0392b]" : "border-line"}`}>
                               <StepButton
                                 disabled={quantity === null || quantity === 0}
@@ -330,7 +331,7 @@ export function MenuInventory() {
                               <input
                                 aria-invalid={quantity === null}
                                 aria-label={`Porsi tersedia untuk ${name}`}
-                                className={`h-8 w-16 border-x border-line bg-white text-center text-sm tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-accent/40 focus-visible:ring-inset ${quantity === 0 ? "text-[#c0392b]" : "text-ink"}`}
+                                className={`h-8 w-16 border-x border-line bg-white text-center text-sm max-md:text-base max-sm:w-12 tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-accent/40 focus-visible:ring-inset ${quantity === 0 ? "text-[#c0392b]" : "text-ink"}`}
                                 inputMode="numeric"
                                 onChange={(event) => setDraft(key, event.target.value, before)}
                                 type="text"

@@ -10,17 +10,20 @@ export function CustomerContactFields({
   value,
   errors = {},
   onChange,
+  dialog = false,
 }: {
   idPrefix: string;
   value: ContactValues;
   errors?: Partial<Record<ContactField, string>>;
   onChange: (field: ContactField, value: string) => void;
+  /** Kolom di dalam dialog 40 px, di halaman 32 px. */
+  dialog?: boolean;
 }) {
-  const fieldClassName =
-    "mt-1.5 h-10 w-full rounded-[10px] border border-[#d8d8d8] bg-white px-3 text-sm text-ink outline-none focus:border-[#111] focus:ring-2 focus:ring-[#111]/10";
+  const inputClassName = `${dialog ? "h-10" : "h-8 max-md:h-10"} rounded-[10px] border border-[#d8d8d8] bg-white px-3 text-sm text-ink outline-none focus:border-[#111] focus:ring-2 focus:ring-[#111]/10 max-md:text-base`;
+  const fieldClassName = `mt-1.5 w-full ${inputClassName}`;
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <label className="block text-[13px] font-medium text-ink" htmlFor={`${idPrefix}-first-name`}>
           Nama depan
@@ -87,8 +90,8 @@ export function CustomerContactFields({
         <div className="mt-1.5 flex min-w-0 gap-2">
           <DashboardSelect
             alignItemWithTrigger={false}
-            className="w-[150px] shrink-0"
-            height={40}
+            className="w-[150px] shrink-0 max-md:!h-10"
+            height={dialog ? 40 : 32}
             id={`${idPrefix}-phone-country`}
             label="Kode negara telepon"
             onChange={(nextValue) => onChange("phoneCountryCode", nextValue)}
@@ -99,7 +102,7 @@ export function CustomerContactFields({
             aria-describedby={errors.phone ? `${idPrefix}-phone-error` : undefined}
             aria-invalid={Boolean(errors.phone)}
             autoComplete="tel-national"
-            className="h-10 min-w-0 flex-1 rounded-[10px] border border-[#d8d8d8] bg-white px-3 text-sm text-ink outline-none focus:border-[#111] focus:ring-2 focus:ring-[#111]/10"
+            className={`min-w-0 flex-1 ${inputClassName}`}
             id={`${idPrefix}-phone`}
             inputMode="tel"
             maxLength={40}

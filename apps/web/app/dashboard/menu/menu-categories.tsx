@@ -40,6 +40,7 @@ import {
 } from "@animate-ui/react/primitives/react-aria";
 import { Combobox } from "@animate-ui/react/primitives/base-ui/combobox";
 import { Combobox as BaseCombobox } from "@base-ui/react/combobox";
+import { DaftarKosong } from "../components/daftar-kosong";
 import { DashboardPageHeading } from "../components/dashboard-page-heading";
 import { DashboardSelect } from "../components/dashboard-select";
 import { MenuNavigation } from "./menu-navigation";
@@ -716,8 +717,8 @@ export function MenuCategories() {
       }}
       open={dialogMode === "saved-view"}
     >
-      <div className="px-5 py-4 sm:px-6 sm:py-5">
-        <header className="flex flex-wrap items-center justify-between gap-4">
+      <div className="px-5 py-4 sm:px-6 sm:pb-5">
+        <header className="flex min-h-7 flex-wrap items-center justify-between gap-4">
           <DashboardPageHeading
             icon={
               <HugeiconsIcon
@@ -761,7 +762,7 @@ export function MenuCategories() {
                   aria-invalid={Boolean(error)}
                   autoComplete="off"
                   autoFocus
-                  className="h-6 min-w-[6ch] border-0 bg-transparent p-0 text-xs text-ink outline-none focus:outline-none focus-visible:ring-0"
+                  className="h-6 min-w-[6ch] border-0 bg-transparent p-0 text-xs text-ink outline-none focus:outline-none focus-visible:ring-0 max-md:text-base"
                   id="kategori-menu-name"
                   maxLength={80}
                   onChange={(event) => {
@@ -782,10 +783,10 @@ export function MenuCategories() {
                   }}
                 />
                 <button
-                  aria-label="Tambahkan kategori"
+                  aria-label="Tambah kategori"
                   className={`grid size-6 shrink-0 cursor-pointer place-items-center rounded-full bg-black text-white transition-colors hover:bg-[#303030] active:bg-[#1a1a1a] disabled:cursor-not-allowed disabled:opacity-40 ${buttonMotion}`}
                   disabled={!ready || !name.trim()}
-                  title="Tambahkan kategori"
+                  title="Tambah kategori"
                   type="submit"
                 >
                   <HugeiconsIcon aria-hidden="true" color="currentColor" icon={Add01Icon} size={15} strokeWidth={1.5} />
@@ -889,7 +890,7 @@ export function MenuCategories() {
             />
             <input
               aria-label="Cari dan filter kategori"
-              className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted"
+              className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted max-md:text-base"
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Cari dan filter"
               ref={searchRef}
@@ -1309,17 +1310,15 @@ export function MenuCategories() {
                       Memuat kategori…
                     </td>
                   </tr>
-                ) : displayedCategories.length === 0 ? (
+                ) : categories.length === 0 ? null : displayedCategories.length === 0 ? (
                   <tr>
                     <td
                       className="h-44 text-center text-sm text-muted"
                       colSpan={menuCountVisible ? 5 : 4}
                     >
-                      {categories.length === 0
-                        ? "Belum ada kategori. Tambahkan kategori untuk mulai mengelompokkan menu."
-                        : showSelectedOnly
-                          ? "Belum ada kategori yang dipilih."
-                          : "Tidak ada kategori yang cocok. Ubah pencarian atau filter."}
+                      {showSelectedOnly
+                        ? "Belum ada kategori yang dipilih."
+                        : "Tidak ada kategori yang cocok. Ubah pencarian atau filter."}
                     </td>
                   </tr>
                 ) : (
@@ -1414,6 +1413,14 @@ export function MenuCategories() {
               </tbody>
           </table>
         </div>
+        {ready && categories.length === 0 ? (
+          <DaftarKosong
+            aksi={{ label: "Tambah kategori", onClick: () => setCategoryInputOpen(true) }}
+            gambar="/assets/sajiola-empty-kategori.svg"
+            judul="Belum ada kategori"
+            keterangan="Tambahkan kategori untuk mengelompokkan menu."
+          />
+        ) : null}
         </section>
       </div>
       <AnimateDialog.Portal>
@@ -1446,7 +1453,7 @@ export function MenuCategories() {
                   aria-invalid={Boolean(saveViewError)}
                   autoComplete="off"
                   autoFocus
-                  className="mt-1.5 h-9 w-full rounded-lg border border-line px-3 text-sm font-normal text-ink outline-none focus-visible:border-[#767d76] focus-visible:ring-2 focus-visible:ring-accent/20"
+                  className="mt-1.5 h-9 w-full rounded-lg border border-line px-3 text-sm font-normal text-ink outline-none focus-visible:border-[#767d76] focus-visible:ring-2 focus-visible:ring-accent/20 max-md:text-base"
                   id="kategori-view-name"
                   maxLength={80}
                   onChange={(event) => {
