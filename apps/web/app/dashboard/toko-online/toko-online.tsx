@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { muatAkses, type AksesToko } from "@/app/_pelanggan/akses-toko";
 import type { Halaman } from "@/app/_pelanggan/halaman";
@@ -15,7 +16,7 @@ import { DashboardPageHeading } from "../components/dashboard-page-heading";
 import { TokoOnlineIcon } from "../components/toko-online-icon";
 import { useMenuCatalog } from "../menu/menu-catalog";
 import { Akses } from "./akses";
-import { alamatEditor, pilTerang } from "./gaya";
+import { alamatEditor, pilAbu, pilTerang } from "./gaya";
 import { KartuToko } from "./kartu-toko";
 import { PilihTema } from "./pilih-tema";
 
@@ -82,6 +83,15 @@ export function TokoOnline() {
       </header>
 
       <div className="masuk-halaman mx-auto w-full max-w-[997px] px-4 py-6 md:py-8">
+        {/* Ponsel tidak punya menu samping. */}
+        <nav aria-label="Bagian toko online" className="mb-4 flex gap-2 md:hidden">
+          <Link className={pilAbu} href="/dashboard/toko-online/halaman">
+            Halaman
+          </Link>
+          <Link className={pilAbu} href="/dashboard/toko-online/preferensi">
+            Preferensi
+          </Link>
+        </nav>
         {data ? (
           <>
             <KartuToko
