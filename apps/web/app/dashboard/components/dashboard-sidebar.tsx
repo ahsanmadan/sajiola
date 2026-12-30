@@ -12,6 +12,7 @@ import {
   RepeatIcon,
   RiceBowl01Icon,
   Settings01Icon,
+  Store01Icon,
   SidebarLeftIcon,
   ShoppingBag01Icon,
   UserGroupIcon,
@@ -148,6 +149,7 @@ function NavSubLink({
 export function DashboardSidebar({ current }: { current: string }) {
   const { open, toggleSidebar } = useSidebar();
   const agentikAktif = current.startsWith("/dashboard/agentik");
+  const tokoAktif = current.startsWith("/dashboard/toko-online");
 
   return (
     <>
@@ -339,7 +341,7 @@ export function DashboardSidebar({ current }: { current: string }) {
               <li className={`relative mt-2 ${hanyaLebar}`}>
                 <div
                   className={`flex h-[30px] items-center px-3 text-[11px] font-medium ${
-                    agentikAktif
+                    agentikAktif || tokoAktif
                       ? "text-white"
                       : "text-white/60"
                   }`}
@@ -350,6 +352,27 @@ export function DashboardSidebar({ current }: { current: string }) {
                   aria-label="Subnavigasi saluran penjualan"
                   className="mt-1 flex flex-col gap-0.5"
                 >
+                  <li>
+                    <Link
+                      aria-current={tokoAktif ? "page" : undefined}
+                      className={`flex h-[30px] items-center gap-4 rounded-[0.75rem] px-3 text-[12px] no-underline transition-colors duration-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70 ${
+                        tokoAktif
+                          ? "bg-gradient-to-b from-[#303030] to-[#202020] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_1px_2px_rgba(0,0,0,0.24)]"
+                          : "text-white/60 hover:bg-[#1a1a1a] hover:text-white"
+                      }`}
+                      href="/dashboard/toko-online"
+                    >
+                      <HugeiconsIcon
+                        aria-hidden="true"
+                        className="shrink-0"
+                        color="currentColor"
+                        icon={Store01Icon}
+                        size={16}
+                        strokeWidth={1.5}
+                      />
+                      Toko online
+                    </Link>
+                  </li>
                   <li>
                     <Link
                       aria-current={current === "/dashboard/agentik" ? "page" : undefined}
