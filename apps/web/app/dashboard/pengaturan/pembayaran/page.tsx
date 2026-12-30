@@ -122,7 +122,7 @@ export default function PengaturanPembayaran() {
     return (
       <SubHalaman
         induk="Pembayaran"
-        judul="Tambahkan metode pembayaran"
+        judul="Tambah metode pembayaran"
         onKembali={() => setTampilan("utama")}
       >
         <Kartu>
@@ -369,7 +369,7 @@ export default function PengaturanPembayaran() {
       {dialogManual ? (
         <Dialog
           buka
-          judul="Tambahkan metode pembayaran manual"
+          judul="Tambah metode pembayaran manual"
           onTutup={() => setDialogManual(false)}
           footer={
             <>

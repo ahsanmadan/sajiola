@@ -7,7 +7,6 @@ import {
   ShoppingBag01Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { ID_USAHA } from "../../_usaha/pengaturan-usaha";
@@ -17,6 +16,7 @@ import {
   totalPesanan,
   type Pesanan,
 } from "../../_usaha/pesanan";
+import { DaftarKosong } from "../components/daftar-kosong";
 import { DashboardPageHeading } from "../components/dashboard-page-heading";
 import { formatRupiah } from "../menu/menu-utils";
 import {
@@ -67,15 +67,9 @@ export function OrdersView() {
   );
   const dipilih = pesanan?.find((p) => p.id === terbuka);
 
-  const judulKosong = kunci
-    ? "Tidak ada pesanan yang cocok"
-    : tampilan === "Semua"
-      ? "Belum ada pesanan"
-      : `Belum ada pesanan: ${tampilan.toLowerCase()}`;
-
   return (
-    <div className="px-5 py-4 sm:px-6 sm:py-5">
-      <header className="flex flex-wrap items-start justify-between gap-4">
+    <div className="px-5 py-4 sm:px-6 sm:pb-5">
+      <header className="flex min-h-7 flex-wrap items-center justify-between gap-4">
         <div>
           <DashboardPageHeading
             icon={
@@ -139,7 +133,7 @@ export function OrdersView() {
               />
               <span className="sr-only">Cari pesanan</span>
               <input
-                className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted"
+                className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted max-md:text-base"
                 onChange={(event) => setPencarian(event.target.value)}
                 placeholder="Cari pesanan"
                 type="search"
@@ -231,23 +225,25 @@ export function OrdersView() {
           </table>
         </div>
         {pesanan !== null && tampil.length === 0 ? (
-          <div
-            aria-live="polite"
-            className="mx-auto flex max-w-md flex-col items-center px-4 py-10 text-center"
-          >
-            <Image
-              alt=""
-              className="size-[226px] max-w-full object-contain"
-              height={226}
-              src="/assets/sajiola-empty-pesanan.png"
-              width={226}
-            />
-            <h2 className="mt-4 text-base font-semibold text-ink">{judulKosong}</h2>
-            <p className="mt-1.5 text-sm leading-5 text-muted">
-              {kunci
-                ? "Coba kata kunci lain."
-                : "Pesanan yang masuk akan muncul di daftar ini."}
-            </p>
+          <div aria-live="polite">
+            {pesanan.length === 0 ? (
+              <DaftarKosong
+                aksi={{
+                  label: "Buat draf pesanan",
+                  href: "/dashboard/pesanan/draf/baru",
+                  transitionTypes: ["nav-forward"],
+                }}
+                gambar="/assets/sajiola-empty-pesanan.png"
+                judul="Belum ada pesanan"
+                keterangan="Pesanan yang masuk akan muncul di daftar ini."
+              />
+            ) : (
+              <p className="px-4 py-12 text-center text-sm text-muted">
+                {kunci
+                  ? "Tidak ada pesanan yang cocok. Coba kata kunci lain."
+                  : `Belum ada pesanan: ${tampilan.toLowerCase()}.`}
+              </p>
+            )}
           </div>
         ) : null}
       </section>

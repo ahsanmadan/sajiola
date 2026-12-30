@@ -65,14 +65,14 @@ const grupPintasan: {
   {
     judul: "Menambahkan item ke usaha Anda",
     baris: [
-      { label: "Tambahkan menu", kunci: ["A", "M"] },
-      { label: "Tambahkan paket langganan", kunci: ["A", "L"] },
-      { label: "Tambahkan paket acara", kunci: ["A", "E"] },
-      { label: "Tambahkan pesanan", kunci: ["A", "O"] },
-      { label: "Tambahkan pelanggan", kunci: ["A", "U"] },
-      { label: "Tambahkan wilayah antar", kunci: ["A", "W"] },
-      { label: "Tambahkan jadwal libur", kunci: ["A", "H"] },
-      { label: "Tambahkan promo", kunci: ["A", "D"] },
+      { label: "Tambah menu", kunci: ["A", "M"] },
+      { label: "Tambah paket langganan", kunci: ["A", "L"] },
+      { label: "Tambah paket acara", kunci: ["A", "E"] },
+      { label: "Tambah pesanan", kunci: ["A", "O"] },
+      { label: "Tambah pelanggan", kunci: ["A", "U"] },
+      { label: "Tambah wilayah antar", kunci: ["A", "W"] },
+      { label: "Tambah jadwal libur", kunci: ["A", "H"] },
+      { label: "Tambah promo", kunci: ["A", "D"] },
     ],
   },
   {

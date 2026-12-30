@@ -16,7 +16,7 @@ import { DashboardPageHeading } from "../components/dashboard-page-heading";
 import { TokoOnlineIcon } from "../components/toko-online-icon";
 import { useMenuCatalog } from "../menu/menu-catalog";
 import { Akses } from "./akses";
-import { alamatEditor, pilAbu, pilTerang } from "./gaya";
+import { alamatEditor, bilahAtas, pilAbu, pilTerang } from "./gaya";
 import { KartuToko } from "./kartu-toko";
 import { PilihTema } from "./pilih-tema";
 
@@ -58,7 +58,7 @@ export function TokoOnline() {
 
   return (
     <>
-      <header className="sticky top-0 z-20 flex min-h-14 flex-wrap items-center justify-between gap-2 border-b border-[#ebebeb] bg-white px-4 py-2 md:rounded-t-2xl">
+      <header className={bilahAtas}>
         <DashboardPageHeading
           icon={<TokoOnlineIcon aria-hidden="true" size={20} />}
           title="Toko online"

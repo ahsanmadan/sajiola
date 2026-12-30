@@ -12,7 +12,6 @@ import {
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Dialog } from "@/components/animate-ui/dialog";
-import { DashboardPageHeading } from "../components/dashboard-page-heading";
 import { DashboardSelect } from "../components/dashboard-select";
 import { CustomerContactFields } from "./customer-contact-fields";
 import {
@@ -56,7 +55,7 @@ const primaryButtonClassName =
 const secondaryButtonClassName =
   "inline-flex h-8 cursor-pointer items-center justify-center rounded-full border border-line bg-white px-3 text-sm font-medium text-ink transition-colors hover:bg-[#f5f5f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none";
 const inputClassName =
-  "h-10 w-full rounded-[10px] border border-[#d8d8d8] bg-white px-3 text-sm text-ink outline-none focus:border-[#111] focus:ring-2 focus:ring-[#111]/10";
+  "h-10 w-full rounded-[10px] border border-[#d8d8d8] bg-white px-3 text-sm text-ink outline-none focus:border-[#111] focus:ring-2 focus:ring-[#111]/10 max-md:text-base";
 
 type ContactErrorKey = "firstName" | "lastName" | "email" | "phone";
 
@@ -308,7 +307,7 @@ export function CustomerForm({ customerId }: { customerId?: string }) {
           key={saveBarShakeKey}
           role={dirty ? "status" : undefined}
         >
-          <span className="whitespace-nowrap text-[13px] font-medium">Perubahan yang belum disimpan</span>
+          <span className="min-w-0 truncate text-[13px] font-medium">Perubahan yang belum disimpan</span>
           <button
             className="inline-flex h-7 shrink-0 items-center rounded-full bg-[#303030] px-3 text-[13px] font-medium text-white transition-colors duration-100 hover:bg-[#3a3a3a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             onClick={() => {
@@ -366,29 +365,28 @@ export function CustomerForm({ customerId }: { customerId?: string }) {
               Pelanggan
             </Link>
             <span aria-hidden="true" className="text-[#4a4a4a]">/</span>
-            <span className="truncate text-sm leading-5 font-medium text-ink">{title}</span>
+            <h1 className="truncate text-sm leading-5 font-medium text-ink">{title}</h1>
           </nav>
         </header>
       </div>
 
       <div className="mx-auto mt-5 w-full max-w-[1320px] px-5 sm:px-6">
-        <DashboardPageHeading icon={null} size="large" title={title} />
         {storageWarning ? (
-          <p className="mt-3 rounded-lg border border-[#ead8a6] bg-[#fff9e9] px-3 py-2 text-sm text-[#634b00]" role="alert">
+          <p className="mb-4 rounded-lg border border-[#ead8a6] bg-[#fff9e9] px-3 py-2 text-sm text-[#634b00]" role="alert">
             {storageWarning}
           </p>
         ) : null}
 
         <form
-          className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,820px)_300px] xl:justify-center xl:gap-12"
+          className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,820px)_300px] xl:justify-center xl:gap-12"
           id="customer-form"
           noValidate
           onSubmit={submit}
         >
-          <div className="grid content-start gap-4">
+          <div className="grid grid-cols-1 content-start gap-4">
             <section className="rounded-[20px] border border-line bg-white p-4 shadow-[0_2px_12px_rgba(0,0,0,0.04)] sm:p-5">
               <h2 className="text-sm font-semibold text-ink">Gambaran umum pelanggan</h2>
-              <div className="mt-4 grid gap-4">
+              <div className="mt-4 grid grid-cols-1 gap-4">
                 <CustomerContactFields
                   errors={errors}
                   idPrefix="customer"
@@ -399,7 +397,7 @@ export function CustomerForm({ customerId }: { customerId?: string }) {
                   Bahasa
                   <DashboardSelect
                     alignItemWithTrigger={false}
-                    className="mt-1.5 w-full"
+                    className="mt-1.5 w-full max-md:!h-10"
                     height={32}
                     id="customer-language"
                     label="Bahasa"
@@ -413,7 +411,7 @@ export function CustomerForm({ customerId }: { customerId?: string }) {
                 </label>
                 <div className="border-t border-line pt-3">
                   <p className="text-[13px] font-medium text-ink">Persetujuan pemasaran</p>
-                  <div className="mt-2 grid gap-2">
+                  <div className="mt-2 grid grid-cols-1 gap-2">
                     {([
                       ["email", "Pelanggan setuju untuk menerima email pemasaran."],
                       ["sms", "Pelanggan setuju untuk menerima pesan teks pemasaran SMS."],
@@ -459,8 +457,8 @@ export function CustomerForm({ customerId }: { customerId?: string }) {
                   <h2 className="text-sm font-semibold text-ink">Alamat utama</h2>
                   <p className="mt-0.5 text-xs text-muted">Alamat untuk pengantaran pesanan pelanggan ini.</p>
                 </div>
-                <button className={secondaryButtonClassName} onClick={openAddress} type="button">
-                  {fields.primaryAddress ? "Edit alamat" : "Tambahkan alamat"}
+                <button className={`${secondaryButtonClassName} shrink-0 whitespace-nowrap`} onClick={openAddress} type="button">
+                  {fields.primaryAddress ? "Edit alamat" : "Tambah alamat"}
                 </button>
               </div>
               {fields.primaryAddress ? (
@@ -491,7 +489,7 @@ export function CustomerForm({ customerId }: { customerId?: string }) {
                 Pengaturan pajak
                 <DashboardSelect
                   alignItemWithTrigger={false}
-                  className="mt-1.5 w-full"
+                  className="mt-1.5 w-full max-md:!h-10"
                   height={32}
                   id="customer-tax-setting"
                   label="Pengaturan pajak"
@@ -515,13 +513,13 @@ export function CustomerForm({ customerId }: { customerId?: string }) {
             </section>
           </div>
 
-          <aside className="grid content-start gap-4">
+          <aside className="grid grid-cols-1 content-start gap-4">
             <section className="border-b border-line pb-4">
               <label className="block text-sm font-semibold text-ink" htmlFor="customer-note">
                 Catatan
               </label>
               <textarea
-                className="mt-2 min-h-24 w-full resize-y rounded-lg border border-line p-3 text-sm leading-5 text-ink outline-none focus-visible:border-[#767d76] focus-visible:ring-2 focus-visible:ring-accent/20"
+                className="mt-2 min-h-24 w-full resize-y rounded-[10px] border border-line p-3 text-sm leading-5 text-ink outline-none focus-visible:border-[#767d76] focus-visible:ring-2 focus-visible:ring-accent/20 max-md:text-base"
                 id="customer-note"
                 maxLength={2000}
                 onChange={(event) => setFields((current) => ({ ...current, note: event.target.value }))}
@@ -570,7 +568,7 @@ export function CustomerForm({ customerId }: { customerId?: string }) {
                     aria-labelledby="customer-tags-heading"
                     autoComplete="off"
                     autoFocus
-                    className="h-8 min-w-24 flex-1 bg-transparent px-1 text-sm text-ink outline-none placeholder:text-muted"
+                    className="h-8 min-w-24 flex-1 bg-transparent px-1 text-sm text-ink outline-none placeholder:text-muted max-md:text-base"
                     id="customer-tag-input"
                     maxLength={80}
                     onChange={(event) => {
@@ -630,7 +628,7 @@ export function CustomerForm({ customerId }: { customerId?: string }) {
 
       <Dialog
         buka={addressOpen}
-        judul={fields.primaryAddress ? "Edit alamat utama" : "Tambahkan alamat utama"}
+        judul={fields.primaryAddress ? "Edit alamat utama" : "Tambah alamat utama"}
         onTutup={() => setAddressOpen(false)}
         footer={
           <>
@@ -643,7 +641,7 @@ export function CustomerForm({ customerId }: { customerId?: string }) {
           </>
         }
       >
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {([
             ["firstName", "Nama depan"],
             ["lastName", "Nama belakang"],

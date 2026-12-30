@@ -13,6 +13,7 @@ import {
   ViewOffIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+import { DaftarKosong } from "../components/daftar-kosong";
 import { DashboardPageHeading } from "../components/dashboard-page-heading";
 import { DashboardSelect } from "../components/dashboard-select";
 import { useCustomerCatalog, type CustomerRecord } from "./customer-catalog";
@@ -66,8 +67,8 @@ export function CustomerList() {
   );
 
   return (
-    <div className="px-5 py-4 sm:px-6 sm:py-5">
-      <header className="flex flex-wrap items-start justify-between gap-4">
+    <div className="px-5 py-4 sm:px-6 sm:pb-5">
+      <header className="flex min-h-7 flex-wrap items-center justify-between gap-4">
         <DashboardPageHeading
           icon={
             <HugeiconsIcon
@@ -117,7 +118,7 @@ export function CustomerList() {
             <input
               aria-label="Cari nama, email, telepon, alamat, atau tag"
               autoComplete="off"
-              className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted"
+              className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted max-md:text-base"
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Cari dan filter"
               type="text"
@@ -196,27 +197,12 @@ export function CustomerList() {
                     Memuat pelanggan…
                   </td>
                 </tr>
-              ) : displayedCustomers.length === 0 ? (
+              ) : customers.length === 0 ? null : displayedCustomers.length === 0 ? (
                 <tr>
                   <td className="h-44 border-b border-line px-4 text-center" colSpan={columnCount}>
-                    {customers.length === 0 ? (
-                      <>
-                        <p className="text-base font-medium text-ink">Belum ada pelanggan</p>
-                        <p className="mt-1 text-sm text-muted">
-                          Tambahkan pelanggan untuk menyimpannya di toko Sajiola ini.
-                        </p>
-                        <Link
-                          className="mt-2 inline-block text-sm font-medium text-ink underline focus-visible:outline-2 focus-visible:outline-accent"
-                          href="/dashboard/pelanggan/baru"
-                        >
-                          Tambahkan pelanggan
-                        </Link>
-                      </>
-                    ) : (
-                      <p className="text-sm text-muted">
-                        Tidak ada pelanggan yang cocok. Ubah pencarian atau filter.
-                      </p>
-                    )}
+                    <p className="text-sm text-muted">
+                      Tidak ada pelanggan yang cocok. Ubah pencarian atau filter.
+                    </p>
                   </td>
                 </tr>
               ) : (
@@ -261,6 +247,14 @@ export function CustomerList() {
             </tbody>
           </table>
         </div>
+        {ready && customers.length === 0 ? (
+          <DaftarKosong
+            aksi={{ label: "Tambah pelanggan", href: "/dashboard/pelanggan/baru" }}
+            gambar="/assets/sajiola-empty-pelanggan.svg"
+            judul="Belum ada pelanggan"
+            keterangan="Tambahkan pelanggan untuk menyimpan kontak dan alamatnya."
+          />
+        ) : null}
       </section>
     </div>
   );

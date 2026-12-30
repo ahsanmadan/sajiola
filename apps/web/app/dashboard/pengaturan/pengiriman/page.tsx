@@ -352,7 +352,7 @@ export default function PengaturanPengiriman() {
                   ))}
                   <div className="mt-3">
                     <TombolPil onClick={() => setDialog("tambahKemasan")}>
-                      Tambahkan kemasan
+                      Tambah kemasan
                     </TombolPil>
                   </div>
                 </div>
@@ -530,7 +530,7 @@ export default function PengaturanPengiriman() {
       {dialog === "tambahZona" ? (
         <Dialog
           buka
-          judul="Tambahkan zona"
+          judul="Tambah zona"
           onTutup={() => setDialog(null)}
           footer={
             <>
@@ -650,7 +650,7 @@ export default function PengaturanPengiriman() {
       {dialog === "tambahKemasan" ? (
         <Dialog
           buka
-          judul="Tambahkan kemasan"
+          judul="Tambah kemasan"
           onTutup={() => setDialog(null)}
           footer={
             <>

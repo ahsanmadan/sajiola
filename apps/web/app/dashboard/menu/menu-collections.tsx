@@ -23,6 +23,7 @@ import {
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Dialog as CollectionBulkDialog } from "@/components/animate-ui/dialog";
+import { DaftarKosong } from "../components/daftar-kosong";
 import { DashboardPageHeading } from "../components/dashboard-page-heading";
 import { DashboardSelect } from "../components/dashboard-select";
 import { MenuNavigation } from "./menu-navigation";
@@ -153,8 +154,8 @@ export function MenuCollections() {
   }
 
   return (
-    <div className="px-5 py-4 sm:px-6 sm:py-5">
-      <header className="flex flex-wrap items-center justify-between gap-3">
+    <div className="px-5 py-4 sm:px-6 sm:pb-5">
+      <header className="flex min-h-7 flex-wrap items-center justify-between gap-3">
         <DashboardPageHeading
           icon={
             <HugeiconsIcon
@@ -169,12 +170,12 @@ export function MenuCollections() {
           title="Koleksi"
         />
         <Link
-          aria-label="Tambahkan koleksi"
+          aria-label="Tambah koleksi"
           className={`inline-flex h-7 items-center gap-1 rounded-full border border-black bg-black px-2.5 text-xs leading-4 font-medium text-white no-underline hover:bg-[#303030] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${buttonMotion}`}
           href="/dashboard/menu/koleksi/baru"
         >
           <HugeiconsIcon aria-hidden="true" icon={Add01Icon} size={14} strokeWidth={1.5} />
-          Tambahkan koleksi
+          Tambah koleksi
         </Link>
       </header>
 
@@ -213,7 +214,7 @@ export function MenuCollections() {
             />
             <input
               aria-label="Cari dan filter koleksi"
-              className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted"
+              className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted max-md:text-base"
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Cari dan filter"
               type="text"
@@ -542,31 +543,27 @@ export function MenuCollections() {
                   </td>
                 </tr>
               ) : null}
-              {ready && displayedCollections.length === 0 ? (
+              {ready && collectionRecords.length > 0 && displayedCollections.length === 0 ? (
                 <tr>
                   <td
                     className="border-b border-line px-4 py-12 text-center text-sm text-muted"
                     colSpan={2 + Number(columns.image) + Number(columns.count) + Number(columns.conditions) + Number(columns.channels)}
                   >
-                    {collectionRecords.length === 0
-                      ? "Belum ada koleksi. Tambahkan koleksi untuk mengelompokkan menu."
-                      : "Tidak ada koleksi yang cocok."}
-                    {collectionRecords.length === 0 ? (
-                      <div>
-                        <Link
-                          className="mt-2 inline-flex text-sm font-medium text-ink underline"
-                          href="/dashboard/menu/koleksi/baru"
-                        >
-                          Tambahkan koleksi
-                        </Link>
-                      </div>
-                    ) : null}
+                    Tidak ada koleksi yang cocok. Ubah pencarian atau filter.
                   </td>
                 </tr>
               ) : null}
             </tbody>
           </table>
         </div>
+        {ready && collectionRecords.length === 0 ? (
+          <DaftarKosong
+            aksi={{ label: "Tambah koleksi", href: "/dashboard/menu/koleksi/baru" }}
+            gambar="/assets/sajiola-empty-koleksi.svg"
+            judul="Belum ada koleksi"
+            keterangan="Tambahkan koleksi untuk menata menu yang ingin ditonjolkan."
+          />
+        ) : null}
       </section>
 
       <CollectionBulkDialog

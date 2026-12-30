@@ -24,6 +24,7 @@ Before creating a UI primitive, search these implementations and reuse the close
 | Need | Use | Import / reference |
 | --- | --- | --- |
 | Dashboard page title | `DashboardPageHeading` | Shared file: `apps/web/app/dashboard/components/dashboard-page-heading.tsx`; menu pages use `../components/dashboard-page-heading`, draft form uses `../../../components/dashboard-page-heading` |
+| Empty list (no data yet) | `DaftarKosong` | `apps/web/app/dashboard/components/daftar-kosong.tsx` |
 | Static single-value select | `DashboardSelect` | `../components/dashboard-select`; wrapper at `apps/web/app/dashboard/components/dashboard-select.tsx` |
 | Searchable or multi-select combobox | Animate UI Base UI `Combobox` | `@animate-ui/react/primitives/base-ui/combobox`; examples in `menu-categories.tsx` and `menu-form.tsx` |
 | Dialog | Sajiola `Dialog` wrapper | `@/components/animate-ui/dialog` |
@@ -97,7 +98,7 @@ Global tokens are defined in `apps/web/app/globals.css`:
 
 Approved screens also use Shopify-inspired neutrals locally (`#101010`, `#202223`, `#4a4a4a`, `#f2f2f2`, `#e5e5e5`). Keep those scoped to the matching component; do not create a new global palette.
 
-- `DashboardPageHeading` is the shared h1: base is `text-base`, `leading-[1.2]`, semibold, `tracking-[-0.025em]`; `size="large"` is 26px/32px.
+- `DashboardPageHeading` is the shared h1: `text-base`, `leading-[1.2]`, semibold, `tracking-[-0.025em]`.
 - Most dense table and form labels use 13px; ordinary body and dialog controls use 14px (`text-sm`); helper/error text uses 12px (`text-xs`).
 - The menu name field is intentionally large: 24px (`text-2xl`) with a 32px line-height.
 - A compact 28px button (`h-7`) uses 12px text (`text-xs`) with `leading-4`; use 14px icons for icon+label actions and 14–16px for icon-only actions. A 32px button (`h-8`) normally uses 14px text. The unsaved SaveBar is an observed exception: its text/buttons use 13px.
@@ -106,6 +107,18 @@ Approved screens also use Shopify-inspired neutrals locally (`#101010`, `#202223
 - Use `text-ink`, `text-muted`, `border-line`, and `accent` before introducing literal colors. Preserve page-local literal values when reproducing an approved control.
 
 ## Sizing, spacing, and surfaces
+
+### Page consistency rules
+
+`/dashboard/menu/baru` is the reference. Beranda and the store editor (`/dashboard/toko-online/atur`) are exempt.
+
+- **List page heading:** the h1 starts 24px from the top of the window on desktop. Use `px-5 py-4 sm:px-6 sm:pb-5` with a `flex min-h-7 items-center` header, so the h1 lines up with the 28px buttons and stays put when there are none, or `bilahAtas` from `toko-online/gaya.ts` for the sticky Toko online bars. Pengaturan pages use their own frame, with the h1 at 44px; its sub-pages put a back button above the h1.
+- **Header buttons:** 28px (`h-7`).
+- **Page fields and selects:** 32px, 10px radius. Dialog fields stay 40px. Search boxes and the 24px name field keep their own size.
+- **Create and edit pages:** breadcrumb only, no large title. The last breadcrumb item is the page h1.
+- **Empty list:** `DaftarKosong` with a 226px image, 16px semibold title, one 13px sentence, one 28px button. A search or filter without results stays plain text without an add button.
+- **Wording:** buttons that create data say "Tambah ...", never "Tambahkan ...". Create buttons in a page header carry a 14px plus icon. Sentences may still use "Tambahkan".
+- **Phone:** text inputs use at least 16px type (`max-md:text-base`) so iOS does not zoom. Do not shrink touch targets that are already larger than the desktop size.
 
 These are observed variants, not a new universal component scale:
 
@@ -116,14 +129,13 @@ These are observed variants, not a new universal component scale:
 | Draft form primary/secondary actions | 32px high (`h-8`), rounded-full; constants in `draft-order-form.tsx` |
 | Small icon action | Usually 28px (`size-7`); some form header actions are 32px (`size-8`) |
 | `DashboardSelect` | 32px default; 28px for `menu-metadata` |
-| Menu text/price fields | 32px (`h-8`) |
-| Draft order sidebar field | 34px (`fieldClassName` in `draft-order-form.tsx`) |
-| Modal field | 40px (`modalFieldClassName` in `draft-order-form.tsx`) |
+| Form field and select on a page | 32px (`h-8`), 10px radius |
+| Field inside a dialog | 40px (`modalFieldClassName` in `draft-order-form.tsx`) |
 | Icon | Usually 14–16px for controls; 18–20px for page/title marks |
 
 Use the page’s existing container geometry:
 
-- Menu list/category list: `px-5 py-4 sm:px-6 sm:py-5`; category and menu tables scroll horizontally and remain edge-to-edge, not wrapped in a large outer card.
+- Menu list/category list: `px-5 py-4 sm:px-6 sm:pb-5`; category and menu tables scroll horizontally and remain edge-to-edge, not wrapped in a large outer card.
 - Menu form: centered `max-w-[1320px]`; wide layout uses `820px` main content + `300px` metadata rail with `gap-12`.
 - Draft order form: centered `max-w-[70.5rem]`; main form is `lg:w-[47.5rem]`; right detail rail is `17.5rem`.
 - The mobile Menu navigation is `mt-5`, `h-8` links, a 1px bottom border, and is hidden from `md` upward (`menu-navigation.tsx`).
@@ -196,7 +208,7 @@ Use this exact shell/classes from `menu-form.tsx` rather than making a second sa
     className={`absolute top-0 left-1/2 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 transition-[opacity,transform] duration-150 ease-out motion-reduce:transition-none ${dirty ? "pointer-events-auto translate-y-0 opacity-100" : "pointer-events-none -translate-y-2 opacity-0"}`}
     inert={!dirty} role={dirty ? "status" : undefined}>
     <div className={`flex w-max max-w-full items-center gap-1.5 rounded-full bg-[#101010] p-1 pl-3 text-white shadow-[0_12px_28px_rgba(0,0,0,0.24)] ${saveBarShakeKey ? "menu-savebar-shake" : ""}`} key={saveBarShakeKey}>
-      <span className="whitespace-nowrap text-[13px] font-medium">Perubahan yang belum disimpan</span>
+      <span className="min-w-0 truncate text-[13px] font-medium">Perubahan yang belum disimpan</span>
       <button className="inline-flex h-7 shrink-0 items-center rounded-full bg-[#303030] px-3 text-[13px] font-medium text-white transition-colors duration-100 hover:bg-[#3a3a3a] disabled:cursor-wait disabled:opacity-70" disabled={saving} onClick={buangPerubahan} type="button">Buang</button>
       <button aria-busy={saving} aria-label={saving ? "Menyimpan" : "Simpan"} className="inline-flex h-7 min-w-[64px] shrink-0 items-center justify-center rounded-full bg-white px-3 text-[13px] font-medium text-[#101010] transition-colors duration-100 hover:bg-[#e5e5e5] disabled:cursor-wait" disabled={saving} form="menu-form" type="submit">Simpan</button>
     </div>

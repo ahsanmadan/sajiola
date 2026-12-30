@@ -52,6 +52,13 @@ type CollectionPopover =
 
 const buttonMotion =
   "motion-safe:transition-[background-color,border-color,box-shadow,color,scale] motion-safe:duration-150 motion-safe:ease-out motion-safe:hover:scale-[1.015] motion-safe:active:scale-[0.98] disabled:scale-100";
+// Di ponsel tindakan ini pindah ke menu "Tindakan lainnya" supaya nama terbaca.
+const tindakanKepala = [
+  { label: "Duplikat", ikon: Copy01Icon, jalankan: () => toast.message("Duplikat koleksi belum dihubungkan ke backend.") },
+  { label: "Lihat", ikon: ViewIcon, jalankan: () => toast.message("Pratinjau koleksi belum tersedia di prototipe.") },
+  { label: "Hapus koleksi", ikon: Delete01Icon, jalankan: () => toast.warning("Hapus koleksi belum dihubungkan ke backend.") },
+];
+
 const popupItemMotion =
   "motion-safe:transition-[background-color,color,scale] motion-safe:duration-150 motion-safe:ease-out motion-safe:active:scale-[0.98]";
 
@@ -338,7 +345,7 @@ export function MenuCollectionForm({ collectionId }: { collectionId?: string }) 
           role={dirty ? "status" : undefined}
         >
           <div className="flex w-max max-w-full items-center gap-1.5 rounded-full bg-[#101010] p-1 pl-3 text-white shadow-[0_12px_28px_rgba(0,0,0,0.24)]">
-            <span className="whitespace-nowrap text-[13px] font-medium">Perubahan yang belum disimpan</span>
+            <span className="min-w-0 truncate text-[13px] font-medium">Perubahan yang belum disimpan</span>
             <button
               className="inline-flex h-7 shrink-0 items-center rounded-full bg-[#303030] px-3 text-[13px] font-medium text-white transition-colors duration-100 hover:bg-[#3a3a3a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               onClick={() => {
@@ -390,36 +397,23 @@ export function MenuCollectionForm({ collectionId }: { collectionId?: string }) 
             Koleksi
           </Link>
           <span aria-hidden="true" className="text-[#4a4a4a]">/</span>
-          <span className="truncate text-sm leading-5 font-medium text-ink">
+          <h1 className="truncate text-sm leading-5 font-medium text-ink">
             {collectionId ? fields.title || "Koleksi" : "Tambah koleksi"}
-          </span>
+          </h1>
         </nav>
         {collectionId ? (
           <div className="ml-auto flex items-center gap-1">
-            <button
-              aria-label="Duplikatkan"
-              className="grid size-8 place-items-center rounded-full border border-line text-[#4a4a4a] shadow-sm hover:bg-[#f7f7f7]"
-              onClick={() => toast.message("Duplikatkan koleksi belum dihubungkan ke backend.")}
-              type="button"
-            >
-              <HugeiconsIcon aria-hidden="true" icon={Copy01Icon} size={16} strokeWidth={1.5} />
-            </button>
-            <button
-              aria-label="Lihat"
-              className="grid size-8 place-items-center rounded-full border border-line text-[#4a4a4a] shadow-sm hover:bg-[#f7f7f7]"
-              onClick={() => toast.message("Pratinjau koleksi belum tersedia di prototipe.")}
-              type="button"
-            >
-              <HugeiconsIcon aria-hidden="true" icon={ViewIcon} size={16} strokeWidth={1.5} />
-            </button>
-            <button
-              aria-label="Hapus koleksi"
-              className="grid size-8 place-items-center rounded-full border border-line text-[#4a4a4a] shadow-sm hover:bg-[#f7f7f7]"
-              onClick={() => toast.warning("Hapus koleksi belum dihubungkan ke backend.")}
-              type="button"
-            >
-              <HugeiconsIcon aria-hidden="true" icon={Delete01Icon} size={16} strokeWidth={1.5} />
-            </button>
+            {tindakanKepala.map(({ label, ikon, jalankan }) => (
+              <button
+                aria-label={label}
+                className="grid size-8 place-items-center rounded-full border border-line text-[#4a4a4a] shadow-sm hover:bg-[#f7f7f7] max-sm:hidden"
+                key={label}
+                onClick={jalankan}
+                type="button"
+              >
+                <HugeiconsIcon aria-hidden="true" icon={ikon} size={16} strokeWidth={1.5} />
+              </button>
+            ))}
             <AnimatePopover.Root
               onOpenChange={(open) => setActivePopover(open ? "header-actions" : null)}
               open={activePopover === "header-actions"}
@@ -441,6 +435,19 @@ export function MenuCollectionForm({ collectionId }: { collectionId?: string }) 
                   side="bottom"
                   sideOffset={4}
                 >
+                  {tindakanKepala.map(({ label, jalankan }) => (
+                    <button
+                      className="min-h-11 rounded-lg px-2.5 py-2 text-left text-sm text-ink transition-colors duration-100 hover:bg-[#f2f2f2] focus-visible:outline-2 focus-visible:outline-accent sm:hidden"
+                      key={label}
+                      onClick={() => {
+                        setActivePopover(null);
+                        jalankan();
+                      }}
+                      type="button"
+                    >
+                      {label}
+                    </button>
+                  ))}
                   {["Lihat aktivitas", "Arsipkan koleksi"].map((action) => (
                     <button
                       className="rounded-lg px-2.5 py-2 text-left text-sm text-ink transition-colors duration-100 hover:bg-[#f2f2f2] focus-visible:outline-2 focus-visible:outline-accent"
@@ -507,12 +514,12 @@ export function MenuCollectionForm({ collectionId }: { collectionId?: string }) 
       ) : null}
 
       <form
-        className="mx-auto mt-5 grid w-full max-w-[1320px] gap-4 px-5 sm:px-6 xl:grid-cols-[minmax(0,820px)_300px] xl:justify-center xl:gap-12"
+        className="mx-auto mt-5 grid w-full max-w-[1320px] grid-cols-1 gap-4 px-5 sm:px-6 xl:grid-cols-[minmax(0,820px)_300px] xl:justify-center xl:gap-12"
         id="menu-collection-form"
         onSubmit={submit}
       >
-        <div className="grid content-start gap-4">
-          <section aria-label="Informasi koleksi" className="grid gap-4 sm:grid-cols-[128px_minmax(0,1fr)]">
+        <div className="grid min-w-0 grid-cols-1 content-start gap-4">
+          <section aria-label="Informasi koleksi" className="grid grid-cols-1 gap-4 sm:grid-cols-[128px_minmax(0,1fr)]">
             <div>
               <label
                 className="grid aspect-square cursor-pointer place-items-center overflow-hidden rounded-[18px] border border-line bg-[#fafafa] text-center text-xs text-muted hover:bg-[#f5f5f5] focus-within:outline-2 focus-within:outline-accent"
@@ -530,7 +537,7 @@ export function MenuCollectionForm({ collectionId }: { collectionId?: string }) 
                 ) : (
                   <span className="grid justify-items-center gap-2 px-3">
                     <HugeiconsIcon aria-hidden="true" icon={Image01Icon} size={20} strokeWidth={1.5} />
-                    Tambahkan gambar
+                    Tambah gambar
                   </span>
                 )}
               </label>
@@ -669,7 +676,7 @@ export function MenuCollectionForm({ collectionId }: { collectionId?: string }) 
                   <button
                     aria-label="Tampilan kisi"
                     aria-pressed={itemView === "grid"}
-                    className={`grid h-10 w-[52px] place-items-center rounded-full text-sm ${itemView === "grid" ? "bg-white shadow-sm" : "text-muted"}`}
+                    className={`grid h-7 w-[44px] pointer-coarse:h-10 pointer-coarse:w-[52px] place-items-center rounded-full text-sm ${itemView === "grid" ? "bg-white shadow-sm" : "text-muted"}`}
                     onClick={() => setItemView("grid")}
                     type="button"
                   >
@@ -678,7 +685,7 @@ export function MenuCollectionForm({ collectionId }: { collectionId?: string }) 
                   <button
                     aria-label="Tampilan daftar"
                     aria-pressed={itemView === "list"}
-                    className={`grid h-10 w-[52px] place-items-center rounded-full text-sm ${itemView === "list" ? "bg-white shadow-sm" : "text-muted"}`}
+                    className={`grid h-7 w-[44px] pointer-coarse:h-10 pointer-coarse:w-[52px] place-items-center rounded-full text-sm ${itemView === "list" ? "bg-white shadow-sm" : "text-muted"}`}
                     onClick={() => setItemView("list")}
                     type="button"
                   >
@@ -693,7 +700,7 @@ export function MenuCollectionForm({ collectionId }: { collectionId?: string }) 
                     <button
                       aria-label="Filter menu"
                       aria-expanded={activePopover === "item-filter"}
-                      className={`grid size-10 cursor-pointer place-items-center rounded-full bg-[#f2f2f2] text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${buttonMotion}`}
+                      className={`grid size-8 pointer-coarse:size-10 cursor-pointer place-items-center rounded-full bg-[#f2f2f2] text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${buttonMotion}`}
                       type="button"
                     >
                       <HugeiconsIcon aria-hidden="true" icon={FilterHorizontalIcon} size={18} strokeWidth={1.5} />
@@ -734,7 +741,7 @@ export function MenuCollectionForm({ collectionId }: { collectionId?: string }) 
                   <AnimatePopover.Trigger asChild>
                     <button
                       aria-expanded={activePopover === "item-columns"}
-                      className={`flex h-10 cursor-pointer items-center gap-1 rounded-full bg-[#f2f2f2] px-2.5 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${buttonMotion}`}
+                      className={`flex h-8 pointer-coarse:h-10 cursor-pointer items-center gap-1 rounded-full bg-[#f2f2f2] px-2.5 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${buttonMotion}`}
                       type="button"
                     >
                       <HugeiconsIcon aria-hidden="true" icon={SidebarLeftIcon} size={16} strokeWidth={1.5} />
@@ -773,7 +780,7 @@ export function MenuCollectionForm({ collectionId }: { collectionId?: string }) 
                   <AnimatePopover.Trigger asChild>
                     <button
                       aria-expanded={activePopover === "item-sort"}
-                      className={`ml-auto flex h-10 cursor-pointer items-center gap-1.5 rounded-full bg-[#f2f2f2] px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${buttonMotion}`}
+                      className={`ml-auto flex h-8 pointer-coarse:h-10 cursor-pointer items-center gap-1.5 rounded-full bg-[#f2f2f2] px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${buttonMotion}`}
                       type="button"
                     >
                       <HugeiconsIcon aria-hidden="true" icon={ArrowUpDownIcon} size={16} strokeWidth={1.5} />
@@ -885,7 +892,7 @@ export function MenuCollectionForm({ collectionId }: { collectionId?: string }) 
                       />
                       <label className="sr-only" htmlFor={`condition-value-${condition.id}`}>Nilai kondisi</label>
                       <input
-                        className="h-9 min-w-0 rounded-lg border border-line px-2.5 text-sm"
+                        className="h-8 min-w-0 rounded-[10px] border border-line px-2.5 text-sm max-md:text-base"
                         id={`condition-value-${condition.id}`}
                         maxLength={120}
                         onChange={(event) => updateCondition(condition.id, { value: event.target.value })}
@@ -985,7 +992,7 @@ export function MenuCollectionForm({ collectionId }: { collectionId?: string }) 
                 <label className="grid gap-1 text-xs text-muted" htmlFor="collection-seo-title-input">
                   Judul halaman
                   <input
-                    className="h-8 rounded-lg border border-line px-2.5 text-sm text-ink outline-none focus-visible:border-[#767d76] focus-visible:ring-2 focus-visible:ring-accent/20"
+                    className="h-8 rounded-[10px] border border-line px-2.5 text-sm text-ink outline-none focus-visible:border-[#767d76] focus-visible:ring-2 focus-visible:ring-accent/20 max-md:text-base"
                     id="collection-seo-title-input"
                     maxLength={160}
                     onChange={(event) => update("seoTitle", event.target.value)}
@@ -995,7 +1002,7 @@ export function MenuCollectionForm({ collectionId }: { collectionId?: string }) 
                 <label className="grid gap-1 text-xs text-muted" htmlFor="collection-seo-description">
                   Deskripsi meta
                   <textarea
-                    className="min-h-20 rounded-lg border border-line p-2.5 text-sm text-ink"
+                    className="min-h-20 rounded-[10px] border border-line p-2.5 text-sm text-ink max-md:text-base"
                     id="collection-seo-description"
                     maxLength={320}
                     onChange={(event) => update("seoDescription", event.target.value)}
@@ -1005,7 +1012,7 @@ export function MenuCollectionForm({ collectionId }: { collectionId?: string }) 
                 <label className="grid gap-1 text-xs text-muted" htmlFor="collection-seo-handle">
                   Handle URL
                   <input
-                    className="h-8 rounded-lg border border-line px-2.5 text-sm text-ink outline-none focus-visible:border-[#767d76] focus-visible:ring-2 focus-visible:ring-accent/20"
+                    className="h-8 rounded-[10px] border border-line px-2.5 text-sm text-ink outline-none focus-visible:border-[#767d76] focus-visible:ring-2 focus-visible:ring-accent/20 max-md:text-base"
                     id="collection-seo-handle"
                     maxLength={120}
                     onChange={(event) => update("seoHandle", slugify(event.target.value))}
@@ -1036,7 +1043,7 @@ export function MenuCollectionForm({ collectionId }: { collectionId?: string }) 
           </section>
         </div>
 
-        <aside aria-label="Sumber koleksi" className="grid content-start gap-3">
+        <aside aria-label="Sumber koleksi" className="grid min-w-0 grid-cols-1 content-start gap-3">
           <div className="flex items-center justify-between gap-2">
             <AnimatePopover.Root
               onOpenChange={(open) => setActivePopover(open ? "source" : null)}
@@ -1106,14 +1113,14 @@ export function MenuCollectionForm({ collectionId }: { collectionId?: string }) 
               type="button"
             >
               <HugeiconsIcon aria-hidden="true" icon={Add01Icon} size={15} strokeWidth={1.5} />
-              Tambahkan kondisi
+              Tambah kondisi
             </button>
             <span aria-label={`${includedMenus.length} menu dalam koleksi`} className="grid size-7 shrink-0 place-items-center rounded-full bg-[#f2f2f2] text-xs text-ink" role="status">
               {includedMenus.length}
             </span>
           </div>
           <button
-              aria-label="Tambahkan menu"
+              aria-label="Tambah menu"
               className="grid h-10 w-full place-items-center rounded-full border border-dashed border-[#d8d8d8] text-muted hover:bg-[#fafafa] hover:text-ink"
               onClick={() => setMenuPickerOpen(true)}
               type="button"
@@ -1134,14 +1141,14 @@ export function MenuCollectionForm({ collectionId }: { collectionId?: string }) 
             Selesai
           </button>
         }
-        judul="Tambahkan menu"
+        judul="Tambah menu"
         onTutup={() => setMenuPickerOpen(false)}
       >
         <div className="flex h-9 items-center gap-2 rounded-full border border-line px-3">
           <HugeiconsIcon aria-hidden="true" className="text-muted" icon={Search01Icon} size={16} strokeWidth={1.5} />
           <input
             aria-label="Cari menu"
-            className="min-w-0 flex-1 bg-transparent text-sm outline-none"
+            className="min-w-0 flex-1 bg-transparent text-sm outline-none max-md:text-base"
             onChange={(event) => setMenuSearch(event.target.value)}
             placeholder="Cari menu"
             type="search"

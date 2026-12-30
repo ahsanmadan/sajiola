@@ -13,7 +13,7 @@ export const kartu =
   "rounded-[20px] shadow-[0_0_2px_rgba(0,0,0,0.24),0_2px_12px_rgba(0,0,0,0.02),0_4px_16px_rgba(0,0,0,0.02),0_4px_48px_rgba(0,0,0,0.02)]";
 
 export const gayaIsian =
-  "h-8 w-full rounded-lg border border-[#d9d9d9] bg-white px-3 text-[13px] leading-5 text-[#101010] placeholder:text-[#8a8a8a] focus-visible:border-[#101010] focus-visible:outline-none";
+  "h-8 w-full rounded-[10px] border border-[#d9d9d9] bg-white px-3 text-[13px] leading-5 text-[#101010] placeholder:text-[#8a8a8a] focus-visible:border-[#101010] focus-visible:outline-none";
 
 type Ikon = ComponentType<{ className?: string; size?: number }>;
 

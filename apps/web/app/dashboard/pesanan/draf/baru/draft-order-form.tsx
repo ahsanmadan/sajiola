@@ -14,7 +14,6 @@ import {
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Dialog } from "@/components/animate-ui/dialog";
 import { DashboardSelect } from "../../../components/dashboard-select";
-import { DashboardPageHeading } from "../../../components/dashboard-page-heading";
 import Link from "next/link";
 import { useMenuCatalog, type MenuRecord, type MenuVariant } from "../../../menu/menu-catalog";
 import { formatRupiah } from "../../../menu/menu-utils";
@@ -69,7 +68,7 @@ type CustomItem = {
 const cardRadiusClassName =
   "rounded-[var(--s-section-border-radius-p100,var(--p-border-radius-container,1.25rem))]";
 const fieldClassName =
-  "h-[34px] w-full rounded-[10px] border border-[#d8d8d8] bg-white px-2.5 text-[13px] text-[#555] shadow-[0_1px_2px_rgba(0,0,0,0.06)]";
+  "h-8 w-full rounded-[10px] border border-[#d8d8d8] bg-white px-2.5 text-[13px] text-[#555] shadow-[0_1px_2px_rgba(0,0,0,0.06)] max-md:h-10 max-md:text-base";
 const pillButtonClassName =
   "inline-flex h-7 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#ebebeb] px-3 text-xs leading-4 font-medium text-[#1a1a1a]";
 const secondaryButtonClassName =
@@ -77,7 +76,7 @@ const secondaryButtonClassName =
 const primaryButtonClassName =
   "inline-flex h-8 cursor-pointer items-center justify-center rounded-full bg-[#101010] px-3.5 text-sm font-medium text-white transition-colors hover:bg-[#303030] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:bg-[#d8d8d8] disabled:text-[#777] motion-reduce:transition-none";
 const modalFieldClassName =
-  "h-10 w-full rounded-[10px] border border-[#d8d8d8] bg-white px-3 text-sm text-ink outline-none focus:border-[#111] focus:ring-2 focus:ring-[#111]/10";
+  "h-10 w-full rounded-[10px] border border-[#d8d8d8] bg-white px-3 text-sm text-ink outline-none focus:border-[#111] focus:ring-2 focus:ring-[#111]/10 max-md:text-base";
 const emptyCustomerContact: CustomerContactFields = {
   firstName: "",
   lastName: "",
@@ -444,7 +443,7 @@ export function DraftOrderForm() {
   return (
     <>
       <div className="px-5 py-8 sm:px-4 sm:pt-3 sm:pb-8">
-        <div className="flex h-7 items-center gap-2">
+        <div className="flex h-8 items-center gap-2">
           <Link
             aria-label="Kembali ke daftar draf"
             className="group/back relative grid size-7 shrink-0 place-items-center rounded-full bg-white text-[#101010] shadow-[0_0_0_1px_rgba(0,0,0,0.07),0_2px_20px_rgba(0,0,0,0.03),0_5px_20px_rgba(0,0,0,0.03),0_8px_60px_rgba(0,0,0,0.03)] transition-[background-color,box-shadow] duration-0 ease-[cubic-bezier(0.2,0.8,0,1)] hover:bg-[#f7f7f7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
@@ -486,17 +485,11 @@ export function DraftOrderForm() {
             </span>
             <span>Draf</span>
           </Link>
+          <span aria-hidden="true" className="-mx-1 text-sm text-[#4a4a4a]">/</span>
+          <h1 className="truncate text-sm leading-5 font-medium text-ink">Buat pesanan</h1>
         </div>
 
         <div className="relative mx-auto mt-5 w-full max-w-[70.5rem]">
-          <header>
-            <DashboardPageHeading
-              icon={null}
-              size="large"
-              title="Buat pesanan"
-            />
-          </header>
-
           <p className="sr-only" id="pratinjau-draf" role="note">
             Semua perubahan pada halaman ini hanya pratinjau dan tidak dikirim
             ke Shopify atau disimpan ke server.
@@ -705,7 +698,7 @@ export function DraftOrderForm() {
                           }}
                           type="button"
                         >
-                          {discount ? "Diskon" : "Tambahkan diskon"}
+                          {discount ? "Diskon" : "Tambah diskon"}
                         </button>
                         <span className="text-muted">
                           {discount ? `− ${formatRupiah(discount)}` : formatRupiah(0, 2)}
@@ -721,7 +714,7 @@ export function DraftOrderForm() {
                           }}
                           type="button"
                         >
-                          {shipping ? "Pengiriman" : "Tambahkan pengiriman atau pengantaran"}
+                          {shipping ? "Pengiriman" : "Tambah pengiriman atau pengantaran"}
                         </button>
                         <span className="text-muted">
                           {shipping ? formatRupiah(shipping) : formatRupiah(0, 2)}
@@ -805,7 +798,7 @@ export function DraftOrderForm() {
                     </label>
                     <input
                       autoComplete="off"
-                      className="h-10 w-full border-b border-line px-3 text-sm outline-none focus:ring-2 focus:ring-inset focus:ring-[#111]/15"
+                      className="h-10 w-full border-b border-line px-3 text-sm outline-none focus:ring-2 focus:ring-inset focus:ring-[#111]/15 max-md:text-base"
                       id="cari-pelanggan-draf"
                       onChange={(event) => setCustomerSearch(event.target.value)}
                       placeholder="Cari atau buat pelanggan"
@@ -876,7 +869,7 @@ export function DraftOrderForm() {
                   Catatan
                 </h2>
                 <button
-                  aria-label={note ? "Ubah catatan" : "Tambahkan catatan"}
+                  aria-label={note ? "Ubah catatan" : "Tambah catatan"}
                   className="grid size-7 cursor-pointer place-items-center rounded-lg text-base leading-5 text-ink"
                   onClick={() => {
                     setNoteDraft(note);
@@ -924,7 +917,7 @@ export function DraftOrderForm() {
                 <DashboardSelect
                   label="Mata uang"
                   className="w-full"
-                  height={34}
+                  height={32}
                   id="mata-uang-draf"
                   onChange={() => {}}
                   options={["Rupiah Indonesia (IDR Rp)"]}
@@ -1003,7 +996,7 @@ export function DraftOrderForm() {
                   onClick={tambahkanMenu}
                   type="button"
                 >
-                  Tambahkan
+                  Tambah
                 </button>
               </div>
             </div>
@@ -1065,7 +1058,7 @@ export function DraftOrderForm() {
                 onClick={() => setFilterOpen((open) => !open)}
                 type="button"
               >
-                Tambahkan filter <span aria-hidden="true">+</span>
+                Tambah filter <span aria-hidden="true">+</span>
               </button>
               {filterOpen ? (
                 <div className="ml-2 inline-flex items-center gap-2 text-xs text-muted">
@@ -1210,7 +1203,7 @@ export function DraftOrderForm() {
       {dialog === "custom" ? (
         <Dialog
           buka
-          judul="Tambahkan item khusus"
+          judul="Tambah item khusus"
           onTutup={() => setDialog(null)}
           footer={
             <>
@@ -1231,7 +1224,7 @@ export function DraftOrderForm() {
                 onClick={tambahkanItemKhusus}
                 type="button"
               >
-                Tambahkan item
+                Tambah item
               </button>
             </>
           }
@@ -1360,7 +1353,7 @@ export function DraftOrderForm() {
       {dialog === "note" ? (
         <Dialog
           buka
-          judul="Tambahkan catatan"
+          judul="Tambah catatan"
           onTutup={() => setDialog(null)}
           footer={
             <>
@@ -1390,7 +1383,7 @@ export function DraftOrderForm() {
           </label>
           <div className="relative">
             <textarea
-              className="min-h-16 w-full resize-none rounded-[10px] border border-[#d8d8d8] bg-white p-3 pr-16 text-sm leading-5 text-ink outline-none focus:border-[#111] focus:ring-2 focus:ring-[#111]/10"
+              className="min-h-16 w-full resize-none rounded-[10px] border border-[#d8d8d8] bg-white p-3 pr-16 text-sm leading-5 text-ink outline-none focus:border-[#111] focus:ring-2 focus:ring-[#111]/10 max-md:text-base"
               id="catatan-pesanan"
               maxLength={5000}
               onChange={(event) => setNoteDraft(event.target.value)}
@@ -1438,6 +1431,7 @@ export function DraftOrderForm() {
           }
         >
           <CustomerContactForm
+            dialog
             errors={newCustomerErrors}
             idPrefix="draft-customer"
             onChange={updateNewCustomer}
@@ -1459,7 +1453,7 @@ export function DraftOrderForm() {
       {dialog === "tags" ? (
         <Dialog
           buka
-          judul="Tambahkan tag"
+          judul="Tambah tag"
           onTutup={() => setDialog(null)}
           footer={
             <>
@@ -1541,7 +1535,7 @@ export function DraftOrderForm() {
       {dialog === "discount" ? (
         <Dialog
           buka
-          judul="Tambahkan diskon"
+          judul="Tambah diskon"
           onTutup={() => setDialog(null)}
           footer={
             <>
@@ -1561,7 +1555,7 @@ export function DraftOrderForm() {
                 }}
                 type="button"
               >
-                Tambahkan diskon
+                Tambah diskon
               </button>
             </>
           }
@@ -1583,7 +1577,7 @@ export function DraftOrderForm() {
       {dialog === "shipping" ? (
         <Dialog
           buka
-          judul="Tambahkan pengiriman atau pengantaran"
+          judul="Tambah pengiriman atau pengantaran"
           onTutup={() => setDialog(null)}
           footer={
             <>
@@ -1603,7 +1597,7 @@ export function DraftOrderForm() {
                 }}
                 type="button"
               >
-                Tambahkan
+                Tambah
               </button>
             </>
           }
