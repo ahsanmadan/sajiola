@@ -17,13 +17,16 @@ const sebutan = { Langganan: "langganan", "Katering Acara": "acara" };
 
 /** Satu toko di halaman daftar, memakai warna tokonya sendiri. */
 export function PitaToko({ contoh }: { contoh: Toko }) {
-  const { toko, halaman } = useToko(contoh);
+  const { toko, halaman, terkunci } = useToko(contoh);
   const { nama, logo } = halaman.kepala.atur;
   const kalimat = halaman.bagian
     .flatMap((b) => b.blok)
     .find((b) => b.jenis === "judul" && !b.sembunyi)?.atur.teks;
   const andalan = toko.katalog.find((m) => m.wakil) ?? toko.katalog[0];
   const layanan = layananTersedia(toko.katalog).map((l) => sebutan[l]);
+
+  // Toko privat hanya dibuka lewat alamatnya, jadi tidak ikut didaftar.
+  if (terkunci) return null;
 
   return (
     <article

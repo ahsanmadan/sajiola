@@ -122,6 +122,7 @@ const jenisTema: Record<string, JenisBagian> = {
   pintu: "layanan",
   spanduk: "spanduk",
   daftar: "foto",
+  dapur: "kategori",
 };
 
 /** Gambaran satu halaman penuh untuk tiap tema awal. */

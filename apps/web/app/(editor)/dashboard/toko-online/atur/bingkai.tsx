@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Halaman } from "@/app/_pelanggan/halaman";
 import {
   aksiPratinjau,
+  LIHAT_SAJA,
   PESAN,
   TANDA_PRATINJAU,
   type AksiPratinjau,
@@ -20,6 +21,7 @@ export function Bingkai({
   pilihan,
   onPilih,
   onAksi,
+  lihatSaja = false,
 }: {
   alamat: string;
   halaman: Halaman;
@@ -27,6 +29,8 @@ export function Bingkai({
   pilihan: string | null;
   onPilih: (id: string) => void;
   onAksi: (aksi: AksiPratinjau, id: string) => void;
+  /** Toko bisa dicoba seperti pelanggan, tanpa alat pengaturan. */
+  lihatSaja?: boolean;
 }) {
   const [ruang, setRuang] = useState({ w: 0, h: 0 });
   const wadah = useRef<HTMLDivElement>(null);
@@ -99,13 +103,17 @@ export function Bingkai({
       <iframe
         className="absolute top-0 left-1/2 origin-top border-0 bg-white"
         ref={bingkai}
-        src={`${alamat}?${TANDA_PRATINJAU}=1`}
+        src={`${alamat}?${TANDA_PRATINJAU}=${lihatSaja ? LIHAT_SAJA : 1}`}
         style={{
           width: lebar,
           height: ruang.h / skala,
           transform: `translateX(-50%) scale(${skala})`,
         }}
-        title="Pratinjau toko. Klik bagian untuk mengaturnya."
+        title={
+          lihatSaja
+            ? "Pratinjau toko"
+            : "Pratinjau toko. Klik bagian untuk mengaturnya."
+        }
       />
     </div>
   );

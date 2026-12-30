@@ -24,6 +24,10 @@ export const aksiPratinjau = [
 ] as const;
 export type AksiPratinjau = (typeof aksiPratinjau)[number];
 export const TANDA_PRATINJAU = "pratinjau";
+/** Nilai tanda untuk pratinjau tema: isinya bisa dicoba, bukan diatur. */
+export const LIHAT_SAJA = "lihat";
+/** Nilai tanda untuk melihat halaman kata sandi milik toko privat. */
+export const PRATINJAU_KUNCI = "kunci";
 
 export interface SimpananHalaman {
   /** Perubahan yang belum terlihat pelanggan. */

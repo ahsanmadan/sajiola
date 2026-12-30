@@ -30,7 +30,7 @@ import {
   type AksiPratinjau,
   type SimpananHalaman,
 } from "@/app/_pelanggan/simpanan-halaman";
-import { halamanDariTema } from "@/app/_pelanggan/tema-awal";
+import { gantiTema, temaAwal } from "@/app/_pelanggan/tema-awal";
 import * as ubahan from "@/app/_pelanggan/ubah-halaman";
 import {
   ID_USAHA,
@@ -71,11 +71,34 @@ export function Editor() {
   const [keluar, setKeluar] = useState(false);
   const [periksa, setPeriksa] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
+  // Tema yang dipilih di halaman Toko online, dibawa lewat alamat.
+  const temaDibawa = useRef<string | null>(null);
 
   useEffect(() => {
     const dimuat = muatSimpanan(ID_USAHA, awal);
+    const isi = dimuat.draf ?? dimuat.terbit ?? awal;
     setSimpanan(dimuat);
-    kirim({ jenis: "mulai", isi: dimuat.draf ?? dimuat.terbit ?? awal });
+    kirim({ jenis: "mulai", isi });
+    const id = new URLSearchParams(window.location.search).get("tema");
+    if (id !== null) {
+      temaDibawa.current = temaAwal.find((t) => t.id === id)?.id ?? null;
+      // Dihapus dari alamat supaya memuat ulang tidak memasangnya lagi.
+      window.history.replaceState(null, "", window.location.pathname);
+    }
+    if (temaDibawa.current) {
+      kirim({
+        jenis: "ubah",
+        isi: gantiTema(isi, temaDibawa.current),
+        waktu: Date.now(),
+      });
+      toast("Tema dipasang, belum disimpan", {
+        id: "tema-dibawa",
+        action: {
+          label: "Urungkan",
+          onClick: () => kirim({ jenis: "urungkan" }),
+        },
+      });
+    }
     setAlamat(alamatToko(muatPengaturanUsaha()?.slug ?? ID_USAHA));
   }, []);
 
@@ -131,17 +154,7 @@ export function Editor() {
   }
 
   function pasangTema(id: string) {
-    const spanduk = halaman.bagian.find((b) => b.jenis === "spanduk");
-    const teks = (jenis: "judul" | "teks") =>
-      spanduk?.blok.find((b) => b.jenis === jenis)?.atur.teks;
-    const baru = halamanDariTema(id, {
-      nama: halaman.kepala.atur.nama ?? "",
-      judul: teks("judul") ?? "Tulis judul di sini",
-      sambutan: teks("teks"),
-      foto: spanduk?.atur.foto || undefined,
-    });
-    // Bagian atas milik pemilik dipertahankan apa adanya.
-    ubah({ ...baru, pengumuman: halaman.pengumuman, kepala: halaman.kepala });
+    ubah(gantiTema(halaman, id));
     toast("Tema dipasang", {
       action: { label: "Urungkan", onClick: () => kirim({ jenis: "urungkan" }) },
     });

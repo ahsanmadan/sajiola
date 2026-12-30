@@ -35,6 +35,7 @@ import { LembarMenu } from "./lembar-menu";
 import { usePratinjau, useToko } from "./pakai-toko";
 import { muatKeranjang } from "./simpanan";
 import { terbangKe } from "./terbang";
+import { TokoTerkunci } from "./toko-terkunci";
 import { TokoTidakAda } from "./toko-tidak-ada";
 
 // Hanya dimuat di dalam editor, jadi pelanggan tidak ikut mengunduhnya.
@@ -67,10 +68,14 @@ const PenandaEditor = () => (
  * sama dengan alamat yang sedang dipakai toko itu.
  */
 export function Etalase({ contoh, slug }: { contoh: Toko; slug: string }) {
-  const { toko, halaman: terbit, siap } = useToko(contoh);
+  const { toko, halaman: terbit, terkunci, siap, buka } = useToko(contoh);
   const pratinjau = usePratinjau();
 
   if (siap && toko.slug !== slug) return <TokoTidakAda />;
+  // Pemilik tetap bisa melihat dan mengatur tokonya selama toko privat.
+  if (siap && (pratinjau ? pratinjau.kunci : terkunci)) {
+    return <TokoTerkunci halaman={terbit} idToko={toko.id} onBuka={buka} />;
+  }
   return (
     // Isi dari simpanan browser baru ada setelah halaman terpasang. Sampai saat
     // itu halaman disembunyikan, supaya data contoh tidak berkedip.
@@ -193,7 +198,7 @@ function IsiToko({
   return (
     <MotionConfig reducedMotion={tema.gerak === "tenang" ? "always" : "user"}>
       <Tema gerak={tema.gerak} huruf={tema.huruf} warna={tema.warna} />
-      {diEditor ? <PenandaEditor /> : null}
+      {pratinjau && !pratinjau.lihatSaja ? <PenandaEditor /> : null}
       <KonteksEtalase.Provider
         value={{
           toko,

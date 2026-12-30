@@ -1,13 +1,16 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { tokoTerkunci } from "../../_pelanggan/akses-toko";
 import {
   bacaHalaman,
   type Halaman,
 } from "../../_pelanggan/halaman";
 import {
+  LIHAT_SAJA,
   muatSimpanan,
   PESAN,
+  PRATINJAU_KUNCI,
   TANDA_PRATINJAU,
   type AksiPratinjau,
 } from "../../_pelanggan/simpanan-halaman";
@@ -56,20 +59,30 @@ export function useToko(contoh: Toko) {
   const [isi, setIsi] = useState({
     toko: contoh,
     halaman: contoh.halaman,
+    terkunci: false,
     siap: false,
   });
-  useEffect(() => {
-    const muat = () =>
+  const muat = useCallback(
+    () =>
       setIsi({
         toko: muatToko(contoh),
         halaman: muatSimpanan(contoh.id, contoh.halaman).terbit ?? contoh.halaman,
+        terkunci: tokoTerkunci(contoh.id),
         siap: true,
-      });
+      }),
+    [contoh],
+  );
+  useEffect(() => {
     muat();
     window.addEventListener("storage", muat);
     return () => window.removeEventListener("storage", muat);
-  }, [contoh]);
-  return isi;
+  }, [muat]);
+  /** Dipanggil setelah kata sandi yang benar dimasukkan. */
+  const buka = useCallback(
+    () => setIsi((lama) => ({ ...lama, terkunci: false })),
+    [],
+  );
+  return { ...isi, buka };
 }
 
 /**
@@ -79,17 +92,16 @@ export function useToko(contoh: Toko) {
 export function usePratinjau() {
   const [draf, setDraf] = useState<Halaman | null>(null);
   const [sorot, setSorot] = useState<string | null>(null);
-  const [aktif, setAktif] = useState(false);
+  const [mode, setMode] = useState<string | null>(null);
 
   useEffect(() => {
     const induk = window.parent;
-    if (
-      induk === window ||
-      !new URLSearchParams(window.location.search).has(TANDA_PRATINJAU)
-    ) {
-      return;
-    }
-    setAktif(true);
+    const tanda = new URLSearchParams(window.location.search).get(
+      TANDA_PRATINJAU,
+    );
+    if (induk === window || tanda === null) return;
+    const hanyaLihat = tanda === LIHAT_SAJA;
+    setMode(tanda);
     const kirim = (pesan: object) =>
       induk.postMessage(pesan, window.location.origin);
 
@@ -123,6 +135,14 @@ export function usePratinjau() {
       const sasaran = e.target as Element | null;
       // Tombol milik editor sendiri tetap bekerja seperti biasa.
       if (sasaran?.closest("[data-alat]")) return;
+      if (hanyaLihat) {
+        // Menu dan saringan bisa dicoba, tetapi tautan tidak meninggalkan toko.
+        const tautan = sasaran?.closest("a[href]");
+        if (tautan && !tautan.getAttribute("href")!.startsWith("#")) {
+          e.preventDefault();
+        }
+        return;
+      }
       e.preventDefault();
       e.stopPropagation();
       const kena = sasaran?.closest<HTMLElement>("[data-atur]");
@@ -139,9 +159,11 @@ export function usePratinjau() {
 
   return useMemo(
     () =>
-      aktif
+      mode !== null
         ? {
             draf,
+            lihatSaja: mode === LIHAT_SAJA,
+            kunci: mode === PRATINJAU_KUNCI,
             sorot,
             onAksi: (aksi: AksiPratinjau) =>
               window.parent.postMessage(
@@ -150,6 +172,6 @@ export function usePratinjau() {
               ),
           }
         : null,
-    [aktif, draf, sorot],
+    [mode, draf, sorot],
   );
 }

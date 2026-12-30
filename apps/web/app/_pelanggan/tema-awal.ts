@@ -141,6 +141,29 @@ export const temaAwal: TemaAwal[] = [
       buatBagian("wilayah", { latar: "kedua" }, "wilayah"),
     ],
   },
+  {
+    id: "dapur",
+    nama: "Dapur terbuka",
+    isi: "Foto dapur di atas, kategori dulu, lalu menunya.",
+    warna: warna("Rempah"),
+    huruf: "klasik",
+    susun: (isi) => [
+      buatBagian(
+        "spanduk",
+        {
+          atur: { susunan: "layar", foto: isi.foto ?? "/assets/toko/dapur.webp" },
+          latar: "gelap",
+          blok: [...pembuka(isi), ["tombol"]],
+        },
+        "spanduk",
+      ),
+      buatBagian("kategori", { atur: { gaya: "kartu" }, latar: "terang" }, "kategori"),
+      buatBagian("menu", { atur: { gaya: "rak" } }, "menu"),
+      buatBagian("berjalan", {}, "berjalan"),
+      buatBagian("cara", { latar: "gelap" }, "cara"),
+      buatBagian("wilayah", { latar: "warna" }, "wilayah"),
+    ],
+  },
 ];
 
 export function halamanDariTema(
@@ -159,6 +182,25 @@ export function halamanDariTema(
       "kepala",
     ),
     bagian: tema.susun(isi),
+  };
+}
+
+/** Mengganti tema tanpa menghilangkan nama, logo, pengumuman, dan kalimat pembuka pemilik. */
+export function gantiTema(halaman: Halaman, idTema: string): Halaman {
+  const spanduk = halaman.bagian.find((b) => b.jenis === "spanduk");
+  const teks = (jenis: "judul" | "teks") =>
+    spanduk?.blok.find((b) => b.jenis === jenis)?.atur.teks;
+  // Foto bawaan tema lama tidak ikut, supaya tema baru tampil dengan fotonya.
+  const foto = spanduk?.atur.foto;
+  return {
+    ...halamanDariTema(idTema, {
+      nama: halaman.kepala.atur.nama ?? "",
+      judul: teks("judul") ?? "Tulis judul di sini",
+      sambutan: teks("teks"),
+      foto: foto && !foto.startsWith("/assets/") ? foto : undefined,
+    }),
+    pengumuman: halaman.pengumuman,
+    kepala: halaman.kepala,
   };
 }
 

@@ -6,7 +6,7 @@ import { paletWarna } from "./warna.ts";
 
 registerHooks({ resolve: (s, k, lanjut) => { try { return lanjut(s, k); } catch (e) { if (s.startsWith(".")) return lanjut(`${s}.ts`, k); throw e; } } });
 const { bacaHalaman, BAGIAN_MAKSIMAL, periksaHalaman } = await import("./halaman.ts");
-const { dariTampilanLama, halamanDariTema, temaAwal } = await import("./tema-awal.ts");
+const { dariTampilanLama, gantiTema, halamanDariTema, temaAwal } = await import("./tema-awal.ts");
 
 const isi = {
   nama: "Toko Contoh",
@@ -347,4 +347,26 @@ test("semua tema awal lolos periksaHalaman tanpa temuan", () => {
   for (const tema of temaAwal) {
     assert.deepEqual(periksaHalaman(halamanDariTema(tema.id, isi)), [], tema.id);
   }
+});
+
+test("ganti tema membawa isi pemilik dan tidak mengubah halaman lama", () => {
+  const fotoPemilik = "data:image/webp;base64,AAAA";
+  const lama = halamanDariTema("etalase", { ...isi, sambutan: "Salam kami", foto: fotoPemilik });
+  lama.pengumuman.atur.teks = "Libur Jumat";
+  const sebelum = salin(lama);
+  for (const tema of temaAwal) {
+    const baru = gantiTema(lama, tema.id);
+    const spanduk = baru.bagian.find((b) => b.jenis === "spanduk");
+    const teks = (jenis) => spanduk.blok.find((b) => b.jenis === jenis).atur.teks;
+    assert.equal(baru.pengumuman.atur.teks, "Libur Jumat");
+    assert.deepEqual(baru.kepala, lama.kepala);
+    assert.equal(teks("judul"), isi.judul);
+    assert.equal(teks("teks"), "Salam kami");
+    if (tema.id !== "pintu") assert.equal(spanduk.atur.foto, fotoPemilik);
+    assert.equal(baru.tema.huruf, tema.huruf);
+  }
+  assert.deepEqual(lama, sebelum);
+  // Foto bawaan tema lama diganti foto bawaan tema baru.
+  const bawaan = gantiTema(halamanDariTema("etalase", { ...isi, foto: undefined }), "dapur");
+  assert.equal(bawaan.bagian[0].atur.foto, "/assets/toko/dapur.webp");
 });
