@@ -1,617 +1,497 @@
 "use client";
 
-import {
-  ArrowSquareOut,
-  CheckCircle,
-  MapPin,
-  PencilSimple,
-  Plus,
-  Trash,
-  User,
-  X,
-} from "@phosphor-icons/react";
-import { motion } from "motion/react";
+import { motion, MotionConfig } from "motion/react";
 import Image from "next/image";
-import Link from "next/link";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { Toaster } from "@/components/ui/sonner";
 import {
-  alamatAwal,
+  fokus,
+  judul,
+  tepi,
+  tombolGaris,
+  tombolTeks,
+} from "../_pelanggan/gaya";
+import { Kaki, Kepala } from "../_pelanggan/kepala";
+import { warnaSajiola } from "../_pelanggan/warna";
+import { Tema } from "../_pelanggan/tema";
+import {
+  buatJadwalContoh,
+  buatRiwayatContoh,
+  infoLangganan,
+  isoTanggal,
   KUNCI_AKUN,
-  langgananAwal,
-  profilAwal,
-  riwayatAwal,
+  perkiraanPorsiTerakhir,
   tautanGoogleMaps,
   type AlamatPelanggan,
   type DataAkunTersimpan,
-  type LanggananAktif,
-  type ProfilPelanggan,
+  type JadwalKirim,
+  type RiwayatPesanan,
 } from "./components/data-akun";
-import {
-  DialogAlamat,
-  DialogHapusAlamat,
-  type DataFormAlamat,
-} from "./components/dialog-alamat";
-import { KartuLangganan } from "./components/kartu-langganan";
-import { TimelinePesanan } from "./components/timeline-pesanan";
+import { LembarAlamat } from "./components/lembar-alamat";
+import { LembarProfil } from "./components/lembar-profil";
+import { NamaToko } from "./components/nama-toko";
+import { Pesanan } from "./components/pesanan";
+import { PetakHari } from "./components/sakelar-hari";
+import { muatAkun, type AkunDimuat } from "./components/simpanan";
+import { SisaPorsi } from "./components/sisa-porsi";
 
-type TabAkun = "semua" | "profil" | "alamat" | "pesanan";
-
-const daftarTab: { id: TabAkun; label: string }[] = [
-  { id: "semua", label: "Ringkasan" },
-  { id: "profil", label: "Profil & Pantangan" },
-  { id: "alamat", label: "Buku Alamat" },
-  { id: "pesanan", label: "Pesanan & Langganan" },
+const bagian = [
+  { id: "jadwal", label: "Jadwal" },
+  { id: "pesanan", label: "Pesanan" },
+  { id: "alamat", label: "Alamat" },
+  { id: "profil", label: "Profil" },
 ];
 
-const gayaInput =
-  "mt-1.5 h-10 w-full rounded-xl border border-[#d8ded8] bg-white px-3 text-[13px] text-[#101010] placeholder:text-[#8a8a8a] focus-visible:border-[#015f1d] focus-visible:outline-none";
+const judulBagian = `${judul} text-[clamp(2rem,3.8vw,3.75rem)] leading-none`;
+const hariPanjang = new Intl.DateTimeFormat("id-ID", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+});
+
+/** Foto yang sesuai menunya. Menu tanpa foto memakai tas pengantaran. */
+function gambarKiriman(menu: string) {
+  if (/ayam/i.test(menu)) return "menu-piring-utama";
+  if (/sayur asem/i.test(menu)) return "menu-sayur-asem";
+  return "subscription-delivery-tote";
+}
+
+function sebutHari(tanggal: string, hariIni: Date) {
+  if (tanggal === isoTanggal(hariIni)) return "hari ini";
+  const besok = new Date(hariIni);
+  besok.setDate(besok.getDate() + 1);
+  if (tanggal === isoTanggal(besok)) return "besok";
+  return hariPanjang.format(new Date(`${tanggal}T00:00:00`));
+}
 
 export default function HalamanAkunPelanggan() {
-  const [tabAktif, setTabAktif] = useState<TabAkun>("semua");
-  const [profil, setProfil] = useState<ProfilPelanggan>(profilAwal);
-  const [daftarAlamat, setDaftarAlamat] =
-    useState<AlamatPelanggan[]>(alamatAwal);
-  const [langganan, setLangganan] = useState<LanggananAktif>(langgananAwal);
-  const [sudahMuat, setSudahMuat] = useState(false);
-
-  const [pantanganBaru, setPantanganBaru] = useState("");
-  const [dialogAlamatBuka, setDialogAlamatBuka] = useState(false);
-  const [alamatEdit, setAlamatEdit] = useState<AlamatPelanggan | null>(null);
-  const [alamatHapus, setAlamatHapus] = useState<AlamatPelanggan | null>(null);
-  const [notifikasi, setNotifikasi] = useState("");
+  const [akun, setAkun] = useState<AkunDimuat | null>(null);
+  const [contoh, setContoh] = useState<{
+    hariIni: Date;
+    jadwal: JadwalKirim[];
+    riwayat: RiwayatPesanan[];
+  } | null>(null);
+  const [formAlamat, setFormAlamat] = useState<{
+    alamat: AlamatPelanggan | null;
+    buka: boolean;
+    urutan: number;
+  } | null>(null);
+  const [formProfil, setFormProfil] = useState({ buka: false, urutan: 0 });
 
   useEffect(() => {
-    try {
-      const tersimpan = window.localStorage.getItem(KUNCI_AKUN);
-      if (tersimpan) {
-        const parsed = JSON.parse(tersimpan) as Partial<DataAkunTersimpan>;
-        if (parsed.profil) setProfil(parsed.profil);
-        if (Array.isArray(parsed.alamat)) setDaftarAlamat(parsed.alamat);
-        if (parsed.langganan) setLangganan(parsed.langganan);
-      }
-    } catch {
-      // Abaikan jika penyimpanan lokal tidak tersedia.
-    } finally {
-      setSudahMuat(true);
-    }
+    const hariIni = new Date();
+    setContoh({
+      hariIni,
+      jadwal: buatJadwalContoh(hariIni),
+      riwayat: buatRiwayatContoh(hariIni),
+    });
+    setAkun(muatAkun());
   }, []);
 
   useEffect(() => {
-    if (!sudahMuat) return;
+    if (!akun || !contoh) return;
+    const data: DataAkunTersimpan = {
+      profil: akun.profil,
+      alamat: akun.alamat,
+      langganan: {
+        ...infoLangganan,
+        status: akun.status,
+        jadwalMendatang: contoh.jadwal.map((j) => ({
+          ...j,
+          dilewati: akun.dilewati.includes(j.tanggal),
+        })),
+      },
+    };
     try {
-      const data: DataAkunTersimpan = {
-        profil,
-        alamat: daftarAlamat,
-        langganan,
-      };
       window.localStorage.setItem(KUNCI_AKUN, JSON.stringify(data));
     } catch {
-      // Abaikan kegagalan tulis ke localStorage.
+      // Penyimpanan penuh atau diblokir: perubahan berlaku di sesi ini saja.
     }
-  }, [daftarAlamat, langganan, profil, sudahMuat]);
+  }, [akun, contoh]);
 
-  useEffect(() => {
-    if (!notifikasi) return;
-    const timer = window.setTimeout(() => setNotifikasi(""), 2600);
-    return () => window.clearTimeout(timer);
-  }, [notifikasi]);
+  const jadwal = contoh?.jadwal ?? [];
+  const dijeda = akun?.status === "Dijeda";
+  const dikirim = jadwal.filter(
+    (j) => j.terkunci || (!dijeda && !akun?.dilewati.includes(j.tanggal)),
+  );
+  const berikutnya = dikirim[0];
+  const utama = akun?.alamat.find((a) => a.utama);
 
-  function simpanProfil(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setNotifikasi("Profil pelanggan berhasil diperbarui.");
+  function ubahAlamat(alamat: AlamatPelanggan[]) {
+    setAkun((a) => a && { ...a, alamat });
   }
 
-  function tambahPantangan() {
-    const nilai = pantanganBaru.trim();
-    if (!nilai) return;
-    if (
-      profil.pantangan.some(
-        (item) => item.toLowerCase() === nilai.toLowerCase(),
-      )
-    ) {
-      setPantanganBaru("");
-      return;
-    }
-    setProfil((sebelumnya) => ({
-      ...sebelumnya,
-      pantangan: [...sebelumnya.pantangan, nilai],
-    }));
-    setPantanganBaru("");
-  }
-
-  function hapusPantangan(item: string) {
-    setProfil((sebelumnya) => ({
-      ...sebelumnya,
-      pantangan: sebelumnya.pantangan.filter((p) => p !== item),
-    }));
-  }
-
-  function simpanAlamat(data: DataFormAlamat) {
-    if (alamatEdit) {
-      setDaftarAlamat((sebelumnya) =>
-        sebelumnya.map((item) => {
-          if (item.id === alamatEdit.id) return { ...item, ...data };
-          return data.utama ? { ...item, utama: false } : item;
-        }),
-      );
-      setNotifikasi(`Alamat "${data.label}" diperbarui.`);
-    } else {
-      const baru: AlamatPelanggan = {
-        ...data,
-        id: `alm-${Date.now()}`,
-        utama: daftarAlamat.length === 0 ? true : data.utama,
-      };
-      setDaftarAlamat((sebelumnya) => [
-        baru,
-        ...sebelumnya.map((item) =>
-          baru.utama ? { ...item, utama: false } : item,
-        ),
-      ]);
-      setNotifikasi(`Alamat "${data.label}" ditambahkan.`);
-    }
-
-    setDialogAlamatBuka(false);
-    setAlamatEdit(null);
-  }
-
-  function jadikanUtama(id: string) {
-    setDaftarAlamat((sebelumnya) =>
-      sebelumnya.map((item) => ({ ...item, utama: item.id === id })),
+  function simpanAlamat(form: AlamatPelanggan) {
+    if (!akun) return;
+    const lama = akun.alamat.find((a) => a.id === form.id);
+    const item = {
+      ...form,
+      id: form.id || `alm-${Date.now()}`,
+      utama: form.utama || Boolean(lama?.utama) || akun.alamat.length === 0,
+    };
+    const lain = akun.alamat.map((a) =>
+      item.utama ? { ...a, utama: false } : a,
     );
-    setNotifikasi("Alamat pengantaran utama diperbarui.");
+    ubahAlamat(
+      lama ? lain.map((a) => (a.id === item.id ? item : a)) : [...lain, item],
+    );
+    setFormAlamat((f) => f && { ...f, buka: false });
+    toast(lama ? "Alamat diperbarui" : "Alamat ditambahkan");
   }
 
-  function hapusAlamat(id: string) {
-    setDaftarAlamat((sebelumnya) => {
-      const sisa = sebelumnya.filter((item) => item.id !== id);
-      if (sisa.length > 0 && !sisa.some((item) => item.utama)) {
-        sisa[0] = { ...sisa[0], utama: true };
-      }
-      return sisa;
-    });
-    setAlamatHapus(null);
-    setNotifikasi("Alamat dihapus.");
-  }
-
-  function toggleStatusLangganan() {
-    setLangganan((sebelumnya) => {
-      const statusBaru =
-        sebelumnya.status === "Aktif" ? "Dijeda" : "Aktif";
-      setNotifikasi(
-        statusBaru === "Dijeda"
-          ? "Langganan dijeda sementara."
-          : "Langganan dilanjutkan kembali.",
-      );
-      return { ...sebelumnya, status: statusBaru };
+  function hapusAlamat(alamat: AlamatPelanggan) {
+    if (!akun) return;
+    const lama = akun.alamat;
+    const sisa = lama.filter((a) => a.id !== alamat.id);
+    if (sisa[0] && !sisa.some((a) => a.utama)) {
+      sisa[0] = { ...sisa[0], utama: true };
+    }
+    ubahAlamat(sisa);
+    toast(`Alamat ${alamat.label} dihapus`, {
+      action: { label: "Urungkan", onClick: () => ubahAlamat(lama) },
     });
   }
 
-  function toggleLewatiTanggal(jadwalId: string) {
-    setLangganan((sebelumnya) => ({
-      ...sebelumnya,
-      jadwalMendatang: sebelumnya.jadwalMendatang.map((item) =>
-        item.id === jadwalId ? { ...item, dilewati: !item.dilewati } : item,
-      ),
-    }));
-  }
-
-  const tampilProfil = tabAktif === "semua" || tabAktif === "profil";
-  const tampilAlamat = tabAktif === "semua" || tabAktif === "alamat";
-  const tampilPesanan = tabAktif === "semua" || tabAktif === "pesanan";
+  const bukaFormAlamat = (alamat: AlamatPelanggan | null) =>
+    setFormAlamat((f) => ({ alamat, buka: true, urutan: (f?.urutan ?? 0) + 1 }));
 
   return (
-    <div className="min-h-dvh bg-[#fafbfa] text-[#17231b]">
-      <header className="sticky top-0 z-20 border-b border-[#e5e9e5] bg-white/95 backdrop-blur-md">
-        <div className="mx-auto flex h-[4.5rem] w-[calc(100%-2rem)] max-w-[1120px] items-center justify-between gap-4 sm:w-[calc(100%-3rem)]">
-          <div className="flex items-center gap-6">
-            <Link
-              aria-label="Sajiola, ke katalog"
-              className="inline-flex shrink-0 items-center focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#015f1d]"
-              href="/toko"
-            >
-              <Image
-                alt="Sajiola"
-                className="block h-auto w-[7.5rem] sm:w-[8.25rem]"
-                height={105}
-                src="/assets/sajiola-wordmark-hijau-tua.png"
-                width={268}
-              />
-            </Link>
-            <nav
-              aria-label="Navigasi akun pelanggan"
-              className="hidden items-center gap-5 text-[14px] font-medium text-[#5d685f] sm:flex"
-            >
-              <Link
-                className="no-underline transition-colors hover:text-[#015f1d]"
-                href="/toko"
-              >
-                Katalog
-              </Link>
-              <span className="text-[#015f1d]">Akun Saya</span>
-            </nav>
-          </div>
-
-          <div className="flex items-center gap-2.5">
-            <Link
-              className="rounded-full border border-[#d8ded8] bg-white px-4 py-2 text-[13px] font-medium text-[#101010] no-underline hover:bg-[#f2f4f2]"
-              href="/toko"
-            >
-              Lihat katalog
-            </Link>
-            <Link
-              className="rounded-full bg-[#101010] px-4 py-2 text-[13px] font-semibold text-white no-underline hover:bg-[#2a2a2a]"
-              href="/masuk"
-            >
-              Ganti akun
-            </Link>
-          </div>
-        </div>
-      </header>
-
-      <main className="mx-auto w-[calc(100%-2rem)] max-w-[1120px] py-8 sm:w-[calc(100%-3rem)] sm:py-10">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5">
-            <span className="grid size-12 shrink-0 place-items-center rounded-full bg-[#dce9de] text-[#015f1d]">
-              <User aria-hidden="true" size={24} weight="fill" />
-            </span>
-            <div>
-              <h1 className="text-[22px] leading-7 font-semibold tracking-[-0.02em] text-[#101010] sm:text-[26px]">
-                Halo, {profil.nama}
-              </h1>
-              <p className="text-[13px] text-[#5d685f]">
-                Kelola profil, buku alamat Google Maps, langganan, dan riwayat
-                pesanan Anda.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <p className="mt-4 rounded-2xl border border-[#d8e6dc] bg-[#f1f7f2] px-4 py-2.5 text-[12px] leading-5 text-[#234d35]">
-          Prototype frontend: seluruh perubahan profil, pantangan, alamat, dan
-          jadwal disimpan sementara di browser (localStorage).
-        </p>
-
-        <div
-          aria-label="Menu bagian akun"
-          className="mt-6 flex flex-wrap gap-2"
-          role="tablist"
-        >
-          {daftarTab.map((tab) => {
-            const aktif = tabAktif === tab.id;
-            return (
-              <button
-                aria-selected={aktif}
-                className={`relative inline-flex h-9 items-center rounded-full px-4 text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#015f1d] ${
-                  aktif
-                    ? "text-white"
-                    : "bg-white text-[#465249] ring-1 ring-[#e5e9e5] hover:bg-[#f2f4f2] hover:text-[#101010]"
-                }`}
-                key={tab.id}
-                onClick={() => setTabAktif(tab.id)}
-                role="tab"
-                type="button"
-              >
-                {aktif ? (
-                  <motion.span
-                    className="absolute inset-0 rounded-full bg-[#015f1d]"
-                    layoutId="tab-akun-pelanggan"
-                    transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                  />
-                ) : null}
-                <span className="relative z-[1]">{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="mt-6 space-y-6">
-          {tampilProfil ? (
-            <section className="rounded-[20px] border border-[#e5e9e5] bg-white p-5 sm:p-6">
-              <h2 className="text-[16px] font-semibold text-[#101010]">
-                Profil &amp; Catatan Pantangan
-              </h2>
-              <p className="mt-0.5 text-[13px] text-[#5d685f]">
-                Catatan alergi atau pantangan akan membantu dapur menyiapkan
-                pesanan Anda.
-              </p>
-
-              <form className="mt-5 space-y-4" onSubmit={simpanProfil}>
-                <div className="grid gap-4 sm:grid-cols-3">
-                  <div>
-                    <label
-                      className="block text-[13px] font-medium text-[#101010]"
-                      htmlFor="profil-nama"
-                    >
-                      Nama lengkap
-                    </label>
-                    <input
-                      className={gayaInput}
-                      id="profil-nama"
-                      onChange={(e) =>
-                        setProfil((p) => ({ ...p, nama: e.target.value }))
-                      }
-                      type="text"
-                      value={profil.nama}
-                    />
-                  </div>
-                  <div>
-                    <label
-                      className="block text-[13px] font-medium text-[#101010]"
-                      htmlFor="profil-email"
-                    >
-                      Email
-                    </label>
-                    <input
-                      className={gayaInput}
-                      id="profil-email"
-                      onChange={(e) =>
-                        setProfil((p) => ({ ...p, email: e.target.value }))
-                      }
-                      type="email"
-                      value={profil.email}
-                    />
-                  </div>
-                  <div>
-                    <label
-                      className="block text-[13px] font-medium text-[#101010]"
-                      htmlFor="profil-hp"
-                    >
-                      Nomor HP / WhatsApp
-                    </label>
-                    <input
-                      className={gayaInput}
-                      id="profil-hp"
-                      onChange={(e) =>
-                        setProfil((p) => ({ ...p, noHp: e.target.value }))
-                      }
-                      type="text"
-                      value={profil.noHp}
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label
-                    className="block text-[13px] font-medium text-[#101010]"
-                    htmlFor="tambah-pantangan"
-                  >
-                    Alergi / pantangan makan
-                  </label>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {profil.pantangan.map((item) => (
-                      <span
-                        className="inline-flex items-center gap-1.5 rounded-full bg-[#f2f4f2] px-3 py-1 text-[12px] font-medium text-[#101010]"
-                        key={item}
-                      >
-                        {item}
-                        <button
-                          aria-label={`Hapus pantangan ${item}`}
-                          className="rounded-full text-[#5d685f] hover:text-[#101010]"
-                          onClick={() => hapusPantangan(item)}
-                          type="button"
-                        >
-                          <X aria-hidden="true" size={13} />
-                        </button>
-                      </span>
-                    ))}
-                  </div>
-                  <div className="mt-2.5 flex max-w-[420px] gap-2">
-                    <input
-                      className="h-9 flex-1 rounded-full border border-[#d8ded8] bg-white px-3.5 text-[13px] text-[#101010] placeholder:text-[#8a8a8a] focus-visible:border-[#015f1d] focus-visible:outline-none"
-                      id="tambah-pantangan"
-                      onChange={(e) => setPantanganBaru(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                          e.preventDefault();
-                          tambahPantangan();
-                        }
-                      }}
-                      placeholder="Tambah catatan, mis. Alergi Seafood"
-                      type="text"
-                      value={pantanganBaru}
-                    />
-                    <button
-                      className="h-9 rounded-full border border-[#d8ded8] bg-white px-4 text-[13px] font-medium text-[#101010] hover:bg-[#f2f4f2]"
-                      onClick={tambahPantangan}
-                      type="button"
-                    >
-                      Tambah
-                    </button>
-                  </div>
-                </div>
-
-                <div className="flex justify-end pt-1">
-                  <button
-                    className="h-9 rounded-full bg-[#015f1d] px-5 text-[13px] font-semibold text-white hover:bg-[#014d18]"
-                    type="submit"
-                  >
-                    Simpan profil
-                  </button>
-                </div>
-              </form>
-            </section>
-          ) : null}
-
-          {tampilAlamat ? (
-            <section className="rounded-[20px] border border-[#e5e9e5] bg-white p-5 sm:p-6">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-[16px] font-semibold text-[#101010]">
-                    Buku Alamat (Google Maps)
-                  </h2>
-                  <p className="mt-0.5 text-[13px] text-[#5d685f]">
-                    Simpan alamat pengantaran beserta titik koordinat agar
-                    pengiriman lebih akurat.
-                  </p>
-                </div>
-                <button
-                  className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#101010] px-4 text-[13px] font-semibold text-white hover:bg-[#2a2a2a]"
-                  onClick={() => {
-                    setAlamatEdit(null);
-                    setDialogAlamatBuka(true);
-                  }}
-                  type="button"
+    <MotionConfig reducedMotion="user">
+      <Tema warna={warnaSajiola} />
+      <div className="min-h-dvh overflow-x-clip bg-white text-(--t-tinta)">
+        <Toaster position="bottom-center" />
+        <Kepala aktif="akun" />
+        <main id="isi">
+          <section
+            className={`relative flex min-h-[27rem] sm:min-h-[24rem] flex-col overflow-hidden bg-(--t-langganan) pt-[clamp(1.5rem,4vw,4rem)] pb-56 sm:pb-[clamp(2rem,4vw,4rem)] md:min-h-[clamp(24rem,min(46vw,60vh),38rem)] ${tepi}`}
+          >
+            {akun && contoh ? (
+              <>
+                <h1
+                  className={`${judul} relative z-1 max-w-[13ch] text-[clamp(2.5rem,6.1vw,6.75rem)] leading-[0.95]`}
                 >
-                  <Plus aria-hidden="true" size={14} weight="bold" />
-                  Tambah alamat
-                </button>
-              </div>
+                  {berikutnya
+                    ? `Makan siang tiba ${sebutHari(berikutnya.tanggal, contoh.hariIni)}, ${berikutnya.jam.replace(":", ".")}`
+                    : dijeda
+                      ? "Langganan sedang dijeda"
+                      : "Semua kiriman dilewati"}
+                </h1>
+                <div className="relative z-1 mt-auto max-w-[34rem] pt-6 text-[1.125rem] leading-snug sm:max-w-[45%]">
+                  {berikutnya ? (
+                    <>
+                      <p className="font-semibold">
+                        {berikutnya.menu.replace(" + ", " dan ")}
+                      </p>
+                      <p className="mt-1">
+                        Dari <NamaToko slug={infoLangganan.toko} />
+                      </p>
+                      <p className="mt-1">
+                        {utama ? (
+                          <>
+                            Ke {utama.label}, {utama.alamatLengkap}
+                          </>
+                        ) : (
+                          "Belum ada alamat tujuan. Tambahkan di bagian Alamat."
+                        )}
+                      </p>
+                    </>
+                  ) : (
+                    <p>
+                      Jatah porsi Anda tetap tersimpan. Nyalakan lagi tanggal
+                      yang diperlukan di bawah ini.
+                    </p>
+                  )}
+                </div>
+                <motion.div
+                  animate={{ x: 0, rotate: 0 }}
+                  className="absolute right-[-4rem] bottom-[-4.5rem] w-[20rem] sm:right-[-3vw] sm:bottom-[-6vw] sm:w-[clamp(20rem,46vw,46rem)]"
+                  initial={{ x: "40%", rotate: 25 }}
+                  key={berikutnya ? gambarKiriman(berikutnya.menu) : "tas"}
+                  transition={{ type: "spring", stiffness: 60, damping: 15 }}
+                >
+                  <Image
+                    alt=""
+                    className="h-auto w-full"
+                    height={600}
+                    loading="eager"
+                    sizes="(min-width: 640px) 46vw, 320px"
+                    src={`/assets/beranda-cutouts/${gambarKiriman(berikutnya?.menu ?? "")}.png`}
+                    width={600}
+                  />
+                </motion.div>
+              </>
+            ) : (
+              <h1 className={`${judul} text-[2.5rem]`} role="status">
+                Memuat jadwal kiriman...
+              </h1>
+            )}
+          </section>
 
-              {daftarAlamat.length === 0 ? (
-                <div className="mt-5 rounded-2xl border border-dashed border-[#d8ded8] px-4 py-8 text-center">
-                  <p className="text-[14px] font-medium text-[#101010]">
-                    Belum ada alamat tersimpan
-                  </p>
-                  <p className="mt-1 text-[13px] text-[#5d685f]">
-                    Tambahkan alamat rumah, kantor, atau lokasi acara Anda.
+          <nav
+            aria-label="Bagian akun"
+            className={`sticky top-0 z-30 flex gap-1 bg-white py-1.5 sm:gap-4 ${tepi}`}
+          >
+            {bagian.map((b) => (
+              <a
+                className={`inline-flex min-h-11 items-center rounded-md px-2 font-semibold text-(--t-tinta) no-underline decoration-(--t-acara) decoration-4 underline-offset-8 first:-ml-2 hover:underline ${fokus}`}
+                href={`#${b.id}`}
+                key={b.id}
+              >
+                {b.label}
+              </a>
+            ))}
+          </nav>
+
+          {akun && contoh ? (
+            <>
+              {akun.rusak ? (
+                <p className={`bg-(--t-acara-muda) py-4 ${tepi}`} role="status">
+                  Sebagian data akun tidak terbaca dan diganti data contoh.
+                </p>
+              ) : null}
+
+              <section
+                aria-labelledby="judul-jadwal"
+                className="scroll-mt-14"
+                id="jadwal"
+              >
+                <div
+                  className={`pt-[clamp(1.5rem,3vw,3rem)] pb-[clamp(1.5rem,2.6vw,2.5rem)] ${tepi}`}
+                >
+                  <h2 className={judulBagian} id="judul-jadwal">
+                    Lima kiriman ke depan
+                  </h2>
+                  <p
+                    aria-live="polite"
+                    className="mt-3 max-w-[60ch] text-[1.125rem] leading-relaxed"
+                  >
+                    {dijeda
+                      ? "Langganan dijeda. Kiriman yang sudah terkunci tetap datang."
+                      : "Matikan tanggal yang tidak Anda perlukan. Jatah porsinya tidak hangus."}
                   </p>
                 </div>
-              ) : (
-                <div className="mt-5 grid gap-4 md:grid-cols-2">
-                  {daftarAlamat.map((alamat) => (
-                    <article
-                      className={`flex flex-col rounded-2xl border p-4 ${
-                        alamat.utama
-                          ? "border-[#015f1d] bg-[#f7faf7]"
-                          : "border-[#e5e9e5] bg-white"
-                      }`}
-                      key={alamat.id}
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex items-center gap-2">
-                          <MapPin
-                            aria-hidden="true"
-                            className="shrink-0 text-[#015f1d]"
-                            size={18}
-                            weight="fill"
-                          />
-                          <h3 className="text-[14px] font-semibold text-[#101010]">
-                            {alamat.label}
-                          </h3>
-                          {alamat.utama ? (
-                            <span className="rounded-full bg-[#cdf0cd] px-2.5 py-0.5 text-[11px] font-semibold text-[#0f5f1f]">
-                              Utama
-                            </span>
-                          ) : null}
-                        </div>
-
-                        <div className="flex items-center gap-1">
-                          <button
-                            aria-label={`Edit alamat ${alamat.label}`}
-                            className="grid size-7 place-items-center rounded-lg text-[#4a4a4a] hover:bg-[#e8ede8] hover:text-[#101010]"
-                            onClick={() => {
-                              setAlamatEdit(alamat);
-                              setDialogAlamatBuka(true);
-                            }}
-                            type="button"
-                          >
-                            <PencilSimple aria-hidden="true" size={15} />
-                          </button>
-                          <button
-                            aria-label={`Hapus alamat ${alamat.label}`}
-                            className="grid size-7 place-items-center rounded-lg text-[#4a4a4a] hover:bg-[#fdf2f2] hover:text-[#991b1b]"
-                            onClick={() => setAlamatHapus(alamat)}
-                            type="button"
-                          >
-                            <Trash aria-hidden="true" size={15} />
-                          </button>
-                        </div>
-                      </div>
-
-                      <p className="mt-2 text-[13px] font-medium text-[#101010]">
-                        {alamat.penerima}
-                        {alamat.noHp ? ` · ${alamat.noHp}` : ""}
-                      </p>
-                      <p className="mt-1 text-[13px] leading-5 text-[#465249]">
-                        {alamat.alamatLengkap}
-                      </p>
-                      {alamat.patokan ? (
-                        <p className="mt-1 text-[12px] text-[#5d685f]">
-                          Patokan: {alamat.patokan}
-                        </p>
-                      ) : null}
-
-                      <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-4">
-                        <a
-                          className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#d8ded8] bg-white px-3 text-[12px] font-medium text-[#015f1d] no-underline hover:bg-[#f2f4f2]"
-                          href={tautanGoogleMaps(alamat)}
-                          rel="noopener noreferrer"
-                          target="_blank"
-                        >
-                          Buka di Google Maps
-                          <ArrowSquareOut aria-hidden="true" size={13} />
-                        </a>
-
-                        {!alamat.utama ? (
-                          <button
-                            className="h-8 rounded-full px-3 text-[12px] font-medium text-[#465249] hover:bg-[#e8ede8] hover:text-[#101010]"
-                            onClick={() => jadikanUtama(alamat.id)}
-                            type="button"
-                          >
-                            Jadikan utama
-                          </button>
-                        ) : null}
-                      </div>
-                    </article>
+                <ul className="grid gap-px lg:grid-cols-5 lg:gap-0">
+                  {jadwal.map((j) => (
+                    <PetakHari
+                      dijeda={dijeda}
+                      dilewati={akun.dilewati.includes(j.tanggal)}
+                      jadwal={j}
+                      key={j.id}
+                      onUbah={() =>
+                        setAkun({
+                          ...akun,
+                          dilewati: akun.dilewati.includes(j.tanggal)
+                            ? akun.dilewati.filter((t) => t !== j.tanggal)
+                            : [...akun.dilewati, j.tanggal],
+                        })
+                      }
+                    />
                   ))}
-                </div>
-              )}
-            </section>
-          ) : null}
+                </ul>
+              </section>
 
-          {tampilPesanan ? (
-            <div className="space-y-6">
-              <KartuLangganan
-                langganan={langganan}
-                onToggleLewati={toggleLewatiTanggal}
-                onToggleStatus={toggleStatusLangganan}
-              />
+              <section
+                aria-labelledby="judul-porsi"
+                className={`py-[clamp(3rem,7vw,7rem)] ${tepi}`}
+              >
+                <SisaPorsi
+                  dijeda={dijeda}
+                  onUbahStatus={() =>
+                    setAkun({ ...akun, status: dijeda ? "Aktif" : "Dijeda" })
+                  }
+                  porsiTerakhir={perkiraanPorsiTerakhir(
+                    jadwal[0]?.tanggal ?? "",
+                    infoLangganan.sisaPorsi,
+                    akun.dilewati,
+                  )}
+                  terjadwal={dikirim.length}
+                />
+              </section>
 
-              <section className="space-y-3">
-                <h2 className="text-[16px] font-semibold text-[#101010]">
-                  Riwayat &amp; Timeline Pesanan
+              <section
+                aria-labelledby="judul-pesanan"
+                className={`scroll-mt-14 bg-(--t-samar) py-[clamp(2.5rem,5vw,5rem)] ${tepi}`}
+                id="pesanan"
+              >
+                <h2 className={judulBagian} id="judul-pesanan">
+                  Pesanan
                 </h2>
-                <div className="space-y-4">
-                  {riwayatAwal.map((pesanan) => (
-                    <TimelinePesanan key={pesanan.id} pesanan={pesanan} />
+                <div className="mt-8">
+                  {contoh.riwayat.map((p) => (
+                    <Pesanan key={p.id} pesanan={p} />
                   ))}
                 </div>
               </section>
-            </div>
+
+              <div className="grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+                <section
+                  aria-labelledby="judul-alamat"
+                  className={`scroll-mt-14 py-[clamp(2.5rem,5vw,5rem)] ${tepi}`}
+                  id="alamat"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-4">
+                    <h2 className={judulBagian} id="judul-alamat">
+                      Alamat
+                    </h2>
+                    <button
+                      className={tombolGaris}
+                      onClick={() => bukaFormAlamat(null)}
+                      type="button"
+                    >
+                      Tambah alamat
+                    </button>
+                  </div>
+                  {akun.alamat.length === 0 ? (
+                    <p className="mt-6 text-[1.125rem]">
+                      Belum ada alamat. Kiriman langganan perlu satu alamat
+                      tujuan.
+                    </p>
+                  ) : (
+                    <ul className="mt-8">
+                      {akun.alamat.map((a) => (
+                        <li
+                          className="border-t-2 border-(--t-tinta) py-6"
+                          key={a.id}
+                        >
+                          <h3
+                            className={`${judul} text-[1.5rem] leading-tight`}
+                          >
+                            {a.label}
+                          </h3>
+                          {a.utama ? (
+                            <p className="mt-1 font-semibold">
+                              Langganan dikirim ke sini
+                            </p>
+                          ) : null}
+                          <p className="mt-2 max-w-[52ch] break-words">
+                            {a.alamatLengkap}
+                            {a.patokan ? `. ${a.patokan}` : ""}
+                          </p>
+                          <p className="mt-1 text-(--t-sekunder)">
+                            {a.penerima}, {a.noHp}
+                          </p>
+                          <div className="mt-2 flex flex-wrap gap-x-6">
+                            <button
+                              aria-label={`Ubah alamat ${a.label}`}
+                              className={tombolTeks}
+                              onClick={() => bukaFormAlamat(a)}
+                              type="button"
+                            >
+                              Ubah
+                            </button>
+                            <a
+                              aria-label={`Lihat ${a.label} di Google Maps, tab baru`}
+                              className={tombolTeks}
+                              href={tautanGoogleMaps(a)}
+                              rel="noopener noreferrer"
+                              target="_blank"
+                            >
+                              Lihat peta
+                            </a>
+                            {a.utama ? null : (
+                              <button
+                                aria-label={`Kirim langganan ke ${a.label}`}
+                                className={tombolTeks}
+                                onClick={() =>
+                                  ubahAlamat(
+                                    akun.alamat.map((x) => ({
+                                      ...x,
+                                      utama: x.id === a.id,
+                                    })),
+                                  )
+                                }
+                                type="button"
+                              >
+                                Kirim ke sini
+                              </button>
+                            )}
+                            <button
+                              aria-label={`Hapus alamat ${a.label}`}
+                              className={tombolTeks}
+                              onClick={() => hapusAlamat(a)}
+                              type="button"
+                            >
+                              Hapus
+                            </button>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+
+                <section
+                  aria-labelledby="judul-profil"
+                  className={`scroll-mt-14 bg-(--t-tinta) py-[clamp(2.5rem,5vw,5rem)] text-white ${tepi}`}
+                  id="profil"
+                >
+                  <h2 className={judulBagian} id="judul-profil">
+                    Profil
+                  </h2>
+                  <dl className="mt-8 grid gap-5">
+                    {[
+                      ["Nama", akun.profil.nama],
+                      ["Email", akun.profil.email],
+                      ["Nomor HP", akun.profil.noHp],
+                      [
+                        "Alergi atau pantangan",
+                        akun.profil.pantangan.join(", ") || "Tidak ada",
+                      ],
+                    ].map(([nama, isi]) => (
+                      <div key={nama}>
+                        <dt className="text-(--t-langganan)">{nama}</dt>
+                        <dd className="m-0 text-[1.25rem] leading-snug font-semibold break-words">
+                          {isi}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <button
+                    className="mt-8 inline-flex min-h-12 cursor-pointer items-center rounded-full bg-white px-6 font-semibold text-(--t-tinta) hover:bg-(--t-langganan) focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-white"
+                    onClick={() =>
+                      setFormProfil((f) => ({
+                        buka: true,
+                        urutan: f.urutan + 1,
+                      }))
+                    }
+                    type="button"
+                  >
+                    Ubah profil
+                  </button>
+                </section>
+              </div>
+            </>
           ) : null}
-        </div>
-      </main>
+        </main>
+        <Kaki>
+          Akun dan jadwal ini data contoh. Perubahan hanya tersimpan di
+          perangkat Anda.
+        </Kaki>
+      </div>
 
-      {notifikasi ? (
-        <div
-          className="fixed right-5 bottom-5 z-40 flex items-center gap-2 rounded-full bg-[#101010] px-4 py-2.5 text-[13px] font-medium text-white shadow-lg"
-          role="status"
-        >
-          <CheckCircle
-            aria-hidden="true"
-            className="text-[#7ee787]"
-            size={18}
-            weight="fill"
-          />
-          <span>{notifikasi}</span>
-        </div>
+      {formAlamat ? (
+        <LembarAlamat
+          alamat={formAlamat.alamat}
+          buka={formAlamat.buka}
+          key={`alamat-${formAlamat.urutan}`}
+          onSimpan={simpanAlamat}
+          onTutup={() => setFormAlamat((f) => f && { ...f, buka: false })}
+        />
       ) : null}
-
-      <DialogAlamat
-        alamatEdit={alamatEdit}
-        buka={dialogAlamatBuka}
-        onSimpan={simpanAlamat}
-        onTutup={() => {
-          setDialogAlamatBuka(false);
-          setAlamatEdit(null);
-        }}
-      />
-
-      <DialogHapusAlamat
-        alamat={alamatHapus}
-        onBatal={() => setAlamatHapus(null)}
-        onKonfirmasi={hapusAlamat}
-      />
-    </div>
+      {akun ? (
+        <LembarProfil
+          buka={formProfil.buka}
+          key={`profil-${formProfil.urutan}`}
+          onSimpan={(profil) => {
+            setAkun((a) => a && { ...a, profil });
+            setFormProfil((f) => ({ ...f, buka: false }));
+            toast("Profil disimpan");
+          }}
+          onTutup={() => setFormProfil((f) => ({ ...f, buka: false }))}
+          profil={akun.profil}
+        />
+      ) : null}
+    </MotionConfig>
   );
 }
