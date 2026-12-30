@@ -399,9 +399,9 @@ export function DaftarHalaman() {
                             </label>
                             <Image
                               alt=""
-                              className="h-10 w-14 shrink-0 rounded-md bg-[#f6f6f7] object-contain p-0.5"
+                              className="h-10 w-14 shrink-0 rounded-md"
                               height={40}
-                              src={`/assets/toko-online/templat-${h.templat}.svg`}
+                              src={`/assets/toko-online/ikon-${h.templat}.svg`}
                               width={56}
                             />
                             <div className="min-w-0 flex-1 text-[13px] leading-5">
