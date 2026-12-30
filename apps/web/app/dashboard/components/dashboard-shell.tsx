@@ -12,6 +12,7 @@ import {
 import { DashboardSidebar } from "./dashboard-sidebar";
 import { PengaturanSidebar } from "./pengaturan-sidebar";
 import { MenuCatalogProvider } from "../menu/menu-catalog";
+import { CustomerCatalogProvider } from "../pelanggan/customer-catalog";
 
 const posisiGulir = new Map<string, number>();
 
@@ -133,7 +134,9 @@ export function DashboardShell({
         className="relative min-w-0 flex-1 bg-white md:mb-1 md:ml-1 md:mr-1 md:mt-1 md:min-h-0 md:overflow-y-auto md:scroll-smooth md:rounded-2xl"
         ref={mainRef}
       >
-        <MenuCatalogProvider>{children}</MenuCatalogProvider>
+        <MenuCatalogProvider>
+          <CustomerCatalogProvider>{children}</CustomerCatalogProvider>
+        </MenuCatalogProvider>
       </main>
     </SidebarProvider>
   );
