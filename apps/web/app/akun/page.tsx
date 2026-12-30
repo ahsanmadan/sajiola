@@ -2,7 +2,7 @@
 
 import { motion, MotionConfig } from "motion/react";
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
 import {
@@ -31,6 +31,7 @@ import { LembarAlamat } from "./components/lembar-alamat";
 import { LembarProfil } from "./components/lembar-profil";
 import { NamaToko } from "./components/nama-toko";
 import { Pesanan } from "./components/pesanan";
+import { usePesananToko } from "./components/pesanan-toko";
 import { PetakHari } from "./components/sakelar-hari";
 import {
   muatAkun,
@@ -81,6 +82,8 @@ export default function HalamanAkunPelanggan() {
     urutan: number;
   } | null>(null);
   const [formProfil, setFormProfil] = useState({ buka: false, urutan: 0 });
+  const pesananToko = usePesananToko();
+  const sudahGulir = useRef(false);
 
   useEffect(() => {
     const hariIni = new Date();
@@ -95,6 +98,14 @@ export default function HalamanAkunPelanggan() {
   useEffect(() => {
     if (!akun || !contoh) return;
     simpanAkun(akun, contoh.jadwal);
+  }, [akun, contoh]);
+
+  useEffect(() => {
+    if (!akun || !contoh || sudahGulir.current) return;
+    sudahGulir.current = true;
+    const id = window.location.hash.slice(1);
+    if (!bagian.some((b) => b.id === id)) return;
+    document.getElementById(id)?.scrollIntoView();
   }, [akun, contoh]);
 
   const jadwal = contoh?.jadwal ?? [];
@@ -295,6 +306,14 @@ export default function HalamanAkunPelanggan() {
                   Pesanan
                 </h2>
                 <div className="mt-8">
+                  {pesananToko.map((p) => (
+                    <Pesanan key={p.id} pesanan={p} />
+                  ))}
+                  {pesananToko.length > 0 ? (
+                    <p className="py-5 text-(--t-sekunder)">
+                      Pesanan di bawah ini contoh.
+                    </p>
+                  ) : null}
                   {contoh.riwayat.map((p) => (
                     <Pesanan key={p.id} pesanan={p} />
                   ))}

@@ -15,13 +15,23 @@ export function Pesanan({ pesanan }: { pesanan: RiwayatPesanan }) {
           Dari <NamaToko slug={pesanan.toko} />
         </p>
         <p className="mt-1">
-          {pesanan.jenis === "Langganan" ? "Dibeli" : "Dikirim"}{" "}
-          {formatTanggal(pesanan.tanggalKirim)}, {pesanan.jumlahPorsi} porsi
+          {pesanan.waktu ?? (
+            <>
+              {pesanan.jenis === "Langganan" ? "Dibeli" : "Dikirim"}{" "}
+              {formatTanggal(pesanan.tanggalKirim)}, {pesanan.jumlahPorsi} porsi
+            </>
+          )}
         </p>
+        {pesanan.rincian?.map((baris) => (
+          <p className="mt-1 break-words" key={baris}>
+            {baris}
+          </p>
+        ))}
         <p className="mt-1">
           <strong className="font-semibold">
             {formatRupiah(pesanan.totalHarga)}
           </strong>
+          {pesanan.belumOngkir ? " sebelum ongkir" : null}
           , {pesanan.statusPembayaran.toLocaleLowerCase("id-ID")}
         </p>
         <p className="mt-1 text-[0.9375rem] text-(--t-sekunder)">
