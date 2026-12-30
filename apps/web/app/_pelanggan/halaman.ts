@@ -51,6 +51,8 @@ export interface TemaToko {
 
 export interface Halaman {
   versi: 1;
+  /** Halaman selain beranda: tanpa bagian yang bekerja dengan daftar menu. */
+  tambahan?: true;
   tema: TemaToko;
   /** Selalu di atas dan tidak bisa digeser. */
   pengumuman: Bagian<"pengumuman">;
@@ -71,7 +73,14 @@ const teks = (
   lain: { panjang?: true; bantuan?: string } = {},
 ): Bidang => ({ jenis: "teks", kunci, label, maks, ...lain });
 
-export type JenisBlok = "judul" | "teks" | "tombol" | "poin" | "langkah";
+export type JenisBlok =
+  | "judul"
+  | "teks"
+  | "tombol"
+  | "poin"
+  | "langkah"
+  | "paragraf"
+  | "tanya";
 
 export const definisiBlok: Record<JenisBlok, DefinisiBlok> = {
   judul: {
@@ -130,6 +139,25 @@ export const definisiBlok: Record<JenisBlok, DefinisiBlok> = {
     ],
     bawaan: { judul: "Tulis langkahnya", teks: "" },
   },
+  paragraf: {
+    label: "Paragraf",
+    bidang: [
+      teks("judul", "Judul kecil", 60, { bantuan: "Boleh kosong." }),
+      teks("teks", "Isi", 2000, { panjang: true }),
+    ],
+    bawaan: { judul: "", teks: "Tulis isinya di sini." },
+  },
+  tanya: {
+    label: "Pertanyaan",
+    bidang: [
+      teks("judul", "Pertanyaan", 120),
+      teks("teks", "Jawaban", 600, { panjang: true }),
+    ],
+    bawaan: {
+      judul: "Tulis pertanyaan yang sering masuk",
+      teks: "Jawab singkat dan jelas.",
+    },
+  },
 };
 
 export type JenisTetap = "pengumuman" | "kepala";
@@ -142,7 +170,10 @@ export type JenisBagian =
   | "cara"
   | "foto"
   | "berjalan"
-  | "wilayah";
+  | "wilayah"
+  | "tulisan"
+  | "tanya"
+  | "kontak";
 
 export interface DefinisiBagian {
   label: string;
@@ -157,6 +188,8 @@ export interface DefinisiBagian {
   maks: number;
   /** Tidak bisa dihapus atau disembunyikan. */
   wajib?: true;
+  /** Bekerja dengan daftar menu, jadi hanya ada di beranda toko. */
+  beranda?: true;
 }
 
 const semuaLatar = [...pilihanLatar];
@@ -237,6 +270,7 @@ export const definisiBagian: Record<JenisBagian | JenisTetap, DefinisiBagian> = 
       acara: "Sekali antar untuk rapat, syukuran, atau hajatan.",
     },
     maks: 1,
+    beranda: true,
   },
   menu: {
     label: "Menu",
@@ -260,6 +294,7 @@ export const definisiBagian: Record<JenisBagian | JenisTetap, DefinisiBagian> = 
     bawaan: { judul: "Semua menu", gaya: "galeri" },
     maks: 1,
     wajib: true,
+    beranda: true,
   },
   kategori: {
     label: "Kategori menu",
@@ -280,6 +315,7 @@ export const definisiBagian: Record<JenisBagian | JenisTetap, DefinisiBagian> = 
     latarAwal: "terang",
     bawaan: { judul: "Pilih kategori", gaya: "kartu" },
     maks: 1,
+    beranda: true,
   },
   keunggulan: {
     label: "Keunggulan",
@@ -355,6 +391,49 @@ export const definisiBagian: Record<JenisBagian | JenisTetap, DefinisiBagian> = 
     bawaan: { judul: "Kami mengantar ke", teks: "" },
     maks: 1,
   },
+  tulisan: {
+    label: "Tulisan",
+    isi: "Teks panjang, misalnya cerita usaha atau kebijakan.",
+    bidang: [teks("judul", "Judul", 60)],
+    latar: semuaLatar,
+    latarAwal: "terang",
+    bawaan: { judul: "" },
+    blok: { jenis: ["paragraf"], maks: 12, awal: [["paragraf"]] },
+    maks: 3,
+  },
+  tanya: {
+    label: "Tanya jawab",
+    isi: "Pertanyaan yang sering masuk. Jawabannya terbuka saat ditekan.",
+    bidang: [teks("judul", "Judul", 60)],
+    latar: semuaLatar,
+    latarAwal: "terang",
+    bawaan: { judul: "Tanya jawab" },
+    blok: { jenis: ["tanya"], maks: 12, awal: [["tanya"], ["tanya"]] },
+    maks: 2,
+  },
+  kontak: {
+    label: "Kontak",
+    isi: "WhatsApp, telepon, email, alamat, dan jam buka.",
+    bidang: [
+      teks("judul", "Judul", 60),
+      teks("whatsapp", "Nomor WhatsApp", 20, { bantuan: "Contoh: 0812 3456 7890" }),
+      teks("telepon", "Nomor telepon", 20),
+      teks("email", "Email", 80),
+      teks("alamat", "Alamat", 200, { panjang: true }),
+      teks("jam", "Jam buka", 120, { panjang: true }),
+    ],
+    latar: semuaLatar,
+    latarAwal: "warna",
+    bawaan: {
+      judul: "Hubungi kami",
+      whatsapp: "",
+      telepon: "",
+      email: "",
+      alamat: "",
+      jam: "",
+    },
+    maks: 1,
+  },
 };
 
 export const BAGIAN_MAKSIMAL = 20;
@@ -402,8 +481,13 @@ export const semuaBagian = (h: Halaman): Bagian[] => [
   ...h.bagian,
 ];
 
+/** Jenis bagian yang boleh ada di halaman ini. */
+export const jenisUntuk = (h: Pick<Halaman, "tambahan">) =>
+  jenisBagian.filter((j) => !h.tambahan || !definisiBagian[j].beranda);
+
 /** Jumlah satu jenis masih di bawah batas, dan halaman belum penuh. */
 export const bisaTambah = (h: Halaman, jenis: JenisBagian) =>
+  jenisUntuk(h).includes(jenis) &&
   h.bagian.length < BAGIAN_MAKSIMAL &&
   h.bagian.filter((b) => b.jenis === jenis).length < definisiBagian[jenis].maks;
 
@@ -488,6 +572,7 @@ export function bacaHalaman(nilai: unknown): Halaman | null {
   const tema = objek(data.tema);
   const hasil: Halaman = {
     versi: 1,
+    ...(data.tambahan === true ? { tambahan: true } : {}),
     tema: {
       warna: warnaSah(tema.warna)
         ? {
@@ -513,8 +598,8 @@ export function bacaHalaman(nilai: unknown): Halaman | null {
     const bagian = bacaBagian(b, jenis, terpakai);
     if (bagian) hasil.bagian.push(bagian);
   }
-  // Toko tanpa menu tidak berguna, jadi bagian ini selalu ada.
-  if (!hasil.bagian.some((b) => b.jenis === "menu")) {
+  // Toko tanpa menu tidak berguna, jadi bagian ini selalu ada di beranda.
+  if (!hasil.tambahan && !hasil.bagian.some((b) => b.jenis === "menu")) {
     let id = "menu-wajib";
     while (terpakai.has(id)) id += "-1";
     hasil.bagian.push(buatBagian("menu", {}, id));
@@ -534,8 +619,21 @@ export function periksaHalaman(h: Halaman): TemuanHalaman[] {
   const temuan: TemuanHalaman[] = h.kepala.atur.nama?.trim()
     ? []
     : [{ id: h.kepala.id, kunci: "nama", pesan: "Isi nama toko." }];
+  if (h.tambahan && h.bagian.every((b) => b.sembunyi)) {
+    temuan.push({ id: "", kunci: "", pesan: "Tambahkan satu bagian dulu." });
+  }
   for (const bagian of h.bagian) {
     if (bagian.sembunyi) continue;
+    if (
+      bagian.jenis === "kontak" &&
+      Object.entries(bagian.atur).every(([k, isi]) => k === "judul" || !isi.trim())
+    ) {
+      temuan.push({
+        id: bagian.id,
+        kunci: "whatsapp",
+        pesan: "Isi paling sedikit satu kontak, atau sembunyikan bagiannya.",
+      });
+    }
     for (const blok of bagian.blok) {
       // Isian bawaan tombol sudah layak tayang, yang lain berupa petunjuk.
       if (blok.sembunyi || blok.jenis === "tombol") continue;

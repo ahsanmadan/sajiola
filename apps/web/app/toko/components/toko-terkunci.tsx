@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useState } from "react";
 import { bukaToko, SANDI_MAKSIMAL } from "../../_pelanggan/akses-toko";
 import { isian, judul, tepi, tombolGelap } from "../../_pelanggan/gaya";
@@ -11,10 +12,13 @@ import { Tema } from "../../_pelanggan/tema";
 export function TokoTerkunci({
   idToko,
   halaman,
+  pesan,
   onBuka,
 }: {
   idToko: string;
   halaman: Halaman;
+  /** Dari pemilik untuk pengunjung. Kosong berarti memakai kalimat bawaan. */
+  pesan: string;
   onBuka: () => void;
 }) {
   const [sandi, setSandi] = useState("");
@@ -29,6 +33,13 @@ export function TokoTerkunci({
     >
       <Tema gerak={tema.gerak} huruf={tema.huruf} warna={tema.warna} />
       <main className="w-full max-w-md text-center" id="isi">
+        <Image
+          alt=""
+          className="mx-auto mb-6 size-44 object-contain"
+          height={352}
+          src="/assets/toko-online/toko-privat.webp"
+          width={352}
+        />
         <div className="flex justify-center">
           <LogoToko logo={kepala.atur.logo || null} nama={nama} />
         </div>
@@ -38,9 +49,9 @@ export function TokoTerkunci({
         >
           Segera dibuka
         </h1>
-        <p className="mt-4 text-[1.0625rem] leading-relaxed">
-          Toko ini masih disiapkan. Punya kata sandi dari pemiliknya? Masukkan
-          di sini.
+        <p className="mt-4 text-[1.0625rem] leading-relaxed break-words whitespace-pre-line">
+          {pesan ||
+            "Toko ini masih disiapkan. Punya kata sandi dari pemiliknya? Masukkan di sini."}
         </p>
         <form
           className="mt-7 text-left"

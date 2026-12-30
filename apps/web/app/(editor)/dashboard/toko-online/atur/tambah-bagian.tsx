@@ -4,7 +4,7 @@ import { Dialog } from "@/components/animate-ui/dialog";
 import {
   bisaTambah,
   definisiBagian,
-  jenisBagian,
+  jenisUntuk,
   type Halaman,
   type JenisBagian,
 } from "@/app/_pelanggan/halaman";
@@ -29,7 +29,7 @@ export function TambahBagian({
         className="m-0 grid list-none grid-cols-1 gap-3 p-0 min-[480px]:grid-cols-2 lg:grid-cols-4"
         style={variabelWarna(halaman.tema.warna)}
       >
-        {jenisBagian.map((j) => {
+        {jenisUntuk(halaman).map((j) => {
           const def = definisiBagian[j];
           const bisa = bisaTambah(halaman, j);
           return (

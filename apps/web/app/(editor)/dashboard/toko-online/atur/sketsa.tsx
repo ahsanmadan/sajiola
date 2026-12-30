@@ -115,6 +115,51 @@ export function Sketsa({ jenis }: { jenis: JenisBagian }) {
           <span className={`${garis} h-4 w-4/5 bg-white`} />
         </span>
       );
+    case "tulisan":
+      return (
+        <span className="grid size-full grid-cols-[2fr_3fr] gap-3 bg-white p-3">
+          <span className={`${garis} h-3 ${T}`} />
+          <span className="grid content-start gap-1.5">
+            {["w-full", "w-11/12", "w-full", "w-2/3", "w-full", "w-4/5"].map(
+              (w, n) => (
+                <span className={`${garis} h-1 ${w} ${T}`} key={n} />
+              ),
+            )}
+          </span>
+        </span>
+      );
+    case "tanya":
+      return (
+        <span className="grid size-full content-center gap-2 bg-white px-3">
+          {["w-3/5", "w-2/5", "w-1/2"].map((w) => (
+            <span
+              className="flex items-center justify-between border-t-2 border-(--t-langganan) pt-2"
+              key={w}
+            >
+              <span className={`${garis} h-1.5 ${w} ${T}`} />
+              <span className={`size-2 rounded-full ${A}`} />
+            </span>
+          ))}
+        </span>
+      );
+    case "kontak":
+      return (
+        <span
+          className={`grid size-full grid-cols-[2fr_3fr] items-center gap-3 px-3 ${L}`}
+        >
+          <span className="grid gap-2">
+            <span className={`${garis} h-3 ${T}`} />
+            <span className={`h-3.5 w-3/4 rounded-full ${T}`} />
+          </span>
+          <span className="grid gap-2">
+            {["w-4/5", "w-3/5", "w-2/3"].map((w) => (
+              <span className="border-t border-(--t-tinta) pt-1.5" key={w}>
+                <span className={`${garis} h-1.5 ${w} ${T}`} />
+              </span>
+            ))}
+          </span>
+        </span>
+      );
   }
 }
 

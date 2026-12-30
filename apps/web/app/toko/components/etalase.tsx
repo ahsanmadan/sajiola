@@ -2,17 +2,32 @@
 
 import { MotionConfig } from "motion/react";
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useState, type ComponentType } from "react";
+import { useRouter } from "next/navigation";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentType,
+} from "react";
 import { gayaLatar, tepi } from "../../_pelanggan/gaya";
 import { ID_KERANJANG, KepalaEtalase } from "./kepala-etalase";
 import { KakiEtalase } from "./kaki-etalase";
 import type { Halaman, JenisBagian } from "../../_pelanggan/halaman";
+import {
+  alamatHalaman,
+  halamanTampil,
+  statusHalaman,
+  susunHalaman,
+  type HalamanLain,
+} from "../../_pelanggan/halaman-lain";
 import { Tema } from "../../_pelanggan/tema";
 import { TeksBerjalan } from "../bagian/berjalan";
 import { CaraPesan } from "../bagian/cara";
 import { TeksFoto } from "../bagian/foto";
 import { KategoriMenu } from "../bagian/kategori";
 import { Keunggulan } from "../bagian/keunggulan";
+import { Kontak } from "../bagian/kontak";
 import {
   KonteksEtalase,
   type PropsBagian,
@@ -21,8 +36,11 @@ import {
 import { PilihanLayanan } from "../bagian/layanan";
 import { BagianMenu, ID_MENU } from "../bagian/menu";
 import { Spanduk } from "../bagian/spanduk";
+import { TanyaJawab } from "../bagian/tanya";
+import { Tulisan } from "../bagian/tulisan";
 import { WilayahAntar } from "../bagian/wilayah";
 import {
+  alamatToko,
   cocokLayanan,
   kunciKeranjang,
   layananTersedia,
@@ -37,6 +55,7 @@ import { muatKeranjang } from "./simpanan";
 import { terbangKe } from "./terbang";
 import { TokoTerkunci } from "./toko-terkunci";
 import { TokoTidakAda } from "./toko-tidak-ada";
+import { TokoTutup } from "./toko-tutup";
 
 // Hanya dimuat di dalam editor, jadi pelanggan tidak ikut mengunduhnya.
 const AlatPratinjau = dynamic(() => import("./alat-pratinjau"));
@@ -51,6 +70,9 @@ const tampil: Record<JenisBagian, ComponentType<PropsBagian>> = {
   foto: TeksFoto,
   berjalan: TeksBerjalan,
   wilayah: WilayahAntar,
+  tulisan: Tulisan,
+  tanya: TanyaJawab,
+  kontak: Kontak,
 };
 
 /** Garis bagian yang sedang disorot kursor, hanya di dalam bingkai editor. */
@@ -65,16 +87,78 @@ const PenandaEditor = () => (
 
 /**
  * Halaman satu toko. `slug` adalah alamat yang dibuka pelanggan, dan harus
- * sama dengan alamat yang sedang dipakai toko itu.
+ * sama dengan alamat yang sedang dipakai toko itu. `slugHalaman` diisi untuk
+ * halaman selain beranda.
  */
-export function Etalase({ contoh, slug }: { contoh: Toko; slug: string }) {
-  const { toko, halaman: terbit, terkunci, siap, buka } = useToko(contoh);
+export function Etalase({
+  contoh,
+  slug,
+  slugHalaman,
+}: {
+  contoh: Toko;
+  slug: string;
+  slugHalaman?: string;
+}) {
+  const { toko, halaman: beranda, lain, terkunci, siap, buka } = useToko(contoh);
   const pratinjau = usePratinjau();
+  const diEditor = pratinjau !== null;
+  const halamanLain = slugHalaman
+    ? lain.find((h) => h.slug === slugHalaman)
+    : undefined;
+  // Pemilik melihat draf terakhirnya, pelanggan hanya yang sudah terbit.
+  const isiLain = halamanLain
+    ? diEditor
+      ? (halamanLain.draf ?? halamanLain.terbit)
+      : statusHalaman(halamanLain) === "Terlihat"
+        ? halamanLain.terbit
+        : null
+    : null;
+  const terbit = useMemo(
+    () => (isiLain ? susunHalaman(beranda, isiLain) : beranda),
+    [beranda, isiLain],
+  );
+
+  const nama = beranda.kepala.atur.nama?.trim() || "Toko tanpa nama";
+  const judulTab = slugHalaman
+    ? isiLain && `${halamanLain!.judul} | ${nama}`
+    : toko.preferensi.judulBagikan;
+  useEffect(() => {
+    if (!judulTab || terkunci) return;
+    // Next memasang judul bawaannya belakangan, jadi judul ini dijaga selama
+    // alamatnya belum berpindah.
+    const { pathname } = window.location;
+    const pasang = () => {
+      if (
+        window.location.pathname === pathname &&
+        document.title !== judulTab
+      ) {
+        document.title = judulTab;
+      }
+    };
+    pasang();
+    const penjaga = new MutationObserver(pasang);
+    penjaga.observe(document.head, {
+      characterData: true,
+      childList: true,
+      subtree: true,
+    });
+    return () => penjaga.disconnect();
+  }, [judulTab, terkunci]);
 
   if (siap && toko.slug !== slug) return <TokoTidakAda />;
   // Pemilik tetap bisa melihat dan mengatur tokonya selama toko privat.
   if (siap && (pratinjau ? pratinjau.kunci : terkunci)) {
-    return <TokoTerkunci halaman={terbit} idToko={toko.id} onBuka={buka} />;
+    return (
+      <TokoTerkunci
+        halaman={beranda}
+        idToko={toko.id}
+        onBuka={buka}
+        pesan={toko.preferensi.pesanPrivat}
+      />
+    );
+  }
+  if (siap && slugHalaman && !isiLain) {
+    return <TokoTidakAda rumah={alamatToko(slug)} />;
   }
   return (
     // Isi dari simpanan browser baru ada setelah halaman terpasang. Sampai saat
@@ -82,8 +166,11 @@ export function Etalase({ contoh, slug }: { contoh: Toko; slug: string }) {
     <div className={siap ? undefined : "invisible"}>
       <IsiToko
         halaman={pratinjau?.draf ?? terbit}
+        judul={halamanLain?.judul}
         key={siap ? "siap" : "muat"}
+        lain={lain}
         pratinjau={pratinjau}
+        siap={siap}
         toko={toko}
       />
     </div>
@@ -93,13 +180,21 @@ export function Etalase({ contoh, slug }: { contoh: Toko; slug: string }) {
 function IsiToko({
   toko,
   halaman,
+  judul,
+  lain,
+  siap,
   pratinjau,
 }: {
   toko: Toko;
   halaman: Halaman;
+  /** Judul halaman tambahan. Kosong untuk beranda. */
+  judul?: string;
+  lain: HalamanLain[];
+  siap: boolean;
   pratinjau: ReturnType<typeof usePratinjau>;
 }) {
   const { katalog } = toko;
+  const router = useRouter();
   const [saringan, setSaringan] = useState<Saringan>({
     layanan: null,
     kategori: null,
@@ -152,12 +247,40 @@ function IsiToko({
   }, [katalog, saringan, kata]);
 
   function saring(baru: Partial<Saringan>, gulir = false) {
+    if (gulir && halaman.tambahan) {
+      // Daftar menu hanya ada di beranda, jadi saringannya dibawa ke sana.
+      const cari = new URLSearchParams();
+      if (baru.kategori) cari.set("kategori", baru.kategori);
+      if (baru.layanan) cari.set("layanan", baru.layanan);
+      router.push(
+        `${alamatToko(toko.slug)}${cari.size > 0 ? `?${cari}` : ""}#${ID_MENU}`,
+      );
+      return;
+    }
     setSaringan((s) => ({ ...s, ...baru }));
     if (gulir) {
       setTampilkanKepala((n) => n + 1);
       document.getElementById(ID_MENU)?.scrollIntoView({ block: "start" });
     }
   }
+
+  // Datang dari halaman tambahan: pasang saringan yang dibawa alamatnya.
+  const datang = useRef(false);
+  useEffect(() => {
+    if (!siap || diEditor || datang.current) return;
+    datang.current = true;
+    if (halaman.tambahan || window.location.hash !== `#${ID_MENU}`) return;
+    const dibawa = new URLSearchParams(window.location.search);
+    const kategori = dibawa.get("kategori");
+    const layanan = dibawa.get("layanan");
+    saring(
+      {
+        kategori: katalog.some((m) => m.kategori === kategori) ? kategori : null,
+        layanan: layananTersedia(katalog).find((l) => l === layanan) ?? null,
+      },
+      true,
+    );
+  });
 
   function simpan(item: ItemKeranjang) {
     const ada = keranjang.some((k) => k.menuId === item.menuId);
@@ -217,6 +340,10 @@ function IsiToko({
               urutan: (d?.urutan ?? 0) + 1,
             })),
           onTambah: toko.menerima && !diEditor ? tambah : undefined,
+          halamanLain: halamanTampil(lain).map((h) => ({
+            judul: h.judul,
+            alamat: alamatHalaman(toko.slug, h.slug),
+          })),
           tertimpa: ditimpa?.id ?? null,
           diEditor,
         }}
@@ -244,8 +371,10 @@ function IsiToko({
             tampilkan={tampilkanKepala}
           />
           <main id="isi">
-            <h1 className="sr-only">{nama}</h1>
-            {toko.menerima ? null : (
+            <h1 className="sr-only">{judul ?? nama}</h1>
+            {toko.menerima ? null : toko.tutup ? (
+              <TokoTutup preferensi={toko.preferensi} />
+            ) : (
               <p
                 className={`bg-(--t-acara-muda) py-4 ${tepi}`}
                 role="status"
@@ -261,7 +390,8 @@ function IsiToko({
               </p>
             ) : null}
             <p aria-live="polite" className="sr-only">
-              {kabar} {hasil.length} menu ditampilkan.
+              {kabar}
+              {halaman.tambahan ? null : ` ${hasil.length} menu ditampilkan.`}
             </p>
             {halaman.bagian.map((bagian) => {
               if (bagian.sembunyi) return null;

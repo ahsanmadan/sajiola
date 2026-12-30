@@ -248,7 +248,10 @@ function IsiBidang({
     );
   }
   const umum = {
-    "aria-describedby": galat ? `${id}-galat` : undefined,
+    "aria-describedby":
+      [bidang.bantuan && `${id}-bantuan`, galat && `${id}-galat`]
+        .filter(Boolean)
+        .join(" ") || undefined,
     "aria-invalid": galat ? true : undefined,
     className: isian,
     id,
@@ -269,6 +272,14 @@ function IsiBidang({
         ) : null}
       </div>
       {bidang.panjang ? <textarea {...umum} rows={4} /> : <input {...umum} />}
+      {bidang.bantuan ? (
+        <p
+          className="mt-1 text-[12px] leading-4 text-[#5c5c5c]"
+          id={`${id}-bantuan`}
+        >
+          {bidang.bantuan}
+        </p>
+      ) : null}
       {galat ? (
         <p
           className="mt-1 text-[12px] leading-4 text-[#b42318]"

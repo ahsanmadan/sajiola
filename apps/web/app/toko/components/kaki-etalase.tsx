@@ -51,7 +51,7 @@ function NamaPenuh({ nama }: { nama: string }) {
 
 /** Kaki toko: tautan yang benar-benar ada, lalu nama toko selebar layar. */
 export function KakiEtalase({ nama, catatan }: { nama: string; catatan: string }) {
-  const { toko, tersedia, saring } = useEtalase();
+  const { toko, tersedia, saring, halamanLain } = useEtalase();
   const kolom = [
     {
       judul: "Kategori",
@@ -73,7 +73,7 @@ export function KakiEtalase({ nama, catatan }: { nama: string; catatan: string }
     <footer
       className={`overflow-clip bg-(--t-tinta) pt-[clamp(2.5rem,5vw,5rem)] text-white ${tepi}`}
     >
-      <div className="grid grid-cols-2 gap-x-6 gap-y-9 sm:gap-x-10 lg:grid-cols-[1fr_1fr_1fr_1.6fr]">
+      <div className="grid grid-cols-2 gap-x-6 gap-y-9 sm:gap-x-10 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none">
         {kolom.map((k) => (
           <div key={k.judul}>
             <h2 className={`${judul} text-[1.25rem]`}>{k.judul}</h2>
@@ -88,6 +88,22 @@ export function KakiEtalase({ nama, catatan }: { nama: string; catatan: string }
             </ul>
           </div>
         ))}
+        {halamanLain.length > 0 ? (
+          <nav aria-labelledby="kaki-informasi">
+            <h2 className={`${judul} text-[1.25rem]`} id="kaki-informasi">
+              Informasi
+            </h2>
+            <ul className="mt-2 grid list-none justify-items-start p-0">
+              {halamanLain.map((h) => (
+                <li className="min-w-0 max-w-full" key={h.alamat}>
+                  <Link className={`${tautan} break-words`} href={h.alamat}>
+                    {h.judul}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ) : null}
         <div>
           <h2 className={`${judul} text-[1.25rem]`}>Pesanan Anda</h2>
           <ul className="mt-2 grid list-none justify-items-start p-0">

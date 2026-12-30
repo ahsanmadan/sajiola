@@ -23,6 +23,13 @@ import {
   periksaHalaman,
   type Halaman,
 } from "@/app/_pelanggan/halaman";
+import {
+  alamatHalaman,
+  muatHalamanLain,
+  susunHalaman,
+  ubahHalamanLain,
+  type HalamanLain,
+} from "@/app/_pelanggan/halaman-lain";
 import { riwayat, riwayatBaru } from "@/app/_pelanggan/riwayat";
 import {
   muatSimpanan,
@@ -44,12 +51,35 @@ import { PanelTema } from "./panel-tema";
 import { fokus, TombolIkon } from "./potongan";
 import { TambahBagian } from "./tambah-bagian";
 
-const awal = cariToko(ID_USAHA)!.halaman;
+const contoh = cariToko(ID_USAHA)!.halaman;
 const PANEL_TEMA = "panel-tema";
 const RINGKASAN = "/dashboard/toko-online";
+const DAFTAR_HALAMAN = `${RINGKASAN}/halaman`;
 
 const tombolPil =
   "inline-flex min-h-8 cursor-pointer items-center justify-center rounded-full px-4 text-[13px] leading-5 font-semibold whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-45 max-lg:min-h-11";
+
+/**
+ * Isi yang diatur editor: beranda toko, atau halaman tambahan bila `id` diisi.
+ * `null` berarti halaman tambahan itu tidak ada.
+ */
+function muatIsi(id: string | null) {
+  const beranda = muatSimpanan(ID_USAHA, contoh);
+  if (id === null) return { lain: null, awal: contoh, simpanan: beranda };
+  const lain = muatHalamanLain(ID_USAHA).find((h) => h.id === id);
+  if (!lain) return null;
+  const susun = (bagian: Halaman["bagian"]) =>
+    susunHalaman(beranda.terbit ?? contoh, bagian);
+  return {
+    lain,
+    awal: susun([]),
+    simpanan: {
+      draf: lain.draf && susun(lain.draf),
+      terbit: lain.terbit && susun(lain.terbit),
+      diterbitkan: null,
+    },
+  };
+}
 
 const sama = (a: Halaman | null, b: Halaman | null) =>
   JSON.stringify(a) === JSON.stringify(b);
@@ -61,7 +91,10 @@ const sedangMengetik = (e: KeyboardEvent) =>
 
 export function Editor() {
   const router = useRouter();
-  const [r, kirim] = useReducer(riwayat<Halaman>, awal, riwayatBaru);
+  const [r, kirim] = useReducer(riwayat<Halaman>, contoh, riwayatBaru);
+  const [awal, setAwal] = useState(contoh);
+  const [lain, setLain] = useState<HalamanLain | null>(null);
+  const [hilang, setHilang] = useState(false);
   const [simpanan, setSimpanan] = useState<SimpananHalaman | null>(null);
   const [alamat, setAlamat] = useState(alamatToko(ID_USAHA));
   const [pilihan, setPilihan] = useState<string | null>(null);
@@ -75,11 +108,26 @@ export function Editor() {
   const temaDibawa = useRef<string | null>(null);
 
   useEffect(() => {
-    const dimuat = muatSimpanan(ID_USAHA, awal);
-    const isi = dimuat.draf ?? dimuat.terbit ?? awal;
+    const cari = new URLSearchParams(window.location.search);
+    const muat = muatIsi(cari.get("halaman"));
+    if (!muat) {
+      setHilang(true);
+      return;
+    }
+    const dimuat = muat.simpanan;
+    const isi = dimuat.draf ?? dimuat.terbit ?? muat.awal;
+    const slugToko = muatPengaturanUsaha()?.slug ?? ID_USAHA;
+    setAwal(muat.awal);
+    setLain(muat.lain);
     setSimpanan(dimuat);
+    setAlamat(
+      muat.lain
+        ? alamatHalaman(slugToko, muat.lain.slug)
+        : alamatToko(slugToko),
+    );
     kirim({ jenis: "mulai", isi });
-    const id = new URLSearchParams(window.location.search).get("tema");
+    // Tema hanya diatur dari beranda.
+    const id = muat.lain ? null : cari.get("tema");
     if (id !== null) {
       temaDibawa.current = temaAwal.find((t) => t.id === id)?.id ?? null;
       // Dihapus dari alamat supaya memuat ulang tidak memasangnya lagi.
@@ -99,7 +147,6 @@ export function Editor() {
         },
       });
     }
-    setAlamat(alamatToko(muatPengaturanUsaha()?.slug ?? ID_USAHA));
   }, []);
 
   const halaman = r.kini;
@@ -116,6 +163,16 @@ export function Editor() {
   }
 
   function pilih(id: string | null) {
+    if (lain && (id === halaman.kepala.id || id === halaman.pengumuman.id)) {
+      toast("Bagian ini diatur dari beranda toko", {
+        id: "ikut-beranda",
+        action: {
+          label: "Buka beranda",
+          onClick: () => window.open("/dashboard/toko-online/atur", "_blank"),
+        },
+      });
+      return;
+    }
     setPilihan(id);
     // Di ponsel, memilih dari pratinjau membuka lagi panel pengaturannya.
     if (id) setLihat(false);
@@ -161,7 +218,13 @@ export function Editor() {
   }
 
   function tulis(baru: SimpananHalaman, kabar: string) {
-    if (!simpanHalaman(ID_USAHA, baru)) {
+    const tersimpan = lain
+      ? ubahHalamanLain(ID_USAHA, [lain.id], {
+          draf: baru.draf?.bagian ?? null,
+          terbit: baru.terbit?.bagian ?? null,
+        })
+      : simpanHalaman(ID_USAHA, baru);
+    if (!tersimpan) {
       toast.error(
         "Belum tersimpan. Penyimpanan browser penuh atau diblokir. Simpanan sebelumnya tidak berubah.",
       );
@@ -191,7 +254,11 @@ export function Editor() {
     }
     tulis(
       { draf: null, terbit: halaman, diterbitkan: new Date().toISOString() },
-      "Toko diterbitkan di browser ini.",
+      !lain
+        ? "Toko diterbitkan di browser ini."
+        : lain.terlihat
+          ? "Halaman diterbitkan. Tautannya ada di bagian bawah toko."
+          : "Halaman diterbitkan, tetapi masih disembunyikan dari toko.",
     );
   }
 
@@ -229,6 +296,27 @@ export function Editor() {
     void panel.current?.scrollTo({ top: 0 });
   }, [pilihan]);
 
+  if (hilang) {
+    return (
+      <main className="grid min-h-dvh place-content-center justify-items-center gap-4 bg-white px-6 text-center font-sans text-[#101010]">
+        <h1 className="text-[20px] leading-7 font-semibold">
+          Halaman ini tidak ditemukan
+        </h1>
+        <p className="max-w-[44ch] text-[14px] leading-5 text-[#4a4a4a]">
+          Halamannya mungkin sudah dihapus, atau dibuat di browser lain.
+        </p>
+        <Link
+          className={`${tombolPil} bg-[#1a1a1a] text-white no-underline hover:bg-[#2e2e2e] ${fokus}`}
+          href={DAFTAR_HALAMAN}
+        >
+          Lihat semua halaman
+        </Link>
+      </main>
+    );
+  }
+
+  const kembali = lain ? `${DAFTAR_HALAMAN}/${lain.id}` : RINGKASAN;
+  const namaToko = halaman.kepala.atur.nama?.trim() || "Toko tanpa nama";
   const judulPanel = temaBuka
     ? "Tema toko"
     : kena?.blok
@@ -251,9 +339,9 @@ export function Editor() {
       <header className="flex flex-wrap items-center gap-x-1 gap-y-1 border-b border-[#d9d9d9] bg-white px-2 py-2 text-[#101010] lg:grid lg:h-14 lg:grid-cols-[1fr_auto_1fr] lg:items-center lg:px-3">
         <div className="contents lg:flex lg:items-center lg:gap-1">
           <TombolIkon
-            label="Kembali ke Toko online"
+            label={lain ? "Kembali ke rincian halaman" : "Kembali ke Toko online"}
             onClick={() =>
-              belumSimpan ? setKeluar(true) : router.push(RINGKASAN)
+              belumSimpan ? setKeluar(true) : router.push(kembali)
             }
           >
             <ArrowLeft aria-hidden="true" size={18} />
@@ -271,19 +359,21 @@ export function Editor() {
             <Rows aria-hidden="true" size={16} />
             Bagian
           </button>
-          <button
-            aria-pressed={temaBuka}
-            className={`flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 font-medium text-[#303030] hover:bg-[#ebebeb] aria-pressed:bg-[#e3eefb] aria-pressed:text-[#1f5e9e] max-lg:hidden ${fokus}`}
-            onClick={() => pilih(PANEL_TEMA)}
-            type="button"
-          >
-            <Palette aria-hidden="true" size={16} />
-            Tema
-          </button>
+          {lain ? null : (
+            <button
+              aria-pressed={temaBuka}
+              className={`flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 font-medium text-[#303030] hover:bg-[#ebebeb] aria-pressed:bg-[#e3eefb] aria-pressed:text-[#1f5e9e] max-lg:hidden ${fokus}`}
+              onClick={() => pilih(PANEL_TEMA)}
+              type="button"
+            >
+              <Palette aria-hidden="true" size={16} />
+              Tema
+            </button>
+          )}
         </div>
         <div className="contents lg:flex lg:min-w-0 lg:items-center lg:justify-center lg:gap-2">
           <h1 className="min-w-0 max-w-[16rem] truncate text-[13px] font-semibold max-sm:max-w-none max-sm:flex-1">
-            {halaman.kepala.atur.nama?.trim() || "Toko tanpa nama"}
+            {lain?.judul ?? namaToko}
           </h1>
           <span
             aria-live="polite"
@@ -331,16 +421,19 @@ export function Editor() {
               <DeviceMobile aria-hidden="true" size={18} />
             </TombolIkon>
           </div>
-          <a
-            aria-label="Lihat toko yang sudah terbit di tab baru"
-            className={`grid size-8 place-items-center rounded-lg text-[#303030] hover:bg-[#ebebeb] max-lg:size-11 ${fokus}`}
-            href={alamat}
-            rel="noreferrer"
-            target="_blank"
-            title="Lihat toko"
-          >
-            <ArrowSquareOut aria-hidden="true" size={18} />
-          </a>
+          {/* Halaman tambahan baru punya alamat yang bisa dibuka setelah terbit. */}
+          {lain && !(terbit && lain.terlihat) ? null : (
+            <a
+              aria-label={`Lihat ${lain ? "halaman" : "toko"} yang sudah terbit di tab baru`}
+              className={`grid size-8 place-items-center rounded-lg text-[#303030] hover:bg-[#ebebeb] max-lg:size-11 ${fokus}`}
+              href={alamat}
+              rel="noreferrer"
+              target="_blank"
+              title={lain ? "Lihat halaman" : "Lihat toko"}
+            >
+              <ArrowSquareOut aria-hidden="true" size={18} />
+            </a>
+          )}
           {/* Di ponsel, status dan tombol simpan turun ke baris kedua. */}
           <span aria-hidden="true" className="order-1 basis-full sm:hidden" />
           {belumTerbit && terbit ? (
@@ -401,7 +494,9 @@ export function Editor() {
             }
             pilihan={pilihan}
           />
-          <div className="border-t border-[#e3e3e3] p-2 lg:hidden">
+          <div
+            className={`border-t border-[#e3e3e3] p-2 lg:hidden ${lain ? "hidden" : ""}`}
+          >
             <button
               aria-pressed={temaBuka}
               className={`flex min-h-10 w-full cursor-pointer items-center gap-2 rounded-lg px-2 font-semibold hover:bg-[#f3f3f3] aria-pressed:bg-[#e3eefb] max-lg:min-h-11 ${fokus}`}
@@ -523,14 +618,14 @@ export function Editor() {
           <>
             <Link
               className={`${tombolPil} border border-[#8a8a8a] bg-white text-[#101010] no-underline hover:bg-[#f7f7f7] ${fokus}`}
-              href={RINGKASAN}
+              href={kembali}
             >
               Keluar tanpa menyimpan
             </Link>
             <button
               className={`${tombolPil} bg-[#1a1a1a] text-white hover:bg-[#2e2e2e] ${fokus}`}
               onClick={() => {
-                if (simpanDraf()) router.push(RINGKASAN);
+                if (simpanDraf()) router.push(kembali);
               }}
               type="button"
             >
