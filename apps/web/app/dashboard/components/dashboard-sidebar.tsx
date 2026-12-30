@@ -17,6 +17,7 @@ import {
   UserGroupIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+import { Eye, PencilSimple } from "@phosphor-icons/react";
 import {
   Tooltip,
   TooltipContent,
@@ -24,8 +25,13 @@ import {
   TooltipTrigger,
 } from "@ui-sdk/react/tooltip";
 import Image from "next/image";
+import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
-import type { ComponentProps } from "react";
+import { useEffect, useState, type ComponentProps } from "react";
+import {
+  muatPengaturanUsaha,
+  pengaturanAwal,
+} from "../../_usaha/pengaturan-usaha";
 import { AgentikIcon } from "./agentik-icon";
 import { TokoOnlineIcon } from "./toko-online-icon";
 
@@ -143,6 +149,82 @@ function NavSubLink({
     >
       {label}
     </Link>
+  );
+}
+
+const halamanToko = [
+  { href: "/dashboard/toko-online", label: "Toko online" },
+  { href: "/dashboard/toko-online/halaman", label: "Halaman" },
+  { href: "/dashboard/toko-online/preferensi", label: "Preferensi" },
+];
+const ikonToko =
+  "grid size-6 place-items-center rounded-md text-white/70 hover:bg-white/10 hover:text-white";
+
+/** Toko online beserta anaknya. Latar aktif bergeser di antara ketiganya. */
+function SubTokoOnline({ current }: { current: string }) {
+  const diam = useReducedMotion();
+  const diToko = current.startsWith("/dashboard/toko-online");
+  const [alamat, setAlamat] = useState(`/usaha/${pengaturanAwal.slug}`);
+
+  useEffect(() => {
+    setAlamat(`/usaha/${(muatPengaturanUsaha() ?? pengaturanAwal).slug}`);
+  }, [current]);
+
+  return (diToko ? halamanToko : halamanToko.slice(0, 1)).map(
+    ({ href, label }, i) => {
+      const aktif =
+        i === 0 ? current === href : current === href || current.startsWith(`${href}/`);
+      return (
+        <li className="group/toko relative" key={href}>
+          <Link
+            aria-current={aktif ? "page" : undefined}
+            className={`relative isolate flex h-[30px] items-center gap-4 rounded-[0.75rem] text-[12px] no-underline transition-colors duration-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70 ${
+              i === 0 ? "px-3" : "pr-3 pl-11"
+            } ${aktif ? "font-medium text-white" : "text-white/60 hover:bg-[#1a1a1a] hover:text-white"}`}
+            href={href}
+          >
+            {aktif ? (
+              <motion.span
+                aria-hidden="true"
+                className="absolute inset-0 -z-10 rounded-[0.75rem] bg-gradient-to-b from-[#303030] to-[#202020] shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_1px_2px_rgba(0,0,0,0.24)]"
+                layoutId="sidebar-toko-aktif"
+                transition={
+                  diam
+                    ? { duration: 0 }
+                    : { duration: 0.3, ease: [0.2, 0.8, 0, 1] }
+                }
+              />
+            ) : null}
+            {i === 0 ? (
+              <TokoOnlineIcon aria-hidden="true" className="shrink-0" size={16} />
+            ) : null}
+            {label}
+          </Link>
+          {i === 0 ? (
+            <span className="absolute top-[3px] right-1.5 flex gap-0.5 opacity-0 transition-opacity group-focus-within/toko:opacity-100 group-hover/toko:opacity-100 motion-reduce:transition-none [@media(hover:none)]:hidden">
+              <Link
+                aria-label="Atur tampilan toko"
+                className={`${ikonToko} ${focusRing}`}
+                href="/dashboard/toko-online/atur"
+                title="Atur tampilan toko"
+              >
+                <PencilSimple aria-hidden="true" size={14} />
+              </Link>
+              <a
+                aria-label="Lihat toko di tab baru"
+                className={`${ikonToko} ${focusRing}`}
+                href={alamat}
+                rel="noreferrer"
+                target="_blank"
+                title="Lihat toko"
+              >
+                <Eye aria-hidden="true" size={14} />
+              </a>
+            </span>
+          ) : null}
+        </li>
+      );
+    },
   );
 }
 
@@ -352,24 +434,7 @@ export function DashboardSidebar({ current }: { current: string }) {
                   aria-label="Subnavigasi saluran penjualan"
                   className="mt-1 flex flex-col gap-0.5"
                 >
-                  <li>
-                    <Link
-                      aria-current={tokoAktif ? "page" : undefined}
-                      className={`flex h-[30px] items-center gap-4 rounded-[0.75rem] px-3 text-[12px] no-underline transition-colors duration-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70 ${
-                        tokoAktif
-                          ? "bg-gradient-to-b from-[#303030] to-[#202020] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_1px_2px_rgba(0,0,0,0.24)]"
-                          : "text-white/60 hover:bg-[#1a1a1a] hover:text-white"
-                      }`}
-                      href="/dashboard/toko-online"
-                    >
-                      <TokoOnlineIcon
-                        aria-hidden="true"
-                        className="shrink-0"
-                        size={16}
-                      />
-                      Toko online
-                    </Link>
-                  </li>
+                  <SubTokoOnline current={current} />
                   <li>
                     <Link
                       aria-current={current === "/dashboard/agentik" ? "page" : undefined}
