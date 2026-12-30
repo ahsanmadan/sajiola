@@ -28,6 +28,8 @@ export interface JadwalKirim {
 
 export interface LanggananAktif {
   kode: string;
+  /** Slug usaha yang mengirim. */
+  toko: string;
   namaPaket: string;
   totalPorsi: number;
   sisaPorsi: number;
@@ -46,6 +48,8 @@ export interface LangkahTimeline {
 export interface RiwayatPesanan {
   id: string;
   kode: string;
+  /** Slug usaha yang menerima pesanan. */
+  toko: string;
   judul: string;
   jenis: "Katering Acara" | "Langganan";
   tanggalKirim: string;
@@ -95,80 +99,126 @@ export const alamatAwal: AlamatPelanggan[] = [
   },
 ];
 
-export const langgananAwal: LanggananAktif = {
+export const infoLangganan = {
   kode: "LGN-2026-014",
+  toko: "aisyah-food-healthy",
   namaPaket: "Paket Harian Ayam Panggang Madu",
   totalPorsi: 20,
   sisaPorsi: 12,
-  jadwalRutin: "Senin – Jumat · 11:30 WIB",
-  status: "Aktif",
-  jadwalMendatang: [
-    {
-      id: "jdw-1",
-      tanggal: "2026-12-26",
-      jam: "11:30",
-      menu: "Ayam Panggang Madu + Tumis Buncis",
-      dilewati: false,
-      terkunci: true,
-    },
-    {
-      id: "jdw-2",
-      tanggal: "2026-12-28",
-      jam: "11:30",
-      menu: "Ikan Dori Asam Manis + Sayur Sop",
-      dilewati: false,
-      terkunci: false,
-    },
-    {
-      id: "jdw-3",
-      tanggal: "2026-12-29",
-      jam: "11:30",
-      menu: "Empal Daging Empuk + Tumis Labu",
-      dilewati: false,
-      terkunci: false,
-    },
-  ],
+  jadwalRutin: "Senin sampai Jumat, 11.30 WIB",
 };
 
-export const riwayatAwal: RiwayatPesanan[] = [
-  {
-    id: "ord-1",
-    kode: "ACR-2026-019",
-    judul: "Prasmanan Nusantara Acara Syukuran",
-    jenis: "Katering Acara",
-    tanggalKirim: "2026-12-26",
-    jumlahPorsi: 50,
-    totalHarga: 3750000,
-    statusPembayaran: "Lunas",
-    timeline: [
-      { judul: "Dipesan", waktu: "20 Des · 09:15", selesai: true },
-      { judul: "Diproses Dapur", waktu: "26 Des · 08:00", selesai: true },
-      {
-        judul: "Dalam Pengantaran",
-        waktu: "26 Des · 10:45",
-        selesai: false,
-        aktif: true,
-      },
-      { judul: "Selesai", waktu: "Estimasi 11:30", selesai: false },
-    ],
-  },
-  {
-    id: "ord-2",
-    kode: "LGN-2026-014",
-    judul: "Paket Harian Ayam Panggang Madu (20 Porsi)",
-    jenis: "Langganan",
-    tanggalKirim: "2026-12-24",
-    jumlahPorsi: 1,
-    totalHarga: 560000,
-    statusPembayaran: "Lunas",
-    timeline: [
-      { judul: "Dipesan", waktu: "15 Des · 14:20", selesai: true },
-      { judul: "Diproses Dapur", waktu: "24 Des · 09:30", selesai: true },
-      { judul: "Dalam Pengantaran", waktu: "24 Des · 11:05", selesai: true },
-      { judul: "Selesai", waktu: "24 Des · 11:28", selesai: true },
-    ],
-  },
+const menuContoh = [
+  "Ayam Panggang Madu + Tumis Buncis",
+  "Ikan Dori Asam Manis + Sayur Sop",
+  "Empal Daging Empuk + Tumis Labu",
+  "Ayam Bakar Kecap + Cah Kangkung",
+  "Telur Balado + Sayur Asem",
 ];
+
+function geserHari(dasar: Date, hari: number) {
+  const nilai = new Date(dasar);
+  nilai.setDate(nilai.getDate() + hari);
+  return nilai;
+}
+
+export function isoTanggal(nilai: Date): string {
+  const bulan = String(nilai.getMonth() + 1).padStart(2, "0");
+  const hari = String(nilai.getDate()).padStart(2, "0");
+  return `${nilai.getFullYear()}-${bulan}-${hari}`;
+}
+
+/**
+ * Data contoh: lima hari kerja mulai hari ini. Pengiriman hari ini dianggap
+ * sudah terkunci. Jam batas perubahan yang sebenarnya ditetapkan per usaha.
+ */
+export function buatJadwalContoh(hariIni: Date): JadwalKirim[] {
+  const hasil: JadwalKirim[] = [];
+  for (let geser = 0; hasil.length < menuContoh.length; geser += 1) {
+    const tanggal = geserHari(hariIni, geser);
+    if (tanggal.getDay() === 0 || tanggal.getDay() === 6) continue;
+    hasil.push({
+      id: isoTanggal(tanggal),
+      tanggal: isoTanggal(tanggal),
+      jam: "11:30",
+      menu: menuContoh[hasil.length],
+      dilewati: false,
+      terkunci: geser === 0,
+    });
+  }
+  return hasil;
+}
+
+/**
+ * Tanggal porsi terakhir bila satu porsi dikirim tiap hari kerja sejak `mulai`.
+ * shortcut: libur nasional belum dihitung, ganti saat kalender usaha tersedia.
+ */
+export function perkiraanPorsiTerakhir(
+  mulai: string,
+  sisaPorsi: number,
+  dilewati: string[],
+): string | null {
+  if (!mulai || sisaPorsi < 1) return null;
+  const dasar = new Date(`${mulai}T00:00:00`);
+  let sisa = sisaPorsi;
+  for (let geser = 0; ; geser += 1) {
+    const tanggal = geserHari(dasar, geser);
+    if (tanggal.getDay() === 0 || tanggal.getDay() === 6) continue;
+    const iso = isoTanggal(tanggal);
+    if (dilewati.includes(iso)) continue;
+    sisa -= 1;
+    if (sisa === 0) return iso;
+  }
+}
+
+export function buatRiwayatContoh(hariIni: Date): RiwayatPesanan[] {
+  const format = new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "short",
+  });
+  const hari = (geser: number) => format.format(geserHari(hariIni, geser));
+
+  return [
+    {
+      id: "ord-1",
+      kode: "ACR-2026-019",
+      toko: "pesta-rasa",
+      judul: "Prasmanan Syukuran",
+      jenis: "Katering Acara",
+      tanggalKirim: isoTanggal(geserHari(hariIni, 3)),
+      jumlahPorsi: 50,
+      totalHarga: 3750000,
+      statusPembayaran: "Lunas",
+      timeline: [
+        { judul: "Dipesan", waktu: `${hari(-6)} · 09:15`, selesai: true },
+        { judul: "Dibayar", waktu: `${hari(-5)} · 14:02`, selesai: true },
+        {
+          judul: "Menunggu dimasak",
+          waktu: `Dimasak ${hari(3)}`,
+          selesai: false,
+          aktif: true,
+        },
+        { judul: "Diantar", waktu: hari(3), selesai: false },
+      ],
+    },
+    {
+      id: "ord-2",
+      kode: "LGN-2026-014",
+      toko: "aisyah-food-healthy",
+      judul: "Paket Harian Ayam Panggang Madu",
+      jenis: "Langganan",
+      tanggalKirim: isoTanggal(geserHari(hariIni, -14)),
+      jumlahPorsi: 20,
+      totalHarga: 560000,
+      statusPembayaran: "Lunas",
+      timeline: [
+        { judul: "Dipesan", waktu: `${hari(-14)} · 14:20`, selesai: true },
+        { judul: "Dibayar", waktu: `${hari(-14)} · 14:31`, selesai: true },
+        { judul: "Paket aktif", waktu: hari(-13), selesai: true },
+      ],
+    },
+  ];
+}
 
 const pemformatRupiah = new Intl.NumberFormat("id-ID", {
   style: "currency",

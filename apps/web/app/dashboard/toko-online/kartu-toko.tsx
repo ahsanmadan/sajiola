@@ -1,0 +1,131 @@
+"use client";
+
+import { Menu } from "@animate-ui/react/primitives/base-ui/menu";
+import {
+  ArrowSquareOut,
+  CaretRight,
+  Copy,
+  DotsThree,
+  LinkSimple,
+} from "@phosphor-icons/react";
+import Link from "next/link";
+import { toast } from "sonner";
+import { LIHAT_SAJA } from "@/app/_pelanggan/simpanan-halaman";
+import { alamatEditor, gerak } from "./gaya";
+import { Pratinjau } from "./pratinjau";
+
+const fokusTerang =
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
+const isiMenu =
+  "flex min-h-8 cursor-pointer items-center gap-2 rounded-lg px-2 text-[13px] leading-5 text-[#101010] no-underline outline-none data-highlighted:bg-[#f2f2f2] max-md:min-h-11";
+
+export function KartuToko({
+  alamat,
+  keterangan,
+  langkah,
+}: {
+  alamat: string;
+  keterangan: string;
+  /** Satu hal yang paling perlu dikerjakan pemilik, bila ada. */
+  langkah: { teks: string; href: string } | null;
+}) {
+  async function salin() {
+    try {
+      await navigator.clipboard.writeText(window.location.origin + alamat);
+      toast.success("Alamat toko disalin");
+    } catch {
+      toast.error("Alamat belum tersalin. Izin papan klip ditolak browser.");
+    }
+  }
+
+  return (
+    <section aria-label="Toko Anda" className="@container">
+      <div
+        className={`group/toko relative isolate aspect-[4/5] w-full overflow-hidden @lg:aspect-[4/3] @3xl:aspect-[965/549] rounded-[20px] shadow-[0_0_0_1px_rgba(0,0,0,0.08),0_1px_3px_rgba(0,0,0,0.1)] transition-shadow hover:shadow-[0_0_0_1px_rgba(0,0,0,0.1),0_10px_28px_rgba(0,0,0,0.18)] ${gerak}`}
+    >
+        <Pratinjau
+          alamat={alamat}
+          className={`origin-center transition-transform group-hover/toko:scale-[1.012] ${gerak} motion-reduce:transform-none`}
+          tanda={LIHAT_SAJA}
+        />
+        {/* Bidang klik saja. Tautan yang terbaca ada pada tombol Atur tampilan. */}
+        <Link
+          aria-hidden="true"
+          className="absolute inset-0"
+          href={alamatEditor}
+          tabIndex={-1}
+        />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 isolate flex flex-wrap items-center gap-x-4 gap-y-3 p-4 pt-20 text-white @lg:p-6 @lg:pt-24 @3xl:grid @3xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+          {/* Setinggi isinya, jadi tulisan toko tidak pernah menembus alamat. */}
+          <span
+            aria-hidden="true"
+            className="absolute inset-0 -z-10 mask-[linear-gradient(to_top,black_60%,transparent)] backdrop-blur-xl"
+          />
+          <span
+            aria-hidden="true"
+            className="absolute inset-0 -z-10 bg-linear-to-t from-black/85 via-black/70 via-60% to-transparent"
+          />
+          <div className="min-w-0 basis-full">
+            <h2 className="text-[18px] leading-6 font-semibold tracking-[-0.01em] wrap-anywhere @3xl:text-[20px] @3xl:leading-7">
+              sajiola.id{alamat}
+            </h2>
+            <p className="text-[13px] leading-5 text-white/90">{keterangan}</p>
+          </div>
+          {langkah ? (
+            <Link
+              className={`pointer-events-auto inline-flex min-h-11 items-center gap-2 rounded-full bg-white/20 px-4 text-[13px] leading-5 font-semibold text-white no-underline transition-colors hover:bg-white/30 @max-lg:w-full @max-lg:justify-center ${gerak} ${fokusTerang}`}
+              href={langkah.href}
+            >
+              {langkah.teks}
+              <CaretRight aria-hidden="true" size={14} weight="bold" />
+            </Link>
+          ) : (
+            <span className="@max-3xl:hidden" />
+          )}
+          <div className="pointer-events-auto flex items-center gap-1.5 @max-lg:w-full @lg:ml-auto @3xl:justify-self-end">
+            <Link
+              className={`inline-flex h-8 items-center justify-center rounded-full whitespace-nowrap bg-white px-3.5 text-[13px] leading-5 font-semibold text-[#101010] no-underline transition-colors hover:bg-[#e6e6e6] max-md:h-11 @max-lg:flex-1 ${gerak} ${fokusTerang}`}
+              href={alamatEditor}
+            >
+              Atur tampilan
+            </Link>
+            <Menu.Root>
+              <Menu.Trigger
+                aria-label="Pilihan lain untuk toko"
+                className={`grid size-8 cursor-pointer place-items-center rounded-full text-white transition-colors hover:bg-white/20 data-popup-open:bg-white/30 max-md:size-11 ${gerak} ${fokusTerang}`}
+              >
+                <DotsThree aria-hidden="true" size={20} weight="bold" />
+              </Menu.Trigger>
+              <Menu.Portal>
+                <Menu.Positioner align="end" className="z-50" sideOffset={6}>
+                  <Menu.Popup className="min-w-48 rounded-xl border border-[#e3e3e3] bg-white p-1 shadow-[0_8px_24px_rgba(0,0,0,0.14)] outline-none">
+                    <Menu.LinkItem
+                      className={isiMenu}
+                      href={alamat}
+                      rel="noreferrer"
+                      target="_blank"
+                    >
+                      <ArrowSquareOut aria-hidden="true" size={16} />
+                      Lihat toko
+                    </Menu.LinkItem>
+                    <Menu.Item className={isiMenu} onClick={salin}>
+                      <Copy aria-hidden="true" size={16} />
+                      Salin alamat
+                    </Menu.Item>
+                    <Menu.LinkItem
+                      className={isiMenu}
+                      render={<Link href="/dashboard/pengaturan" />}
+                    >
+                      <LinkSimple aria-hidden="true" size={16} />
+                      Ubah alamat toko
+                    </Menu.LinkItem>
+                  </Menu.Popup>
+                </Menu.Positioner>
+              </Menu.Portal>
+            </Menu.Root>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

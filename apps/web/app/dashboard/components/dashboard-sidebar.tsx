@@ -12,7 +12,6 @@ import {
   RepeatIcon,
   RiceBowl01Icon,
   Settings01Icon,
-  Store01Icon,
   SidebarLeftIcon,
   ShoppingBag01Icon,
   UserGroupIcon,
@@ -28,6 +27,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ComponentProps } from "react";
 import { AgentikIcon } from "./agentik-icon";
+import { TokoOnlineIcon } from "./toko-online-icon";
 
 type NavIcon = ComponentProps<typeof HugeiconsIcon>["icon"];
 
@@ -362,13 +362,10 @@ export function DashboardSidebar({ current }: { current: string }) {
                       }`}
                       href="/dashboard/toko-online"
                     >
-                      <HugeiconsIcon
+                      <TokoOnlineIcon
                         aria-hidden="true"
                         className="shrink-0"
-                        color="currentColor"
-                        icon={Store01Icon}
                         size={16}
-                        strokeWidth={1.5}
                       />
                       Toko online
                     </Link>
