@@ -25,8 +25,11 @@ export function DashboardShell({
 }) {
   const pathname = usePathname();
   const diPengaturan = pathname.startsWith("/dashboard/pengaturan");
-  const [open, setOpen] = useState(() => (diPengaturan ? false : defaultOpen));
-  const terbuka = open;
+  // Pilihan pengguna di luar Pengaturan. Pengaturan selalu mulai menciut
+  // tanpa menimpanya, jadi saat kembali posisinya sama seperti sebelumnya.
+  const [open, setOpen] = useState(defaultOpen);
+  const [bukaDiPengaturan, setBukaDiPengaturan] = useState(false);
+  const terbuka = diPengaturan ? bukaDiPengaturan : open;
   const [panelPengaturan, setPanelPengaturan] = useState(diPengaturan);
   const [animasiMasuk, setAnimasiMasuk] = useState(false);
   const pathnameSebelumnya = useRef(pathname);
@@ -94,12 +97,12 @@ export function DashboardShell({
         !sebelumnya.startsWith("/dashboard/pengaturan") &&
         sebelumnya !== pathname;
       setPanelPengaturan(true);
-      setOpen(false);
       if (masukDariLuar) setAnimasiMasuk(true);
       return;
     }
 
     setAnimasiMasuk(false);
+    setBukaDiPengaturan(false);
     const timer = window.setTimeout(() => setPanelPengaturan(false), 200);
     return () => window.clearTimeout(timer);
   }, [diPengaturan, pathname]);
@@ -108,7 +111,7 @@ export function DashboardShell({
     <SidebarProvider
       className="sajiola-scroll-theme group isolate flex min-h-dvh flex-col bg-[#0a0a0a] md:h-dvh md:flex-row md:overflow-hidden"
       data-collapsible={terbuka ? "" : "icon"}
-      onOpenChange={setOpen}
+      onOpenChange={diPengaturan ? setBukaDiPengaturan : setOpen}
       open={terbuka}
     >
       {diPengaturan ? null : (
@@ -131,7 +134,7 @@ export function DashboardShell({
         />
       ) : null}
       <main
-        className="relative min-w-0 flex-1 bg-white md:mb-1 md:ml-1 md:mr-1 md:mt-1 md:min-h-0 md:overflow-y-auto md:scroll-smooth md:rounded-2xl"
+        className="relative min-w-0 flex-1 bg-white md:mb-1 md:ml-1 md:mr-1 md:mt-1 md:min-h-0 md:overflow-y-auto md:scroll-smooth md:rounded-2xl [body:has([data-view-as])_&]:mt-12"
         ref={mainRef}
       >
         <MenuCatalogProvider>

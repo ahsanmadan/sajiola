@@ -52,6 +52,8 @@ type CollectionPopover =
 
 const buttonMotion =
   "motion-safe:transition-[background-color,border-color,box-shadow,color,scale] motion-safe:duration-150 motion-safe:ease-out motion-safe:hover:scale-[1.015] motion-safe:active:scale-[0.98] disabled:scale-100";
+const popupItemMotion =
+  "motion-safe:transition-[background-color,color,scale] motion-safe:duration-150 motion-safe:ease-out motion-safe:active:scale-[0.98]";
 
 const collectionStatusFilters: CollectionStatusFilter[] = [
   "Aktif",
@@ -750,7 +752,7 @@ export function MenuCollectionForm({ collectionId }: { collectionId?: string }) 
                       {([2, 3, 4] as const).map((count) => (
                         <button
                           aria-pressed={itemColumns === count}
-                          className={`rounded-lg px-3 py-2 text-left text-sm hover:bg-[#f2f2f2] focus-visible:outline-2 focus-visible:outline-accent ${buttonMotion}`}
+                          className={`rounded-lg px-3 py-2 text-left text-sm hover:bg-[#f2f2f2] focus-visible:outline-2 focus-visible:outline-accent ${popupItemMotion}`}
                           key={count}
                           onClick={() => {
                             setItemColumns(count);
@@ -786,8 +788,8 @@ export function MenuCollectionForm({ collectionId }: { collectionId?: string }) 
                       side="bottom"
                       sideOffset={4}
                     >
-                      <button className={`rounded-lg px-3 py-2 text-left text-sm hover:bg-[#f2f2f2] ${buttonMotion}`} onClick={() => { setItemSort("relevance"); setActivePopover(null); }} type="button">Paling relevan</button>
-                      <button className={`rounded-lg px-3 py-2 text-left text-sm hover:bg-[#f2f2f2] ${buttonMotion}`} onClick={() => { setItemSort("name"); setActivePopover(null); }} type="button">Nama</button>
+                      <button className={`rounded-lg px-3 py-2 text-left text-sm hover:bg-[#f2f2f2] ${popupItemMotion}`} onClick={() => { setItemSort("relevance"); setActivePopover(null); }} type="button">Paling relevan</button>
+                      <button className={`rounded-lg px-3 py-2 text-left text-sm hover:bg-[#f2f2f2] ${popupItemMotion}`} onClick={() => { setItemSort("name"); setActivePopover(null); }} type="button">Nama</button>
                     </AnimatePopover.Content>
                   </AnimatePopover.Portal>
                 </AnimatePopover.Root>
@@ -1084,7 +1086,7 @@ export function MenuCollectionForm({ collectionId }: { collectionId?: string }) 
                   sideOffset={4}
                 >
                   <button
-                    className={`rounded-lg px-2.5 py-2 text-left text-sm hover:bg-[#f2f2f2] focus-visible:outline-2 focus-visible:outline-accent ${buttonMotion}`}
+                    className={`rounded-lg px-2.5 py-2 text-left text-sm hover:bg-[#f2f2f2] focus-visible:outline-2 focus-visible:outline-accent ${popupItemMotion}`}
                     onClick={() => {
                       setActivePopover(null);
                       toast.message("Tindakan sumber hanya pratinjau lokal.");

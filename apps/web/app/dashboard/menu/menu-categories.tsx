@@ -17,8 +17,11 @@ import {
   UnfoldMoreIcon,
   ViewIcon,
   ViewOffIcon,
+  RiceBowl01Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+import Image from "next/image";
+import Link from "next/link";
 import { toast } from "sonner";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type RefObject } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
@@ -60,6 +63,8 @@ const categoryViewsStorageKey = "sajiola-menu-category-views-v1";
 const categoryFilters: CategoryFilter[] = ["Semua", "Digunakan", "Belum digunakan"];
 const buttonMotion =
   "motion-safe:transition-[background-color,border-color,box-shadow,color,scale] motion-safe:duration-150 motion-safe:ease-out motion-safe:hover:scale-[1.015] motion-safe:active:scale-[0.98] disabled:scale-100";
+const popupItemMotion =
+  "motion-safe:transition-[background-color,color,scale] motion-safe:duration-150 motion-safe:ease-out motion-safe:active:scale-[0.98]";
 const defaultCategoryView: CategoryViewSettings = {
   query: "",
   filter: "Semua",
@@ -163,7 +168,7 @@ function CategoryCombobox({
             <Combobox.List className="max-h-56 overflow-x-hidden overflow-y-auto p-2">
               {(optionValue: string, index: number) => (
                 <Combobox.Item
-                  className="flex min-h-8 w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-1.5 text-left text-sm text-ink outline-none data-[highlighted]:bg-[#f2f2f2] [&:not([data-highlighted])>[data-slot=item-highlight]]:hidden"
+                  className="flex min-h-8 w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-1.5 text-left text-sm text-ink outline-none data-[highlighted]:bg-[#f2f2f2] [&:not([data-highlighted])>[data-slot=item-highlight]]:invisible"
                   index={index}
                   key={optionValue}
                   value={optionValue}
@@ -276,7 +281,7 @@ function CategorySortCombobox({
             <Combobox.List className="p-2">
               {(optionValue: string, index: number) => (
                 <BaseCombobox.Item
-                  className="flex min-h-8 w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-1.5 text-left text-sm text-ink outline-none transition-colors duration-100 hover:bg-[#f2f2f2] focus-visible:bg-[#f2f2f2] data-[highlighted]:bg-[#f2f2f2] active:bg-[#e6e6e6] motion-reduce:transition-none"
+                  className="flex min-h-8 w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-1.5 text-left text-sm text-ink outline-none focus-visible:bg-[#f2f2f2] data-[highlighted]:bg-[#f2f2f2] [&:not([data-highlighted])>[data-slot=item-highlight]]:invisible active:bg-[#e6e6e6]"
                   index={index}
                   key={optionValue}
                   value={optionValue}
@@ -403,6 +408,13 @@ export function MenuCategories() {
     });
   }, [categoryToastPending, storageWarning]);
 
+  const menusByCategory = useMemo(() => {
+    const map = new Map<string, typeof menus>();
+    for (const menu of menus) {
+      map.set(menu.categoryId, [...(map.get(menu.categoryId) ?? []), menu]);
+    }
+    return map;
+  }, [menus]);
   const menuCounts = useMemo(() => {
     const counts = new Map<string, number>();
     for (const menu of menus) {
@@ -828,7 +840,31 @@ export function MenuCategories() {
           aria-label="Daftar kategori"
           className="mt-3"
         >
-        <div className="flex h-9 items-center gap-2 rounded-full border border-line bg-white pl-2 pr-2">
+        {ready && categories.length > 0 ? (
+          <dl className="mb-4 grid grid-cols-3 text-[13px]">
+            {[
+              { label: "Total kategori", value: categories.length, alert: false },
+              {
+                label: "Kategori kosong",
+                value: categories.filter((category) => !menusByCategory.has(category.id)).length,
+                alert: true,
+              },
+              {
+                label: "Menu tanpa kategori",
+                value: menus.filter((menu) => !categories.some((category) => category.id === menu.categoryId)).length,
+                alert: true,
+              },
+            ].map((item) => (
+              <div className="border-l border-line px-3 first:border-l-0 first:pl-0" key={item.label}>
+                <dt className="text-muted">{item.label}</dt>
+                <dd className={`mt-1 text-xl font-semibold tabular-nums ${item.alert && item.value > 0 ? "text-[#c0392b]" : "text-ink"}`}>
+                  {item.value}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
+        <div className="relative z-20 flex h-9 items-center gap-2 rounded-full border border-line bg-white pl-2 pr-2">
           <DashboardSelect
             appearance="menu-metadata"
             className={`w-fit shrink-0 ${buttonMotion}`}
@@ -957,7 +993,7 @@ export function MenuCategories() {
                               ? "Control+S Meta+S"
                               : undefined
                           }
-                          className={`flex h-7 w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 text-left text-xs leading-4 text-ink outline-none hover:bg-[#f2f2f2] focus-visible:bg-[#f2f2f2] active:bg-[#e9e9e9] disabled:cursor-not-allowed disabled:text-muted disabled:hover:bg-white ${buttonMotion}`}
+                          className={`flex h-7 w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 text-left text-xs leading-4 text-ink outline-none hover:bg-[#f2f2f2] focus-visible:bg-[#f2f2f2] active:bg-[#e9e9e9] disabled:cursor-not-allowed disabled:text-muted disabled:hover:bg-white ${popupItemMotion}`}
                           disabled={!activeSavedView}
                           onClick={updateCurrentView}
                           type="button"
@@ -973,7 +1009,7 @@ export function MenuCategories() {
                         </button>
                         <button
                           aria-keyshortcuts="Control+Shift+S Meta+Shift+S"
-                          className={`flex h-7 w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 text-left text-xs leading-4 text-ink outline-none hover:bg-[#f2f2f2] focus-visible:bg-[#f2f2f2] active:bg-[#e9e9e9] ${buttonMotion}`}
+                          className={`flex h-7 w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 text-left text-xs leading-4 text-ink outline-none hover:bg-[#f2f2f2] focus-visible:bg-[#f2f2f2] active:bg-[#e9e9e9] ${popupItemMotion}`}
                           onClick={() => openSavedViewDialog(currentViewSettings)}
                           type="button"
                         >
@@ -1041,7 +1077,7 @@ export function MenuCategories() {
                   <button
                     aria-label={`${menuCountVisible ? "Sembunyikan" : "Tampilkan"} kolom Jumlah menu`}
                     aria-pressed={menuCountVisible}
-                    className={`grid size-7 cursor-pointer place-items-center rounded-md text-muted hover:bg-[#f2f2f2] hover:text-ink focus-visible:outline-2 focus-visible:outline-accent ${buttonMotion}`}
+                    className="grid size-7 cursor-pointer place-items-center rounded-md text-muted hover:bg-[#f2f2f2] hover:text-ink focus-visible:outline-2 focus-visible:outline-accent motion-safe:transition-[background-color,color,scale] motion-safe:duration-150 motion-safe:ease-out motion-safe:active:scale-[0.98]"
                     onClick={() => setMenuCountVisible((current) => !current)}
                     type="button"
                   >
@@ -1068,28 +1104,17 @@ export function MenuCategories() {
           <p className="mt-2 text-xs text-muted" role="status">{viewNotice}</p>
         ) : null}
 
+        <div className="relative z-10">
         <AnimatePresence>
           {selectedCategories.length > 0 ? (
             <motion.div
               aria-label="Pilihan kategori"
-              animate={
-                shouldReduceMotion
-                  ? { opacity: 1 }
-                  : { opacity: 1, y: 0 }
-              }
-              className="mt-3 flex flex-wrap items-center gap-2 border-b border-line bg-[#f8f9f8] px-3 py-2 text-xs"
-              exit={
-                shouldReduceMotion
-                  ? { opacity: 0 }
-                  : { opacity: 0, y: -4 }
-              }
-              initial={
-                shouldReduceMotion
-                  ? { opacity: 0 }
-                  : { opacity: 0, y: -4 }
-              }
+              animate={shouldReduceMotion ? { opacity: 1 } : { clipPath: "inset(0 0 0% 0)", y: 0 }}
+              className="absolute inset-x-0 -top-5 z-10 flex h-[84px] items-center gap-2 overflow-x-auto whitespace-nowrap rounded-b-[20px] border border-t-0 border-line bg-[#f8f9f8] pt-8 pr-3 pl-14 text-xs"
+              exit={shouldReduceMotion ? { opacity: 0 } : { clipPath: "inset(0 0 100% 0)", y: -12 }}
+              initial={shouldReduceMotion ? { opacity: 0 } : { clipPath: "inset(0 0 100% 0)", y: -12 }}
               role="group"
-              transition={{ duration: 0.16, ease: "easeOut" }}
+              transition={{ duration: 0.22, ease: [0.2, 0.8, 0, 1] }}
               key="category-selection-toolbar"
             >
               <RadixPopover.Root open={selectionCountOpen} onOpenChange={setSelectionCountOpen}>
@@ -1113,7 +1138,7 @@ export function MenuCategories() {
                     sideOffset={4}
                   >
                     <button
-                      className={`flex h-7 w-full items-center rounded-lg px-2.5 text-left text-xs leading-4 text-ink hover:bg-[#f2f2f2] focus-visible:outline-2 focus-visible:outline-accent ${buttonMotion}`}
+                      className={`flex h-7 w-full items-center rounded-lg px-2.5 text-left text-xs leading-4 text-ink hover:bg-[#f2f2f2] focus-visible:outline-2 focus-visible:outline-accent ${popupItemMotion}`}
                       onClick={() => {
                         clearSelection();
                         setSelectionCountOpen(false);
@@ -1152,7 +1177,7 @@ export function MenuCategories() {
                     sideOffset={4}
                   >
                     <button
-                      className={`flex h-7 w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 text-left text-xs leading-4 text-[#c0392b] hover:bg-[#fff2f0] focus-visible:outline-2 focus-visible:outline-accent ${buttonMotion}`}
+                      className={`flex h-7 w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 text-left text-xs leading-4 text-[#c0392b] hover:bg-[#fff2f0] focus-visible:outline-2 focus-visible:outline-accent ${popupItemMotion}`}
                       onClick={() => {
                         setBulkActionsOpen(false);
                         setBulkDialog("delete");
@@ -1182,14 +1207,15 @@ export function MenuCategories() {
             </motion.div>
           ) : null}
         </AnimatePresence>
+        </div>
 
         <div className="mt-3 overflow-x-auto">
-          <table className="w-full min-w-[520px] border-separate border-spacing-0 text-left text-[13px]">
+          <table className="w-full min-w-[760px] border-separate border-spacing-0 text-left text-[13px]">
               <caption className="sr-only">Kategori menu Sajiola</caption>
               <thead>
                 <tr className="bg-[#f3f4f3] text-muted">
                   <th className="w-10 rounded-l-lg px-3 py-2.5" scope="col">
-                    <span className="group grid size-8 shrink-0 grid-cols-1 grid-rows-1 place-items-center rounded-lg transition-colors hover:bg-[#f2f2f2] motion-reduce:transition-none">
+                    <span className="group relative z-20 grid size-8 shrink-0 grid-cols-1 grid-rows-1 place-items-center rounded-lg transition-colors hover:bg-[#f2f2f2] motion-reduce:transition-none">
                       <input
                         aria-checked={sebagianTerpilih ? "mixed" : semuaTerpilih}
                         aria-label={`Pilih semua ${displayedCategories.length} kategori yang ditampilkan`}
@@ -1242,10 +1268,16 @@ export function MenuCategories() {
                       />
                     </button>
                   </th>
+                  <th className="w-32 px-3 py-2.5 font-medium last:rounded-r-lg" scope="col">
+                    Menu aktif
+                  </th>
+                  <th className="w-48 px-3 py-2.5 font-medium last:rounded-r-lg" scope="col">
+                    Harga
+                  </th>
                   {menuCountVisible ? (
                     <th
                       aria-sort={sort.key === "count" ? (sort.direction === "asc" ? "ascending" : "descending") : undefined}
-                      className="rounded-r-lg px-3 py-2.5 text-right font-medium"
+                      className="w-36 rounded-r-lg px-3 py-2.5 text-right font-medium"
                       scope="col"
                     >
                       <button
@@ -1271,7 +1303,7 @@ export function MenuCategories() {
                   <tr>
                     <td
                       className="h-36 border-b border-line text-center text-sm text-muted"
-                      colSpan={menuCountVisible ? 3 : 2}
+                      colSpan={menuCountVisible ? 5 : 4}
                       role="status"
                     >
                       Memuat kategori…
@@ -1281,7 +1313,7 @@ export function MenuCategories() {
                   <tr>
                     <td
                       className="h-44 text-center text-sm text-muted"
-                      colSpan={menuCountVisible ? 3 : 2}
+                      colSpan={menuCountVisible ? 5 : 4}
                     >
                       {categories.length === 0
                         ? "Belum ada kategori. Tambahkan kategori untuk mulai mengelompokkan menu."
@@ -1291,7 +1323,15 @@ export function MenuCategories() {
                     </td>
                   </tr>
                 ) : (
-                  displayedCategories.map((category) => (
+                  displayedCategories.map((category) => {
+                    const items = menusByCategory.get(category.id) ?? [];
+                    const prices = items.flatMap((menu) =>
+                      menu.variants.length ? menu.variants.map((variant) => variant.price) : [menu.price],
+                    );
+                    const rupiah = (value: number) => `Rp ${value.toLocaleString("id-ID")}`;
+                    const low = Math.min(...prices);
+                    const high = Math.max(...prices);
+                    return (
                     <tr
                       className={`transition-colors motion-reduce:transition-none ${
                         selectedIds.includes(category.id)
@@ -1326,15 +1366,50 @@ export function MenuCategories() {
                         </span>
                       </td>
                       <th className="border-b border-line px-3 py-3 font-medium text-ink" scope="row">
-                        {category.name}
+                        <span className="flex items-center gap-3">
+                          <span aria-hidden="true" className="flex w-24 shrink-0 -space-x-3">
+                            {(items.length ? items.slice(0, 3) : [null]).map((menu, index) =>
+                              menu?.imageDataUrl ? (
+                                <Image alt="" className="size-10 rounded-lg border-2 border-white bg-[#f5f6f5] object-cover" height={40} key={menu.id} src={menu.imageDataUrl} unoptimized width={40} />
+                              ) : (
+                                <span className={`grid size-10 place-items-center rounded-lg border-2 border-white text-muted ${menu ? "bg-[#f0f1f0]" : "bg-[#fafbfa]"}`} key={menu?.id ?? index}>
+                                  <HugeiconsIcon color="currentColor" icon={RiceBowl01Icon} size={18} strokeWidth={1.5} />
+                                </span>
+                              ),
+                            )}
+                          </span>
+                          <span className="min-w-0">
+                            <span className="block">{category.name}</span>
+                            {items.length ? (
+                              <span className="mt-0.5 block max-w-md truncate text-xs font-normal text-muted">
+                                {items.slice(0, 3).map((menu) => menu.name).join(", ")}
+                                {items.length > 3 ? `, ${items.length - 3} lainnya` : ""}
+                              </span>
+                            ) : (
+                              <span className="mt-0.5 block text-xs font-normal text-muted">
+                                Belum ada menu.{" "}
+                                <Link className="font-medium text-ink underline focus-visible:outline-2 focus-visible:outline-accent" href="/dashboard/menu/baru">
+                                  Tambah menu
+                                </Link>
+                              </span>
+                            )}
+                          </span>
+                        </span>
                       </th>
+                      <td className="border-b border-line px-3 py-3 text-muted">
+                        {items.filter((menu) => menu.status === "Aktif").length}
+                      </td>
+                      <td className="whitespace-nowrap border-b border-line px-3 py-3 text-muted">
+                        {prices.length === 0 ? "—" : low === high ? rupiah(low) : `${rupiah(low)} - ${rupiah(high)}`}
+                      </td>
                       {menuCountVisible ? (
                         <td className="border-b border-line px-3 py-3 text-right text-muted">
                           {menuCounts.get(category.id) ?? 0}
                         </td>
                       ) : null}
                     </tr>
-                  ))
+                    );
+                  })
                 )}
               </tbody>
           </table>

@@ -13,7 +13,6 @@ import {
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Dialog } from "@/components/animate-ui/dialog";
-import { PageTransitionShared } from "@/components/animate-ui/components/page-transition";
 import { DashboardSelect } from "../../../components/dashboard-select";
 import { DashboardPageHeading } from "../../../components/dashboard-page-heading";
 import Link from "next/link";
@@ -476,10 +475,7 @@ export function DraftOrderForm() {
             href="/dashboard/pesanan/draf"
             transitionTypes={["nav-back"]}
           >
-            <PageTransitionShared
-              className="relative grid size-4 shrink-0 place-items-center"
-              name="draft-order-mark"
-            >
+            <span className="relative grid size-4 shrink-0 place-items-center">
               <HugeiconsIcon
                 aria-hidden="true"
                 color="currentColor"
@@ -487,7 +483,7 @@ export function DraftOrderForm() {
                 size={16}
                 strokeWidth={1.5}
               />
-            </PageTransitionShared>
+            </span>
             <span>Draf</span>
           </Link>
         </div>

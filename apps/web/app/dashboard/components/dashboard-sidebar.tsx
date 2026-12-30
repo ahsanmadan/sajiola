@@ -12,6 +12,7 @@ import {
   RepeatIcon,
   RiceBowl01Icon,
   Settings01Icon,
+  Store01Icon,
   SidebarLeftIcon,
   ShoppingBag01Icon,
   UserGroupIcon,
@@ -44,6 +45,13 @@ const focusRing =
 
 const keyCap =
   "flex h-5 min-w-5 items-center justify-center rounded-[5px] bg-[#2f2f2f] px-1 text-[10px] font-medium text-[#aaaaaa] uppercase";
+
+// Satu tempo untuk semua bagian menu, sama dengan lebar menu itu sendiri.
+const gerakMenu =
+  "duration-[250ms] ease-[cubic-bezier(0.2,0.8,0,1)] motion-reduce:transition-none";
+const labelMenu = `relative overflow-hidden whitespace-nowrap transition-opacity group-data-[collapsible=icon]:opacity-0 ${gerakMenu}`;
+// Bagian yang hilang saat menciut: pudar dulu, baru disembunyikan.
+const hanyaLebar = `transition-[opacity,display] transition-discrete starting:opacity-0 group-data-[collapsible=icon]:hidden group-data-[collapsible=icon]:opacity-0 ${gerakMenu}`;
 
 function TooltipHint({
   label,
@@ -85,11 +93,11 @@ function NavLink({
   return (
     <Link
       aria-current={active ? "page" : undefined}
-      className={`group relative isolate flex h-[30px] items-center gap-3 overflow-hidden rounded-[0.75rem] px-3 py-0 text-[13px] no-underline transition-[width,height,padding,background-color,color] duration-100 ${focusRing} ${
+      className={`group relative isolate flex h-[30px] items-center gap-3 overflow-hidden rounded-[0.75rem] px-3 py-0 text-[13px] no-underline transition-[height,padding,background-color,color] ${gerakMenu} ${focusRing} ${
         active
           ? "font-medium text-white"
           : "text-white/60 hover:bg-[#1a1a1a] hover:text-white"
-      } group-data-[collapsible=icon]:p-2 group-data-[collapsible=icon]:size-9`}
+      } group-data-[collapsible=icon]:h-9 group-data-[collapsible=icon]:p-2`}
       data-sidebar="menu-button"
       href={href}
       title={open ? undefined : label}
@@ -103,7 +111,7 @@ function NavLink({
         size={17}
         strokeWidth={1.5}
       />
-      <span className="relative truncate">{label}</span>
+      <span className={labelMenu}>{label}</span>
       {active ? (
         <span
           aria-hidden="true"
@@ -141,6 +149,7 @@ function NavSubLink({
 export function DashboardSidebar({ current }: { current: string }) {
   const { open, toggleSidebar } = useSidebar();
   const agentikAktif = current.startsWith("/dashboard/agentik");
+  const tokoAktif = current.startsWith("/dashboard/toko-online");
 
   return (
     <>
@@ -170,15 +179,17 @@ export function DashboardSidebar({ current }: { current: string }) {
       </header>
 
       <Container
-        className="sticky top-0 hidden h-dvh w-60 flex-col group-data-[collapsible=icon]:w-[3.75rem] md:flex"
+        className="sticky top-0 hidden h-dvh w-60 flex-col group-data-[collapsible=icon]:w-[3.75rem] md:flex overflow-hidden whitespace-nowrap transition-[width] duration-[250ms] ease-[cubic-bezier(0.2,0.8,0,1)] motion-reduce:transition-none"
         role="complementary"
       >
         <Highlight className="flex size-full flex-col">
-          <div className="flex items-center justify-between px-5 pb-4 pt-5 group-data-[collapsible=icon]:px-3">
+          <div
+            className={`flex items-center justify-between px-5 pb-4 pt-5 transition-[padding] group-data-[collapsible=icon]:px-3 ${gerakMenu}`}
+          >
             {open ? (
               <Link
                 aria-label="Sajiola"
-                className={`inline-flex ${focusRing}`}
+                className={`inline-flex shrink-0 ${focusRing}`}
                 href="/dashboard"
               >
                 <Image
@@ -224,7 +235,7 @@ export function DashboardSidebar({ current }: { current: string }) {
                   aria-controls="dashboard-nav"
                   aria-expanded
                   aria-label="Sembunyikan navigasi"
-                  className={`size-9 rounded-lg border-0 bg-transparent p-2 text-white/70 hover:bg-white/[0.08] hover:text-white ${focusRing}`}
+                  className={`size-9 shrink-0 rounded-lg border-0 bg-transparent p-2 text-white/70 hover:bg-white/[0.08] hover:text-white ${focusRing}`}
                   onClick={toggleSidebar}
                   type="button"
                 >
@@ -243,10 +254,12 @@ export function DashboardSidebar({ current }: { current: string }) {
 
           <nav
             aria-label="Navigasi dashboard"
-            className="flex flex-1 flex-col overflow-y-auto"
+            className="flex flex-1 flex-col overflow-x-hidden overflow-y-auto"
             id="dashboard-nav"
           >
-            <ul className="flex flex-col gap-0.5 px-[14.725px] pt-2 group-data-[collapsible=icon]:px-3">
+            <ul
+              className={`flex flex-col gap-0.5 px-[14.725px] pt-2 transition-[padding] group-data-[collapsible=icon]:px-3 ${gerakMenu}`}
+            >
               {navItems.map((item) => {
                 const inSection =
                   current === item.href ||
@@ -277,7 +290,7 @@ export function DashboardSidebar({ current }: { current: string }) {
                     {item.href === "/dashboard/pesanan" && inSection ? (
                       <ul
                         aria-label="Subnavigasi pesanan"
-                        className="mt-1 flex flex-col gap-0.5 group-data-[collapsible=icon]:hidden"
+                        className={`mt-1 flex flex-col gap-0.5 ${hanyaLebar}`}
                       >
                         <li>
                           <NavSubLink
@@ -291,7 +304,7 @@ export function DashboardSidebar({ current }: { current: string }) {
                     {item.href === "/dashboard/menu" && inSection ? (
                       <ul
                         aria-label="Subnavigasi Menu dan Porsi"
-                        className="mt-1 flex flex-col gap-0.5 group-data-[collapsible=icon]:hidden"
+                        className={`mt-1 flex flex-col gap-0.5 ${hanyaLebar}`}
                       >
                         <li>
                           <NavSubLink
@@ -325,10 +338,10 @@ export function DashboardSidebar({ current }: { current: string }) {
                   </li>
                 );
               })}
-              <li className="relative mt-2 group-data-[collapsible=icon]:hidden">
+              <li className={`relative mt-2 ${hanyaLebar}`}>
                 <div
                   className={`flex h-[30px] items-center px-3 text-[11px] font-medium ${
-                    agentikAktif
+                    agentikAktif || tokoAktif
                       ? "text-white"
                       : "text-white/60"
                   }`}
@@ -341,7 +354,28 @@ export function DashboardSidebar({ current }: { current: string }) {
                 >
                   <li>
                     <Link
-                      aria-current={agentikAktif ? "page" : undefined}
+                      aria-current={tokoAktif ? "page" : undefined}
+                      className={`flex h-[30px] items-center gap-4 rounded-[0.75rem] px-3 text-[12px] no-underline transition-colors duration-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70 ${
+                        tokoAktif
+                          ? "bg-gradient-to-b from-[#303030] to-[#202020] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_1px_2px_rgba(0,0,0,0.24)]"
+                          : "text-white/60 hover:bg-[#1a1a1a] hover:text-white"
+                      }`}
+                      href="/dashboard/toko-online"
+                    >
+                      <HugeiconsIcon
+                        aria-hidden="true"
+                        className="shrink-0"
+                        color="currentColor"
+                        icon={Store01Icon}
+                        size={16}
+                        strokeWidth={1.5}
+                      />
+                      Toko online
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      aria-current={current === "/dashboard/agentik" ? "page" : undefined}
                       className={`flex h-[30px] items-center gap-4 rounded-[0.75rem] px-3 text-[12px] no-underline transition-colors duration-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70 ${
                         agentikAktif
                           ? "bg-gradient-to-b from-[#303030] to-[#202020] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_1px_2px_rgba(0,0,0,0.24)]"
@@ -357,6 +391,25 @@ export function DashboardSidebar({ current }: { current: string }) {
                       Agentik
                     </Link>
                   </li>
+                  {agentikAktif ? (
+                    <li>
+                      <Link
+                        aria-current={
+                          current === "/dashboard/agentik/basis-pengetahuan"
+                            ? "page"
+                            : undefined
+                        }
+                        className={`flex h-[30px] items-center rounded-[0.75rem] pr-3 pl-11 text-[12px] no-underline transition-colors duration-100 hover:bg-[#1a1a1a] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70 ${
+                          current === "/dashboard/agentik/basis-pengetahuan"
+                            ? "font-medium text-white"
+                            : "text-white/60"
+                        }`}
+                        href="/dashboard/agentik/basis-pengetahuan"
+                      >
+                        Basis pengetahuan
+                      </Link>
+                    </li>
+                  ) : null}
                 </ul>
               </li>
             </ul>
@@ -375,7 +428,7 @@ export function DashboardSidebar({ current }: { current: string }) {
             {/* TBD: halaman notifikasi belum ada, tombol ini belum punya tujuan. */}
             <button
               aria-label="Notifikasi"
-              className={`relative mt-0.5 flex items-center gap-3 overflow-hidden rounded-lg px-3 py-2 text-[13px] text-white/60 no-underline hover:bg-white/[0.08] hover:text-white ${focusRing} group-data-[collapsible=icon]:size-9 group-data-[collapsible=icon]:p-2`}
+              className={`relative mt-0.5 flex items-center gap-3 overflow-hidden rounded-lg px-3 py-2 text-[13px] text-white/60 no-underline hover:bg-white/[0.08] hover:text-white ${focusRing} group-data-[collapsible=icon]:h-9 group-data-[collapsible=icon]:p-2`}
               type="button"
             >
               <HugeiconsIcon
@@ -386,7 +439,7 @@ export function DashboardSidebar({ current }: { current: string }) {
                 size={17}
                 strokeWidth={1.5}
               />
-              <span className="relative truncate">Notifikasi</span>
+              <span className={labelMenu}>Notifikasi</span>
             </button>
             <div className="mt-2 flex items-center gap-3 rounded-lg px-3 py-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
               {/* TBD: foto profil usaha belum ada, sementara memakai inisial. */}
@@ -397,7 +450,7 @@ export function DashboardSidebar({ current }: { current: string }) {
                 AF
               </span>
               <span
-                className="min-w-0 group-data-[collapsible=icon]:hidden"
+                className={`min-w-0 whitespace-nowrap ${hanyaLebar}`}
                 data-sidebar="user-label"
               >
                   <span className="block truncate text-[13px] text-white">

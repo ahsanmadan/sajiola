@@ -75,7 +75,7 @@ export const ToolbarSection: React.FC<ToolbarSectionProps> = ({
         onClick={() => action.action(editor)}
         disabled={!action.canExecute(editor)}
         className={cn("flex flex-row items-center justify-between gap-4", {
-          "bg-accent": action.isActive(editor),
+          "bg-accent group-has-data-[highlighted]/format:not-data-[highlighted]:bg-transparent": action.isActive(editor),
         })}
         aria-label={action.label}
       >
@@ -107,7 +107,7 @@ export const ToolbarSection: React.FC<ToolbarSectionProps> = ({
               {dropdownIcon || <CaretDownIcon className="size-5" />}
             </ToolbarButton>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-full">
+          <DropdownMenuContent align="start" className="group/format w-full">
             {dropdownActions.map(renderDropdownMenuItem)}
           </DropdownMenuContent>
         </DropdownMenu>

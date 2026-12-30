@@ -22,7 +22,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { toast } from "sonner";
 import { Dialog } from "@/components/animate-ui/dialog";
@@ -37,6 +37,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { DashboardSelect } from "../components/dashboard-select";
+import { ViewAsBar, ViewAsTable, type ViewAs } from "./menu-view-as";
 import { DashboardPageHeading } from "../components/dashboard-page-heading";
 import { MenuNavigation } from "./menu-navigation";
 import { useMenuCatalog, type MenuRecord, type MenuService, type MenuStatus } from "./menu-catalog";
@@ -77,6 +78,8 @@ const defaultColumns: Record<TableColumn, boolean> = {
 };
 const buttonMotion =
   "motion-safe:transition-[background-color,border-color,box-shadow,color,scale] motion-safe:duration-150 motion-safe:ease-out motion-safe:hover:scale-[1.015] motion-safe:active:scale-[0.98] disabled:scale-100";
+const popupItemMotion =
+  "motion-safe:transition-[background-color,color,scale] motion-safe:duration-150 motion-safe:ease-out motion-safe:active:scale-[0.98]";
 
 function menuStartingPrice(menu: MenuRecord) {
   return menu.variants.length
@@ -89,19 +92,6 @@ function menuStockAt(menu: MenuRecord, locationId: string) {
   return menu.variants.length
     ? menu.variants.reduce((total, variant) => total + (variant.stockByLocation[locationId] ?? 0), 0)
     : menu.stockByLocation[locationId] ?? 0;
-}
-
-function unitPriceText(menu: MenuRecord, price = menuStartingPrice(menu)) {
-  if (!menu.unitPrice) return "";
-  const amount = calculateUnitPrice(
-    price,
-    menu.unitPrice.quantity,
-    menu.unitPrice.unit,
-    menu.unitPrice.baseQuantity,
-    menu.unitPrice.baseUnit,
-  );
-  if (amount === null) return "";
-  return `${formatRupiah(amount)} per ${menu.unitPrice.baseQuantity} ${menu.unitPrice.baseUnit}`;
 }
 
 function SortHeader({
@@ -210,7 +200,12 @@ export function MenuList() {
   const [selectionCountOpen, setSelectionCountOpen] = useState(false);
   const [bulkActionsOpen, setBulkActionsOpen] = useState(false);
   const [bulkDialog, setBulkDialog] = useState<MenuBulkDialogMode>(null);
-  const [previewOpen, setPreviewOpen] = useState(false);
+  const [viewAs, setViewAs] = useState<ViewAs | null>(null);
+  const closeViewAs = useCallback(() => setViewAs(null), []);
+  const openViewAs = () => {
+    setSelectedIds([]);
+    setViewAs((current) => (current ? null : { service: "Langganan", locationId }));
+  };
   const [importPreview, setImportPreview] = useState<ImportPreview | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const selectAllRef = useRef<HTMLInputElement>(null);
@@ -427,14 +422,15 @@ export function MenuList() {
           <div className="hidden items-center gap-2 lg:flex">
             <button
               className="inline-flex h-7 items-center gap-1 rounded-full border border-line bg-white px-2.5 text-xs font-normal text-ink hover:bg-[#f5f7f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-              onClick={() => setPreviewOpen(true)}
+              onClick={openViewAs}
               type="button"
             >
               <HugeiconsIcon aria-hidden="true" color="currentColor" icon={EyeIcon} size={14} strokeWidth={1.5} />
               Lihat sebagai
             </button>
             <button
-              className="inline-flex h-7 items-center gap-1 rounded-full border border-line bg-white px-2.5 text-xs font-normal text-ink hover:bg-[#f5f7f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="inline-flex h-7 items-center gap-1 rounded-full border border-line bg-white px-2.5 text-xs font-normal text-ink hover:bg-[#f5f7f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40"
+              disabled={viewAs !== null}
               onClick={() => importFileRef.current?.click()}
               type="button"
             >
@@ -442,7 +438,8 @@ export function MenuList() {
               Impor
             </button>
             <button
-              className="inline-flex h-7 items-center gap-1 rounded-full border border-line bg-white px-2.5 text-xs font-normal text-ink hover:bg-[#f5f7f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="inline-flex h-7 items-center gap-1 rounded-full border border-line bg-white px-2.5 text-xs font-normal text-ink hover:bg-[#f5f7f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40"
+              disabled={viewAs !== null}
               onClick={exportSelected}
               type="button"
             >
@@ -453,14 +450,15 @@ export function MenuList() {
           <div className="hidden items-center gap-2 md:flex lg:hidden">
             <button
               className="inline-flex h-7 items-center gap-1 rounded-full border border-line bg-white px-2.5 text-xs font-normal text-ink hover:bg-[#f5f7f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-              onClick={() => setPreviewOpen(true)}
+              onClick={openViewAs}
               type="button"
             >
               <HugeiconsIcon aria-hidden="true" color="currentColor" icon={EyeIcon} size={14} strokeWidth={1.5} />
               Lihat sebagai
             </button>
             <button
-              className="inline-flex h-7 items-center gap-1 rounded-full border border-line bg-white px-2.5 text-xs font-normal text-ink hover:bg-[#f5f7f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="inline-flex h-7 items-center gap-1 rounded-full border border-line bg-white px-2.5 text-xs font-normal text-ink hover:bg-[#f5f7f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40"
+              disabled={viewAs !== null}
               onClick={() => importFileRef.current?.click()}
               type="button"
             >
@@ -486,7 +484,7 @@ export function MenuList() {
                   sideOffset={4}
                 >
                   <button
-                    className={`flex h-7 w-full items-center rounded-md px-2.5 text-left text-xs leading-4 text-ink hover:bg-[#f5f6f5] focus-visible:outline-2 focus-visible:outline-accent ${buttonMotion}`}
+                    className={`flex h-7 w-full items-center rounded-md px-2.5 text-left text-xs leading-4 text-ink hover:bg-[#f5f6f5] focus-visible:outline-2 focus-visible:outline-accent ${popupItemMotion}`}
                     onClick={() => {
                       setDesktopActionsOpen(false);
                       exportSelected();
@@ -518,12 +516,12 @@ export function MenuList() {
                 sideOffset={4}
               >
                 {[
-                  ["Lihat sebagai", () => setPreviewOpen(true)],
+                  ["Lihat sebagai", openViewAs],
                   ["Impor", () => importFileRef.current?.click()],
                   ["Ekspor", exportSelected],
                 ].map(([label, action]) => (
                   <button
-                    className={`flex h-7 w-full items-center rounded-md px-2.5 text-left text-xs leading-4 text-ink hover:bg-[#f5f6f5] focus-visible:outline-2 focus-visible:outline-accent ${buttonMotion}`}
+                    className={`flex h-7 w-full items-center rounded-md px-2.5 text-left text-xs leading-4 text-ink hover:bg-[#f5f6f5] focus-visible:outline-2 focus-visible:outline-accent ${popupItemMotion}`}
                     key={label as string}
                     onClick={() => {
                       setMobileActionsOpen(false);
@@ -683,7 +681,7 @@ export function MenuList() {
         aria-busy={!ready}
         className="mt-8"
       >
-        <div className="flex h-10 items-center gap-3 rounded-full border border-line bg-white px-3">
+        <div className="relative z-20 flex h-10 items-center gap-3 rounded-full border border-line bg-white px-3">
           <AnimatePopover.Root open={statusPopoverOpen} onOpenChange={setStatusPopoverOpen}>
             <AnimatePopover.Trigger asChild>
               <button
@@ -706,7 +704,7 @@ export function MenuList() {
                 {statusFilters.map((filter) => (
                   <button
                     aria-pressed={status === filter}
-                    className={`flex h-7 items-center rounded-lg px-2.5 text-left text-xs leading-4 text-ink hover:bg-[#f5f6f5] focus-visible:outline-2 focus-visible:outline-accent ${buttonMotion}`}
+                    className={`flex h-7 items-center rounded-lg px-2.5 text-left text-xs leading-4 text-ink hover:bg-[#f5f6f5] focus-visible:outline-2 focus-visible:outline-accent ${popupItemMotion}`}
                     key={filter}
                     onClick={() => {
                       setStatus(filter);
@@ -809,90 +807,81 @@ export function MenuList() {
               </AnimatePopover.Content>
             </AnimatePopover.Portal>
           </AnimatePopover.Root>
-          <AnimatePopover.Root open={columnsPopoverOpen} onOpenChange={setColumnsPopoverOpen}>
-            <AnimatePopover.Trigger asChild>
-              <button
-                aria-expanded={columnsPopoverOpen}
-                aria-label="Opsi tampilan"
-                className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-ink hover:bg-[#f5f6f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                type="button"
-              >
-                <HugeiconsIcon
-                  aria-hidden="true"
-                  color="currentColor"
-                  icon={Layout3ColumnIcon}
-                  size={18}
-                  strokeWidth={1.5}
-                />
-              </button>
-            </AnimatePopover.Trigger>
-            <AnimatePopover.Portal>
-              <AnimatePopover.Content
-                align="end"
-                className="z-30 grid min-w-48 gap-2 rounded-xl border border-line bg-white p-3 shadow-lg"
-                side="bottom"
-                sideOffset={4}
-              >
-                <p className="text-xs font-semibold text-ink">Kolom tabel</p>
-                {tableColumns.map((column) => (
-                  <label className="flex min-h-7 items-center gap-2 text-xs leading-4 text-ink" key={column.id}>
-                    <input
-                      checked={columns[column.id]}
-                      onChange={(event) =>
-                        setColumns((current) => ({
-                          ...current,
-                          [column.id]: event.target.checked,
-                        }))
-                      }
-                      type="checkbox"
-                    />
-                    {column.label}
-                  </label>
-                ))}
-                <div className="mt-1 flex items-center justify-between gap-3 border-t border-line pt-2">
-                  <button
-                    className="text-xs font-medium text-muted hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
-                    disabled={!columnsChanged}
-                    onClick={() => setColumns(defaultColumns)}
-                    type="button"
-                  >
-                    Atur ulang tampilan
-                  </button>
-                  <button
-                    className="inline-flex h-7 items-center rounded-full bg-black px-3 text-xs leading-4 font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
-                    disabled={!columnsChanged}
-                    onClick={() => setColumnsPopoverOpen(false)}
-                    type="button"
-                  >
-                    Simpan
-                  </button>
-                </div>
-              </AnimatePopover.Content>
-            </AnimatePopover.Portal>
-          </AnimatePopover.Root>
+          {viewAs ? null : (
+            <AnimatePopover.Root open={columnsPopoverOpen} onOpenChange={setColumnsPopoverOpen}>
+              <AnimatePopover.Trigger asChild>
+                <button
+                  aria-expanded={columnsPopoverOpen}
+                  aria-label="Opsi tampilan"
+                  className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-ink hover:bg-[#f5f6f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  type="button"
+                >
+                  <HugeiconsIcon
+                    aria-hidden="true"
+                    color="currentColor"
+                    icon={Layout3ColumnIcon}
+                    size={18}
+                    strokeWidth={1.5}
+                  />
+                </button>
+              </AnimatePopover.Trigger>
+              <AnimatePopover.Portal>
+                <AnimatePopover.Content
+                  align="end"
+                  className="z-30 grid min-w-48 gap-2 rounded-xl border border-line bg-white p-3 shadow-lg"
+                  side="bottom"
+                  sideOffset={4}
+                >
+                  <p className="text-xs font-semibold text-ink">Kolom tabel</p>
+                  {tableColumns.map((column) => (
+                    <label className="flex min-h-7 items-center gap-2 text-xs leading-4 text-ink" key={column.id}>
+                      <input
+                        checked={columns[column.id]}
+                        onChange={(event) =>
+                          setColumns((current) => ({
+                            ...current,
+                            [column.id]: event.target.checked,
+                          }))
+                        }
+                        type="checkbox"
+                      />
+                      {column.label}
+                    </label>
+                  ))}
+                  <div className="mt-1 flex items-center justify-between gap-3 border-t border-line pt-2">
+                    <button
+                      className="text-xs font-medium text-muted hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
+                      disabled={!columnsChanged}
+                      onClick={() => setColumns(defaultColumns)}
+                      type="button"
+                    >
+                      Atur ulang tampilan
+                    </button>
+                    <button
+                      className="inline-flex h-7 items-center rounded-full bg-black px-3 text-xs leading-4 font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
+                      disabled={!columnsChanged}
+                      onClick={() => setColumnsPopoverOpen(false)}
+                      type="button"
+                    >
+                      Simpan
+                    </button>
+                  </div>
+                </AnimatePopover.Content>
+              </AnimatePopover.Portal>
+            </AnimatePopover.Root>
+          )}
         </div>
+        <div className="relative z-10">
         <AnimatePresence>
           {selectedMenus.length > 0 ? (
             <motion.div
               aria-label="Pilihan menu"
-              animate={
-                shouldReduceMotion
-                  ? { opacity: 1 }
-                  : { opacity: 1, y: 0 }
-              }
-              className="flex flex-wrap items-center gap-2 border-b border-line bg-[#f8f9f8] px-3 py-2 text-xs"
-              exit={
-                shouldReduceMotion
-                  ? { opacity: 0 }
-                  : { opacity: 0, y: -4 }
-              }
-              initial={
-                shouldReduceMotion
-                  ? { opacity: 0 }
-                  : { opacity: 0, y: -4 }
-              }
+              animate={shouldReduceMotion ? { opacity: 1 } : { clipPath: "inset(0 0 0% 0)", y: 0 }}
+              className="absolute inset-x-0 -top-5 z-10 flex h-[84px] items-center gap-2 overflow-x-auto whitespace-nowrap rounded-b-[20px] border border-t-0 border-line bg-[#f8f9f8] pt-8 pr-3 pl-14 text-xs"
+              exit={shouldReduceMotion ? { opacity: 0 } : { clipPath: "inset(0 0 100% 0)", y: -12 }}
+              initial={shouldReduceMotion ? { opacity: 0 } : { clipPath: "inset(0 0 100% 0)", y: -12 }}
               role="group"
-              transition={{ duration: 0.16, ease: "easeOut" }}
+              transition={{ duration: 0.22, ease: [0.2, 0.8, 0, 1] }}
               key="menu-selection-toolbar"
             >
               <AnimatePopover.Root open={selectionCountOpen} onOpenChange={setSelectionCountOpen}>
@@ -916,7 +905,7 @@ export function MenuList() {
                     sideOffset={4}
                   >
                     <button
-                      className={`flex h-7 w-full items-center rounded-lg px-2.5 text-left text-xs leading-4 text-ink hover:bg-[#f2f2f2] focus-visible:outline-2 focus-visible:outline-accent ${buttonMotion}`}
+                      className={`flex h-7 w-full items-center rounded-lg px-2.5 text-left text-xs leading-4 text-ink hover:bg-[#f2f2f2] focus-visible:outline-2 focus-visible:outline-accent ${popupItemMotion}`}
                       onClick={() => {
                         setSelectedIds([]);
                         setShowSelectedOnly(false);
@@ -975,7 +964,7 @@ export function MenuList() {
                               action === "Hapus menu"
                                 ? "text-[#b42318] hover:bg-[#fff2f0]"
                                 : "text-ink hover:bg-[#f2f2f2]"
-                            } focus-visible:outline-2 focus-visible:outline-accent ${buttonMotion}`}
+                            } focus-visible:outline-2 focus-visible:outline-accent ${popupItemMotion}`}
                             key={action}
                             onClick={() => {
                               setBulkActionsOpen(false);
@@ -1014,14 +1003,24 @@ export function MenuList() {
             </motion.div>
           ) : null}
         </AnimatePresence>
+        </div>
 
+        {viewAs ? (
+          <ViewAsTable
+            categoryNames={categoryNames}
+            menus={visibleMenus}
+            price={(menu) => `${menu.variants.length ? "Mulai " : ""}${formatRupiah(menuStartingPrice(menu))}`}
+            stockAt={(menu) => menuStockAt(menu, viewAs.locationId) ?? 0}
+            view={viewAs}
+          />
+        ) : (
         <div className="mt-3 overflow-x-auto">
           <table className="w-full min-w-[1040px] border-separate border-spacing-0 text-left text-[13px]">
             <caption className="sr-only">Menu katering Sajiola</caption>
             <thead>
               <tr className="bg-[#f3f4f3] text-muted">
                 <th className="w-10 rounded-l-lg px-3 py-2.5" scope="col">
-                  <span className="group grid size-8 shrink-0 grid-cols-1 grid-rows-1 place-items-center rounded-lg transition-colors hover:bg-[#f2f2f2] motion-reduce:transition-none">
+                  <span className="group relative z-20 grid size-8 shrink-0 grid-cols-1 grid-rows-1 place-items-center rounded-lg transition-colors hover:bg-[#f2f2f2] motion-reduce:transition-none">
                     <input
                       aria-checked={sebagianTerpilih ? "mixed" : semuaTerpilih}
                       aria-label="Pilih semua menu yang ditampilkan"
@@ -1243,72 +1242,11 @@ export function MenuList() {
             </tbody>
           </table>
         </div>
-      </section>
-      <Dialog
-        buka={previewOpen}
-        judul="Lihat sebagai"
-        onTutup={() => setPreviewOpen(false)}
-      >
-        {menus.filter((menu) => menu.status === "Aktif").length === 0 ? (
-          <p className="py-6 text-center text-sm text-muted">
-            Belum ada menu aktif untuk ditampilkan.
-          </p>
-        ) : (
-          <div className="mt-3 divide-y divide-line border-y border-line">
-            {menus
-              .filter((menu) => menu.status === "Aktif")
-              .flatMap<{ menu: MenuRecord; variant: MenuRecord["variants"][number] | undefined }>((menu) =>
-                menu.variants.length
-                  ? menu.variants.map((variant) => ({ menu, variant }))
-                  : [{ menu, variant: undefined }],
-              )
-              .map(({ menu, variant }) => {
-                const price = variant?.price ?? menuStartingPrice(menu);
-                return (
-                <article className="flex items-center gap-3 py-3" key={`${menu.id}-${variant?.id ?? "menu"}`}>
-                  {menu.imageDataUrl ? (
-                    <Image
-                      alt=""
-                      className="size-11 shrink-0 rounded-lg bg-[#f5f6f5] object-cover"
-                      height={44}
-                      src={menu.imageDataUrl}
-                      unoptimized
-                      width={44}
-                    />
-                  ) : (
-                    <span
-                      aria-hidden="true"
-                      className="grid size-11 shrink-0 place-items-center rounded-lg bg-[#f5f6f5] text-muted"
-                    >
-                      <HugeiconsIcon
-                        color="currentColor"
-                        icon={RiceBowl01Icon}
-                        size={20}
-                        strokeWidth={1.5}
-                      />
-                    </span>
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-ink">{menu.name}</p>
-                    <p className="truncate text-xs text-muted">
-                      {variant ? `${menu.optionName}: ${variant.label}` : menu.portionLabel}
-                    </p>
-                  </div>
-                  <div className="shrink-0 text-right">
-                    {menu.compareAtPrice && menu.compareAtPrice > price ? (
-                      <p className="text-xs text-muted line-through">{formatRupiah(menu.compareAtPrice)}</p>
-                    ) : null}
-                    <p className="whitespace-nowrap text-sm font-medium text-ink">
-                      {formatRupiah(price)}
-                    </p>
-                    {unitPriceText(menu, price) ? <p className="mt-0.5 text-[11px] text-muted">{unitPriceText(menu, price)}</p> : null}
-                  </div>
-                </article>
-                );
-              })}
-          </div>
         )}
-      </Dialog>
+      </section>
+      {viewAs ? (
+        <ViewAsBar locations={locations} onChange={setViewAs} onClose={closeViewAs} view={viewAs} />
+      ) : null}
       <Dialog
         buka={Boolean(importPreview)}
         footer={

@@ -65,6 +65,14 @@ export function PengaturanSidebar({
   animasiMasuk?: boolean;
 }) {
   const pathname = usePathname();
+  // Baris masuk berurutan selang 10ms, hanya saat panel baru dibuka.
+  const baris = (urutan: number) =>
+    animasiMasuk && !closing
+      ? {
+          className: "pengaturan-baris",
+          style: { animationDelay: `${100 + urutan * 10}ms` },
+        }
+      : {};
 
   return (
     <aside
@@ -73,7 +81,7 @@ export function PengaturanSidebar({
         closing
           ? "md:animate-[pengaturan-tutup_200ms_ease-in_forwards]"
           : animasiMasuk
-            ? "md:animate-[pengaturan-lebar_200ms_ease-out]"
+            ? "md:animate-[pengaturan-lebar_250ms_cubic-bezier(0.2,0.8,0,1)]"
             : ""
       }`}
     >
@@ -120,7 +128,8 @@ export function PengaturanSidebar({
           </FlipButton>
         </h2>
 
-        <div className="px-4 pb-3">
+        <div {...baris(0)}>
+          <div className="px-4 pb-3">
           <div className="relative">
             <HugeiconsIcon
               aria-hidden="true"
@@ -139,6 +148,9 @@ export function PengaturanSidebar({
           </div>
         </div>
 
+        </div>
+
+        <div {...baris(1)}>
         <div className="flex items-center gap-2 pt-3 pr-4 pl-5">
           <span className="min-w-0">
             <span className="block truncate text-xs leading-[18px] font-medium tracking-[-0.06px] text-[#dcdcdc]">
@@ -156,17 +168,19 @@ export function PengaturanSidebar({
           </span>
         </div>
 
+        </div>
+
         {/* TBD: menu pengaturan lain belum ditentukan, sementara baru Umum. */}
         <nav
           aria-label="Menu pengaturan"
           className="flex-1 overflow-y-auto px-3.5 pt-3"
         >
           <ul className="flex flex-col gap-0.5 pb-3">
-            {menuPengaturan.map((item) => {
+            {menuPengaturan.map((item, urutan) => {
               const aktif = pathname === item.href;
               const Icon = item.icon;
               return (
-                <li key={item.href}>
+                <li key={item.href} {...baris(urutan + 2)}>
                   <Link
                     aria-current={aktif ? "page" : undefined}
                     className={`group/item flex min-h-7 w-full items-center gap-1.5 rounded-[13px] px-1.5 py-1 text-left text-[13px] leading-5 tracking-[-0.01em] no-underline transition-colors ${focusRing} ${

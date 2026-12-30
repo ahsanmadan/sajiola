@@ -13,8 +13,20 @@ import {
 } from "@phosphor-icons/react";
 import { Settings01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { Dialog } from "@/components/animate-ui/dialog";
+import {
+  muatPengaturanUsaha,
+  pengaturanAwal,
+  periksaSlug,
+  pilihanStatusLayanan,
+  rapikanSlug,
+  simpanPengaturanUsaha,
+  WILAYAH_MAKSIMAL,
+  type PengaturanUsaha,
+  type StatusLayanan,
+} from "../../_usaha/pengaturan-usaha";
 import { DashboardPageHeading } from "../components/dashboard-page-heading";
 import { BidangPilih } from "./components/bidang-pilih";
 import { HalamanLogAktivitas } from "./components/log-aktivitas";
@@ -42,8 +54,6 @@ const kartu =
 
 const langkah = ["Tambahkan detail bisnis", "Tambahkan menu"];
 
-const opsiStatus = ["Nonaktif", "Belum Siap", "Aktif"];
-
 function PilihStatus({
   label,
   nilai,
@@ -51,12 +61,12 @@ function PilihStatus({
 }: {
   label: string;
   nilai: string;
-  onChange: (nilai: string) => void;
+  onChange: (nilai: StatusLayanan) => void;
 }) {
   return (
     <MenuPilihan
       kanan
-      pilihan={opsiStatus.map((opsi) => ({
+      pilihan={pilihanStatusLayanan.map((opsi) => ({
         label: opsi,
         onPilih: () => onChange(opsi),
       }))}
@@ -75,18 +85,34 @@ function PilihStatus({
 }
 
 export default function DashboardPengaturan() {
-  const [slug, setSlug] = useState("aisyah-food-healthy");
-  const [slugDraft, setSlugDraft] = useState("aisyah-food-healthy");
+  const [usaha, setUsaha] = useState(pengaturanAwal);
+  const { slug, statusLangganan, statusAcara } = usaha;
+  const wilayah = usaha.wilayah || "Belum diatur";
+  const [slugDraft, setSlugDraft] = useState("");
+  const [galatSlug, setGalatSlug] = useState<string | null>(null);
   const [dialogSlug, setDialogSlug] = useState(false);
-  const [wilayah, setWilayah] = useState("Belum diatur");
   const [wilayahDraft, setWilayahDraft] = useState("");
   const [dialogWilayah, setDialogWilayah] = useState(false);
-  const [statusLangganan, setStatusLangganan] = useState("Belum Siap");
-  const [statusAcara, setStatusAcara] = useState("Belum Siap");
   const [cutoff, setCutoff] = useState("");
   const [modeKapasitas, setModeKapasitas] = useState("Harian");
   const [kuota, setKuota] = useState("");
   const [subhalaman, setSubhalaman] = useState<SubHalamanUmum | null>(null);
+
+  useEffect(() => {
+    const tersimpan = muatPengaturanUsaha();
+    if (tersimpan) setUsaha(tersimpan);
+  }, []);
+
+  // Layar hanya berubah bila simpanan berhasil.
+  function ubahUsaha(perubahan: Partial<PengaturanUsaha>) {
+    const baru = { ...usaha, ...perubahan };
+    if (!simpanPengaturanUsaha(baru)) {
+      toast.error("Gagal menyimpan. Penyimpanan browser penuh atau diblokir.");
+      return false;
+    }
+    setUsaha(baru);
+    return true;
+  }
 
   if (subhalaman === "log-perubahan") {
     return <HalamanLogPerubahan onKembali={() => setSubhalaman(null)} />;
@@ -230,6 +256,7 @@ export default function DashboardPengaturan() {
               <TombolPil
                 onClick={() => {
                   setSlugDraft(slug);
+                  setGalatSlug(null);
                   setDialogSlug(true);
                 }}
               >
@@ -245,7 +272,7 @@ export default function DashboardPengaturan() {
             kanan={
               <TombolPil
                 onClick={() => {
-                  setWilayahDraft(wilayah === "Belum diatur" ? "" : wilayah);
+                  setWilayahDraft(usaha.wilayah);
                   setDialogWilayah(true);
                 }}
               >
@@ -255,8 +282,8 @@ export default function DashboardPengaturan() {
           />
         </Kartu>
         <Catatan>
-          Profil wajib valid sebelum layanan dapat aktif. Verifikasi usaha dan
-          aturan validasi slug belum ditetapkan (TBD).
+          Profil wajib valid sebelum layanan dapat aktif. Verifikasi usaha belum
+          ditetapkan (TBD).
         </Catatan>
       </Bagian>
 
@@ -277,7 +304,7 @@ export default function DashboardPengaturan() {
               <PilihStatus
                 label="Status Katering Langganan"
                 nilai={statusLangganan}
-                onChange={setStatusLangganan}
+                onChange={(nilai) => ubahUsaha({ statusLangganan: nilai })}
               />
             }
           />
@@ -294,7 +321,7 @@ export default function DashboardPengaturan() {
               <PilihStatus
                 label="Status Katering Acara"
                 nilai={statusAcara}
-                onChange={setStatusAcara}
+                onChange={(nilai) => ubahUsaha({ statusAcara: nilai })}
               />
             }
           />
@@ -440,13 +467,10 @@ export default function DashboardPengaturan() {
                 disabled={!slugDraft.trim()}
                 gelap
                 onClick={() => {
-                  const bersih = slugDraft
-                    .trim()
-                    .toLowerCase()
-                    .replace(/[^a-z0-9-]/g, "-");
-                  if (!bersih) return;
-                  setSlug(bersih);
-                  setDialogSlug(false);
+                  const bersih = rapikanSlug(slugDraft);
+                  const galat = periksaSlug(bersih);
+                  setGalatSlug(galat);
+                  if (!galat && ubahUsaha({ slug: bersih })) setDialogSlug(false);
                 }}
               >
                 Simpan
@@ -462,18 +486,29 @@ export default function DashboardPengaturan() {
           </label>
           <input
             className={`mt-1.5 ${gayaIsian}`}
+            aria-describedby={galatSlug ? "galat-slug" : undefined}
+            aria-invalid={galatSlug ? true : undefined}
             id="slug-usaha"
-            onChange={(e) => setSlugDraft(e.target.value)}
+            onChange={(e) => {
+              setSlugDraft(e.target.value);
+              setGalatSlug(null);
+            }}
             placeholder="nama-usaha"
             type="text"
             value={slugDraft}
           />
+          {galatSlug ? (
+            <p
+              className="mt-1 text-[12px] leading-[18px] text-[#b42318]"
+              id="galat-slug"
+              role="alert"
+            >
+              {galatSlug}
+            </p>
+          ) : null}
           <p className="mt-2 text-[13px] leading-5 text-[#4a4a4a]">
-            Tautan: sajiola.id/usaha/{slugDraft.trim() || "..."}
+            Tautan: sajiola.id/usaha/{rapikanSlug(slugDraft) || "..."}
           </p>
-          <Catatan>
-            Validasi slug dan halaman katalog publik belum tersedia (TBD).
-          </Catatan>
         </Dialog>
       ) : null}
 
@@ -490,8 +525,8 @@ export default function DashboardPengaturan() {
               <TombolPil
                 gelap
                 onClick={() => {
-                  setWilayah(wilayahDraft.trim() || "Belum diatur");
-                  setDialogWilayah(false);
+                  if (ubahUsaha({ wilayah: wilayahDraft.trim() }))
+                    setDialogWilayah(false);
                 }}
               >
                 Simpan
@@ -508,6 +543,7 @@ export default function DashboardPengaturan() {
           <input
             className={`mt-1.5 ${gayaIsian}`}
             id="wilayah-layanan"
+            maxLength={WILAYAH_MAKSIMAL}
             onChange={(e) => setWilayahDraft(e.target.value)}
             placeholder="Contoh: Kota Bandung"
             type="text"

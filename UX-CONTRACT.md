@@ -14,7 +14,7 @@
 - The metric period selector offers **Hari ini**, **7 hari terakhir**, and **30 hari terakhir**. The **Semua** view menu contains **Semua**, **Aktif**, **Draf**, and **Diarsipkan**. Selecting **Draf** filters unavailable menu records; **Diarsipkan** is empty because the prototype has no archive state.
 - The table maps only Sajiola fields: photo, menu, status, portions available at the selected location, category, service, portion label, and price per portion. Selecting a menu name or row opens `/dashboard/menu/[id]`.
 - Sales-dependent metric values stay empty/“Tidak ada data” until Sajiola has actual sales data; do not replace them with menu-count or stock-total cards.
-- **Tambah menu** opens `/dashboard/menu/baru`. **Lihat sebagai** opens a read-only local preview.
+- **Tambah menu** opens `/dashboard/menu/baru`. **Lihat sebagai** switches the list to a read-only customer view: a top bar picks the service and kitchen, and the table shows per menu whether it appears, why not, and its price. Escape or the close button leaves it.
 - Required fields are menu name, price in whole rupiah, and portion label. Description and photo are optional.
 - Menu service is **Langganan**, **Acara**, or **Keduanya**. Availability controls whether the record appears in the draft-order picker.
 - Menu selection uses native row checkboxes and a tri-state header checkbox. The header selects only the currently displayed results; selection and its exact count persist across search, filters, and sorting. Selected rows highlight, and **Tampilkan semua yang dipilih** limits the table to selected menus. The selection toolbar previews bulk edit, status, archive/unpublish, delete, sales-channel, catalog, tag, and collection actions. Those bulk actions currently show a backend-not-connected toast and do not mutate data; CSV export can still export selected menus.
@@ -49,7 +49,8 @@
 
 ## Agentik
 
-- `/dashboard/agentik` provides a local readiness view for Sajiola's public catalog, owner-curated facts, and external AI channels. Channel rows stay **Belum terhubung** until a real connector is implemented and verified.
+- `/dashboard/agentik` shows a readiness headline, three setup cards (facts, active menu, store policy), a source list, and a floating assistant bar that expands on focus and collapses with its button or Escape. No channel list is shown until a real connector is implemented and verified.
+- `/dashboard/agentik/basis-pengetahuan` manages facts in five categories (Tentang usaha, Menu dan bahan, Pengiriman, Pesanan acara, Kebijakan) with search, per-category activate/deactivate, and facts added and edited in inline cards (no dialog), staged in one top save bar (Buang or Simpan), including activate toggles. New facts start inactive. Facts saved before categories existed are read as Tentang usaha.
 - The assistant is read-only. It can answer and recommend from active public menu fields and facts explicitly marked active for AI; it must not read or receive customer identity, addresses, private notes, order history, payment data, or API keys.
 - AI chat history is transient. Public catalog fields and active facts are sent to Token Harbor only when the owner submits a question. Do not send customer/order data.
 - Facts are stored locally under `sajiola-agentic-facts-v1`. Activating a fact means it can be included in the next AI request; it does not publish to ChatGPT, Copilot, Shop, or another external channel.
@@ -65,6 +66,6 @@
 - Data is local to one browser profile; it is not sent to a server or synchronized across devices.
 - Local availability and per-location portion counts are prototype values, not authoritative stock or shared-capacity policy. Menu-per-date/package eligibility remains governed by the SRS and is not defined here.
 - Restored values are validated before use. Invalid or unavailable browser storage is reported, and new edits remain session-only rather than overwriting unreadable data.
-- Menu photos are local-only PNG, JPG, or WebP files capped at 400 KB. They are not uploaded.
+- A menu has up to 5 local-only photos (PNG, JPG, or WebP, at most 10 MB each), shrunk in the browser before saving. Add by file picker or drag and drop. The first photo is the main one. Each photo can be previewed, named, given alt text, set as main, or removed. Nothing is uploaded.
 - Search, filters, sorting, and selected columns are transient until saved as a category view; selected kitchen location remains transient. The current prototype has no server pagination or multi-user conflict behavior.
 - Category and location pickers use the shared authored `DashboardSelect` backed by the existing accessible Select primitive.
