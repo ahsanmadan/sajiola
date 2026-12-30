@@ -9,28 +9,65 @@ import {
 import { HugeiconsIcon } from "@hugeicons/react";
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { ID_USAHA } from "../../_usaha/pengaturan-usaha";
+import {
+  muatPesanan,
+  statusPesanan,
+  totalPesanan,
+  type Pesanan,
+} from "../../_usaha/pesanan";
 import { DashboardPageHeading } from "../components/dashboard-page-heading";
+import { formatRupiah } from "../menu/menu-utils";
+import {
+  formatWaktu,
+  jadwalKirim,
+  labelStatus,
+  OrderDetail,
+} from "./order-detail";
 import { PesananNavigation } from "./pesanan-navigation";
 
-const tampilanPesanan = [
-  "Semua",
-  "Belum dipenuhi",
-  "Belum dibayar",
-  "Terbuka",
-  "Diarsipkan",
-] as const;
+const tampilanPesanan = ["Semua", ...statusPesanan] as const;
 
 type TampilanPesanan = (typeof tampilanPesanan)[number];
 
-const filterButtonClassName =
-  "h-7 cursor-not-allowed rounded-full border border-line bg-white px-2.5 text-xs leading-4 text-muted opacity-60";
+const kolom = [
+  "Pesanan",
+  "Status",
+  "Tanggal",
+  "Pemesan",
+  "Total",
+  "Pembayaran",
+  "Item",
+  "Jadwal kirim",
+];
 
 export function OrdersView() {
   const [tampilan, setTampilan] = useState<TampilanPesanan>("Semua");
   const [pencarian, setPencarian] = useState("");
 
-  const judulKosong = pencarian.trim()
+  // null selama belum dibaca: localStorage hanya ada di browser.
+  const [pesanan, setPesanan] = useState<Pesanan[] | null>(null);
+  const [terbuka, setTerbuka] = useState<string | null>(null);
+  const muat = useCallback(() => setPesanan(muatPesanan(ID_USAHA)), []);
+
+  useEffect(() => {
+    muat();
+    window.addEventListener("storage", muat);
+    return () => window.removeEventListener("storage", muat);
+  }, [muat]);
+
+  const kunci = pencarian.trim().toLocaleLowerCase("id-ID");
+  const tampil = (pesanan ?? []).filter(
+    (p) =>
+      (tampilan === "Semua" || p.status === tampilan) &&
+      [`#${p.nomor}`, p.pemesan.nama, ...p.paket.map((i) => i.nama)].some(
+        (teks) => teks.toLocaleLowerCase("id-ID").includes(kunci),
+      ),
+  );
+  const dipilih = pesanan?.find((p) => p.id === terbuka);
+
+  const judulKosong = kunci
     ? "Tidak ada pesanan yang cocok"
     : tampilan === "Semua"
       ? "Belum ada pesanan"
@@ -91,7 +128,7 @@ export function OrdersView() {
         </div>
 
         <div className="border-b border-line py-3">
-          <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
+          <div className="flex">
             <label className="flex h-10 min-w-56 flex-1 items-center gap-2 rounded-full border border-line bg-white px-3 focus-within:border-[#8a8a8a]">
               <HugeiconsIcon
                 aria-hidden="true"
@@ -120,94 +157,109 @@ export function OrdersView() {
               ) : null}
             </label>
 
-            <div
-              className="flex flex-wrap items-center gap-2"
-            >
-              <button className={filterButtonClassName} disabled type="button">
-                Status
-              </button>
-              <button className={filterButtonClassName} disabled type="button">
-                Pembayaran
-              </button>
-              <button className={filterButtonClassName} disabled type="button">
-                Pemenuhan
-              </button>
-              <button className={filterButtonClassName} disabled type="button">
-                Filter lainnya
-              </button>
-              <button className={filterButtonClassName} disabled type="button">
-                Simpan tampilan
-              </button>
-              <button className={filterButtonClassName} disabled type="button">
-                Urutkan
-              </button>
-            </div>
           </div>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[960px] border-separate border-spacing-0 text-left text-[13px]">
+          <table
+            aria-busy={pesanan === null}
+            className="w-full min-w-[960px] border-separate border-spacing-0 text-left text-[13px]"
+          >
             <caption className="sr-only">Daftar pesanan Sajiola</caption>
             <thead>
               <tr className="bg-[#f3f4f3] text-muted">
-                <th className="px-4 py-2.5 font-medium" scope="col">
-                  Pesanan
-                </th>
-                <th className="px-4 py-2.5 font-medium" scope="col">
-                  Tanggal
-                </th>
-                <th className="px-4 py-2.5 font-medium" scope="col">
-                  Pelanggan
-                </th>
-                <th className="px-4 py-2.5 font-medium" scope="col">
-                  Total
-                </th>
-                <th className="px-4 py-2.5 font-medium" scope="col">
-                  Pembayaran
-                </th>
-                <th className="px-4 py-2.5 font-medium" scope="col">
-                  Pemenuhan
-                </th>
-                <th className="px-4 py-2.5 font-medium" scope="col">
-                  Item
-                </th>
-                <th className="px-4 py-2.5 font-medium" scope="col">
-                  Pengantaran
-                </th>
-                <th className="px-4 py-2.5 font-medium" scope="col">
-                  Tag
-                </th>
+                {kolom.map((judul) => (
+                  <th className="px-4 py-2.5 font-medium" key={judul} scope="col">
+                    {judul}
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody>
-              <tr>
-                <td className="border-t border-line px-4 py-12" colSpan={9}>
-                  <div
-                    aria-live="polite"
-                    className="mx-auto flex max-w-md flex-col items-center text-center"
+              {tampil.map((p) => (
+                <tr
+                  className="cursor-pointer text-ink transition-colors hover:bg-[#fafbfa] motion-reduce:transition-none [&>td]:border-b [&>td]:border-line [&>td]:px-4 [&>td]:py-3"
+                  key={p.id}
+                  onClick={(event) => {
+                    // Fokus ke tombol nomor supaya kembali ke sana saat dialog ditutup.
+                    event.currentTarget.querySelector("button")?.focus();
+                    setTerbuka(p.id);
+                  }}
+                >
+                  <td>
+                    <button
+                      aria-label={`Rincian pesanan #${p.nomor}`}
+                      className="cursor-pointer rounded font-medium hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+                      type="button"
+                    >
+                      #{p.nomor}
+                    </button>
+                  </td>
+                  <td>{labelStatus(p.status)}</td>
+                  <td className="whitespace-nowrap">
+                    {formatWaktu(p.dibuat, { dateStyle: "medium" })}
+                  </td>
+                  <td className="max-w-56 truncate">{p.pemesan.nama}</td>
+                  <td className="whitespace-nowrap">
+                    {formatRupiah(totalPesanan(p))}
+                    {p.ongkir === null ? (
+                      <span className="block text-xs text-muted">
+                        belum termasuk ongkir
+                      </span>
+                    ) : null}
+                  </td>
+                  <td className="whitespace-nowrap">Belum dibayar</td>
+                  <td className="whitespace-nowrap">
+                    {p.paket.length} paket,{" "}
+                    {p.paket.reduce((n, i) => n + i.jumlahPorsi, 0)} porsi
+                  </td>
+                  <td className="whitespace-nowrap">{jadwalKirim(p)}</td>
+                </tr>
+              ))}
+              {pesanan === null ? (
+                <tr>
+                  <td
+                    className="h-36 border-b border-line text-center text-sm text-muted"
+                    colSpan={kolom.length}
+                    role="status"
                   >
-                    <Image
-                      alt=""
-                      className="size-[226px] max-w-full object-contain"
-                      height={226}
-                      src="/assets/sajiola-empty-pesanan.png"
-                      width={226}
-                    />
-                    <h2 className="mt-4 text-base font-semibold text-ink">
-                      {judulKosong}
-                    </h2>
-                    <p className="mt-1.5 text-sm leading-5 text-muted">
-                      {pencarian.trim()
-                        ? "Coba kata kunci lain."
-                        : "Pesanan yang masuk akan muncul di daftar ini."}
-                    </p>
-                  </div>
-                </td>
-              </tr>
+                    Memuat pesanan…
+                  </td>
+                </tr>
+              ) : null}
             </tbody>
           </table>
         </div>
+        {pesanan !== null && tampil.length === 0 ? (
+          <div
+            aria-live="polite"
+            className="mx-auto flex max-w-md flex-col items-center px-4 py-10 text-center"
+          >
+            <Image
+              alt=""
+              className="size-[226px] max-w-full object-contain"
+              height={226}
+              src="/assets/sajiola-empty-pesanan.png"
+              width={226}
+            />
+            <h2 className="mt-4 text-base font-semibold text-ink">{judulKosong}</h2>
+            <p className="mt-1.5 text-sm leading-5 text-muted">
+              {kunci
+                ? "Coba kata kunci lain."
+                : "Pesanan yang masuk akan muncul di daftar ini."}
+            </p>
+          </div>
+        ) : null}
       </section>
+
+      {dipilih ? (
+        <OrderDetail
+          key={dipilih.id}
+          onBerubah={muat}
+          onTutup={() => setTerbuka(null)}
+          pesanan={dipilih}
+        />
+      ) : null}
     </div>
   );
 }
