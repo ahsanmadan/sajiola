@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  AddressBook,
   AppWindow,
   ArticleNyTimes,
   ArrowsHorizontal,
@@ -20,10 +21,13 @@ import {
   MapPin,
   Megaphone,
   NumberCircleOne,
+  Paragraph,
   Plus,
+  Question,
   SquaresFour,
   TextAlignLeft,
   TextH,
+  Textbox,
 } from "@phosphor-icons/react";
 import { motion, Reorder, useDragControls } from "motion/react";
 import { useState, type ReactNode } from "react";
@@ -67,6 +71,10 @@ const ikon: Record<JenisBagian | JenisTetap | JenisBlok, Icon> = {
   tombol: CursorClick,
   poin: CheckCircle,
   langkah: NumberCircleOne,
+  paragraf: Paragraph,
+  tulisan: Textbox,
+  tanya: Question,
+  kontak: AddressBook,
 };
 
 /** Cincin fokus di atas latar biru baris terpilih. */
@@ -337,15 +345,19 @@ export function DaftarBagian({
       className="min-h-0 flex-1 overflow-y-auto px-2 pb-6"
       layoutScroll
     >
-      <JudulKelompok>Bagian atas</JudulKelompok>
-      {[halaman.pengumuman, halaman.kepala].map((b) => (
-        <IsiBagian
-          aksi={aksi}
-          bagian={b}
-          key={b.id}
-          pegangan={<Terkunci aktif={aksi.pilihan === b.id} />}
-        />
-      ))}
+      {halaman.tambahan ? null : (
+        <>
+          <JudulKelompok>Bagian atas</JudulKelompok>
+          {[halaman.pengumuman, halaman.kepala].map((b) => (
+            <IsiBagian
+              aksi={aksi}
+              bagian={b}
+              key={b.id}
+              pegangan={<Terkunci aktif={aksi.pilihan === b.id} />}
+            />
+          ))}
+        </>
+      )}
       <JudulKelompok>Isi halaman</JudulKelompok>
       <Reorder.Group
         as="ul"
@@ -375,6 +387,12 @@ export function DaftarBagian({
         <Plus aria-hidden="true" size={14} weight="bold" />
         Tambah bagian
       </button>
+      {halaman.tambahan ? (
+        <p className="px-2 pt-4 text-[12px] leading-4 text-[#5c5c5c]">
+          Nama toko, pengumuman, warna, dan huruf mengikuti beranda toko yang
+          sudah terbit.
+        </p>
+      ) : null}
       <JudulKelompok>Bagian bawah</JudulKelompok>
       <p className="flex min-h-9 items-center gap-1 px-1 text-[13px] text-[#4a4a4a]">
         <Terkunci />

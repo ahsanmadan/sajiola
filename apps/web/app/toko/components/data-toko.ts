@@ -1,4 +1,8 @@
-import { ID_USAHA } from "../../_usaha/pengaturan-usaha";
+import { ID_USAHA, periksaSlug } from "../../_usaha/pengaturan-usaha";
+import {
+  bacaPreferensi,
+  type PreferensiToko,
+} from "../../_usaha/preferensi-toko";
 import type { Halaman } from "../../_pelanggan/halaman";
 import { halamanDariTema } from "../../_pelanggan/tema-awal";
 import { paletWarna } from "../../_pelanggan/warna";
@@ -43,8 +47,11 @@ export interface Toko {
   katalog: MenuKatalog[];
   /** Kosong berarti belum diatur. */
   wilayah: string;
-  /** Salah bila semua layanan dimatikan pemilik. */
+  /** Salah bila semua layanan dimatikan pemilik, atau toko sedang tutup. */
   menerima: boolean;
+  /** Pemilik menutup tokonya untuk sementara. */
+  tutup: boolean;
+  preferensi: PreferensiToko;
   /** Menu dan harganya contoh, bukan isian pemilik. */
   contoh: boolean;
 }
@@ -305,6 +312,8 @@ const contoh = (
   ...toko,
   slug: toko.id,
   menerima: true,
+  tutup: false,
+  preferensi: bacaPreferensi(null),
   contoh: true,
 });
 
@@ -349,6 +358,13 @@ export const daftarToko: Toko[] = [
 
 export const cariToko = (slug: string) =>
   daftarToko.find((t) => t.slug === slug);
+
+/**
+ * Alamat pilihan pemilik hanya tersimpan di browsernya. Alamat yang tidak
+ * dikenal server dicocokkan di browser, dan ditolak di sana bila berbeda.
+ */
+export const tokoUntuk = (slug: string) =>
+  cariToko(slug) ?? (periksaSlug(slug) ? undefined : cariToko(ID_USAHA));
 
 export type Layanan = "Langganan" | "Katering Acara";
 

@@ -25,6 +25,8 @@ interface IsiEtalase {
   onBuka: (menu: MenuKatalog) => void;
   /** Menambah porsi minimal langsung. Kosong bila toko tidak menerima pesanan. */
   onTambah?: (menu: MenuKatalog, foto: HTMLElement) => void;
+  /** Halaman tambahan yang boleh dibuka pelanggan, untuk kaki toko. */
+  halamanLain: { judul: string; alamat: string }[];
   /** Id bagian yang tertimpa kepala tembus, jadi harus naik ke baliknya. */
   tertimpa: string | null;
   /** Benar di dalam bingkai editor pemilik. */

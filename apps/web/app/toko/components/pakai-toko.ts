@@ -6,6 +6,7 @@ import {
   bacaHalaman,
   type Halaman,
 } from "../../_pelanggan/halaman";
+import { muatHalamanLain, type HalamanLain } from "../../_pelanggan/halaman-lain";
 import {
   LIHAT_SAJA,
   muatSimpanan,
@@ -19,6 +20,7 @@ import {
   muatPengaturanUsaha,
   pengaturanAwal,
 } from "../../_usaha/pengaturan-usaha";
+import { muatPreferensi, sedangTutup } from "../../_usaha/preferensi-toko";
 import { menuDescriptionText } from "../../dashboard/menu/menu-utils";
 import type { Toko } from "./data-toko";
 import {
@@ -42,9 +44,15 @@ export function muatToko(contoh: Toko): Toko {
   }
   // Begitu pemilik mengisi menu, status layanan berlaku walau belum diubah.
   const pengaturan = tersimpan ?? (menu ? pengaturanAwal : null);
+  const preferensi = muatPreferensi(contoh.id);
+  const tutup = sedangTutup(preferensi);
+  const layanan = terapkanLayanan(menu ?? contoh.katalog, pengaturan);
   return {
     ...contoh,
-    ...terapkanLayanan(menu ?? contoh.katalog, pengaturan),
+    ...layanan,
+    menerima: layanan.menerima && !tutup,
+    tutup,
+    preferensi,
     slug: pengaturan?.slug ?? contoh.slug,
     wilayah: pengaturan?.wilayah ?? "",
     contoh: menu === null,
@@ -59,6 +67,7 @@ export function useToko(contoh: Toko) {
   const [isi, setIsi] = useState({
     toko: contoh,
     halaman: contoh.halaman,
+    lain: [] as HalamanLain[],
     terkunci: false,
     siap: false,
   });
@@ -67,6 +76,7 @@ export function useToko(contoh: Toko) {
       setIsi({
         toko: muatToko(contoh),
         halaman: muatSimpanan(contoh.id, contoh.halaman).terbit ?? contoh.halaman,
+        lain: contoh.id === ID_USAHA ? muatHalamanLain(contoh.id) : [],
         terkunci: tokoTerkunci(contoh.id),
         siap: true,
       }),

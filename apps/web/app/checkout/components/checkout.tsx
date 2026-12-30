@@ -52,6 +52,7 @@ import {
 import { useToko } from "../../toko/components/pakai-toko";
 import { muatKeranjang } from "../../toko/components/simpanan";
 import { TokoTerkunci } from "../../toko/components/toko-terkunci";
+import { tanggalPanjang } from "../../toko/components/toko-tutup";
 import { opsiJamKirim, periksaJadwal } from "./jadwal-kirim";
 
 const ID_FORM = "form-checkout";
@@ -86,7 +87,14 @@ export function Checkout({ contoh }: { contoh: Toko }) {
   // Keranjang dan akun ada di browser, jadi isinya menunggu halaman terpasang.
   if (!siap) return <div className="min-h-dvh bg-white" />;
   if (terkunci) {
-    return <TokoTerkunci halaman={halaman} idToko={toko.id} onBuka={buka} />;
+    return (
+      <TokoTerkunci
+        halaman={halaman}
+        idToko={toko.id}
+        onBuka={buka}
+        pesan={toko.preferensi.pesanPrivat}
+      />
+    );
   }
   return <IsiCheckout halaman={halaman} toko={toko} />;
 }
@@ -283,7 +291,19 @@ function IsiCheckout({ toko, halaman }: { toko: Toko; halaman: Halaman }) {
         className={`flex-1 bg-(--t-acara-muda) py-[clamp(2.5rem,7vw,7rem)] ${tepi}`}
         id="isi"
       >
-        <h1 className={judulHalaman}>Toko belum menerima pesanan</h1>
+        <h1 className={judulHalaman}>
+          {toko.tutup ? "Toko sedang tutup" : "Toko belum menerima pesanan"}
+        </h1>
+        {toko.tutup && toko.preferensi.pesanTutup ? (
+          <p className="mt-5 max-w-[60ch] text-[1.125rem] leading-relaxed break-words whitespace-pre-line">
+            {toko.preferensi.pesanTutup}
+          </p>
+        ) : null}
+        {toko.tutup && toko.preferensi.bukaLagi ? (
+          <p className="mt-3 text-[1.125rem] font-semibold">
+            Buka lagi {tanggalPanjang(toko.preferensi.bukaLagi)}.
+          </p>
+        ) : null}
         <p className="mt-5 max-w-[46ch] text-[1.125rem] leading-relaxed">
           Isi keranjang Anda tetap tersimpan. Menu dan harganya masih bisa
           dilihat di toko.
