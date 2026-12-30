@@ -55,7 +55,13 @@ export interface RiwayatPesanan {
   tanggalKirim: string;
   jumlahPorsi: number;
   totalHarga: number;
-  statusPembayaran: "Lunas" | "DP Dibayar" | "Menunggu DP";
+  statusPembayaran: "Lunas" | "DP Dibayar" | "Menunggu DP" | "Belum dibayar";
+  /** Pengganti kalimat "Dibeli/Dikirim ..." bila diisi. */
+  waktu?: string;
+  /** Baris rincian tambahan di bawah harga. */
+  rincian?: string[];
+  /** Ongkir belum ditentukan penjual, jadi harga belum termasuk ongkir. */
+  belumOngkir?: true;
   timeline: LangkahTimeline[];
 }
 

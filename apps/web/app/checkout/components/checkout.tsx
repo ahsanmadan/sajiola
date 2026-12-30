@@ -15,12 +15,18 @@ import {
   tepi,
   tombolGaris,
   tombolGelap,
+  tombolGelapDiWarna,
   tombolTeks,
 } from "../../_pelanggan/gaya";
 import type { Halaman } from "../../_pelanggan/halaman";
 import { Kaki, Kepala } from "../../_pelanggan/kepala";
 import { fokusGalat, Kolom } from "../../_pelanggan/kolom";
 import { Tema } from "../../_pelanggan/tema";
+import {
+  buatPesanan,
+  subtotalPesanan,
+  type Pesanan,
+} from "../../_usaha/pesanan";
 import {
   buatJadwalContoh,
   formatTanggal,
@@ -75,16 +81,6 @@ const radio =
 
 const jamTeks = (jam: string) => jam.replace(":", ".");
 
-interface PesananSelesai {
-  alamat: AlamatPelanggan;
-  tanggal: string;
-  jam: string;
-  catatan: string;
-  bayar: CaraBayar | null;
-  paket: { nama: string; porsi: number }[];
-  total: number;
-}
-
 export function Checkout({ contoh }: { contoh: Toko }) {
   const { toko, halaman, terkunci, siap, buka } = useToko(contoh);
   // Keranjang dan akun ada di browser, jadi isinya menunggu halaman terpasang.
@@ -116,8 +112,9 @@ function IsiCheckout({ toko, halaman }: { toko: Toko; halaman: Halaman }) {
   const [galat, setGalat] = useState<{
     alamat?: string;
     jadwal?: string | null;
+    simpan?: string;
   }>({});
-  const [selesai, setSelesai] = useState<PesananSelesai | null>(null);
+  const [selesai, setSelesai] = useState<Pesanan | null>(null);
   const judulSelesai = useRef<HTMLHeadingElement>(null);
 
   // Menu, harga, atau keranjang bisa berubah dari tab lain.
@@ -174,15 +171,38 @@ function IsiCheckout({ toko, halaman }: { toko: Toko; halaman: Halaman }) {
       fokusGalat(ID_FORM);
       return;
     }
-    setSelesai({
-      alamat,
+    const { nama, noHp, email } = akun.profil;
+    const pesanan = buatPesanan(toko.id, {
+      pemesan: { nama, noHp, email },
+      tujuan: {
+        penerima: alamat.penerima,
+        noHp: alamat.noHp,
+        alamatLengkap: alamat.alamatLengkap,
+        patokan: alamat.patokan,
+        latitude: alamat.latitude,
+        longitude: alamat.longitude,
+      },
       tanggal,
       jam,
       catatan: catatan.trim(),
-      bayar: adaAcara ? bayar : null,
-      paket: isi.map((i) => ({ nama: i.menu.nama, porsi: i.jumlahPorsi })),
-      total,
+      caraBayar: adaAcara ? bayar : null,
+      paket: isi.map(({ menu, menuId, jumlahPorsi, catatan }) => ({
+        menuId,
+        nama: menu.nama,
+        layanan: menu.layanan,
+        hargaPerPorsi: menu.hargaPerPorsi,
+        jumlahPorsi,
+        catatan,
+      })),
     });
+    if (!pesanan) {
+      setGalat({
+        simpan:
+          "Pesanan tidak tersimpan karena penyimpanan browser penuh atau diblokir. Keranjang Anda tetap ada.",
+      });
+      return;
+    }
+    setSelesai(pesanan);
     ubahKeranjang([]);
   }
 
@@ -191,7 +211,7 @@ function IsiCheckout({ toko, halaman }: { toko: Toko; halaman: Halaman }) {
     const baris: [string, ReactNode][] = [
       [
         "Kirim ke",
-        `${selesai.alamat.penerima}, ${selesai.alamat.alamatLengkap}`,
+        `${selesai.tujuan.penerima}, ${selesai.tujuan.alamatLengkap}`,
       ],
       [
         "Waktu kirim",
@@ -199,15 +219,15 @@ function IsiCheckout({ toko, halaman }: { toko: Toko; halaman: Halaman }) {
       ],
       [
         "Paket",
-        selesai.paket.map((p) => `${p.porsi} porsi ${p.nama}`).join(", "),
+        selesai.paket.map((p) => `${p.jumlahPorsi} porsi ${p.nama}`).join(", "),
       ],
       ["Alergi atau pantangan", selesai.catatan || "Tidak ada"],
       [
         "Cara bayar",
-        caraBayar.find((c) => c.id === selesai.bayar)?.label ??
+        caraBayar.find((c) => c.id === selesai.caraBayar)?.label ??
           "Dikonfirmasi penjual",
       ],
-      ["Total sebelum ongkir", formatRupiah(selesai.total)],
+      ["Total sebelum ongkir", formatRupiah(subtotalPesanan(selesai))],
     ];
     badan = (
       <main
@@ -222,15 +242,25 @@ function IsiCheckout({ toko, halaman }: { toko: Toko; halaman: Halaman }) {
             ref={judulSelesai}
             tabIndex={-1}
           >
-            Simulasi pesanan selesai
+            Pesanan #{selesai.nomor} menunggu konfirmasi
           </h1>
           <p className="mt-5 max-w-[46ch] text-[1.125rem] leading-relaxed">
-            Pesanan ini belum dikirim ke {nama} dan tidak ada pembayaran yang
-            diproses.
+            {nama} menentukan ongkir
+            {selesai.caraBayar === "dp" ? " dan besar DP" : ""} setelah menerima
+            pesanan ini.
           </p>
-          <Link className={`${tombolGelap} mt-7`} href={rumah}>
-            Kembali ke toko
-          </Link>
+          <p className="mt-3 max-w-[46ch] leading-relaxed">
+            Masih simulasi: pesanan hanya tersimpan di browser ini, dan belum ada
+            pembayaran.
+          </p>
+          <div className="mt-7 flex flex-wrap gap-3">
+            <Link className={tombolGelapDiWarna} href="/akun#pesanan">
+              Lihat di Akun saya
+            </Link>
+            <Link className={tombolGaris} href={rumah}>
+              Kembali ke toko
+            </Link>
+          </div>
         </div>
         <dl className={`grid content-start py-[clamp(1.5rem,5vw,5rem)] ${tepi}`}>
           {baris.map(([label, nilai]) => (
@@ -487,8 +517,14 @@ function IsiCheckout({ toko, halaman }: { toko: Toko; halaman: Halaman }) {
                 >
                   Kirim pesanan
                 </button>
+                <p
+                  className="mt-3 font-semibold text-[#b3261e] empty:hidden"
+                  role="alert"
+                >
+                  {galat.simpan}
+                </p>
                 <p className="mt-3 leading-snug">
-                  Masih simulasi. Pesanan tidak dikirim ke penjual dan tidak ada
+                  Masih simulasi. Pesanan hanya tersimpan di browser ini, tanpa
                   pembayaran.
                 </p>
               </>
