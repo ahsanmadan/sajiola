@@ -1,36 +1,62 @@
 "use client";
 
 import {
-  CaretRight,
-  CircleDashed,
-  DotsThree,
-  LinkSimple,
-  LockSimple,
-  MapPin,
-  Package,
-  Storefront,
-} from "@phosphor-icons/react";
-import { Settings01Icon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { useEffect, useState } from "react";
-import { toast } from "sonner";
-import { IsianDiTempat } from "../components/isian-di-tempat";
-import { PilihJam } from "../components/pilih-jam";
+  Call02Icon,
+  CheckmarkCircle02Icon,
+  Clock01Icon,
+  GlobalIcon,
+  KitchenUtensilsIcon,
+  Location01Icon,
+  Mail01Icon,
+  MinusSignIcon,
+  PlusSignIcon,
+  Settings01Icon,
+  Store01Icon,
+  Tag01Icon,
+  TruckDeliveryIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
+import { Package, Storefront } from "@phosphor-icons/react";
+import { useState, type ReactNode } from "react";
 import {
+  batasAturan,
+  emailSah,
+  muatAturan,
+  rapikanAwalan,
+  simpanAturan,
+  teleponSah,
+  zonaWaktu,
+  type Zona,
+} from "../../_usaha/aturan-usaha";
+import { aturBatas, batasSekarang, muatLangganan } from "../../_usaha/langganan";
+import {
+  ID_USAHA,
   muatPengaturanUsaha,
   pengaturanAwal,
-  periksaSlug,
   pilihanStatusLayanan,
-  rapikanSlug,
   simpanPengaturanUsaha,
   WILAYAH_MAKSIMAL,
   type PengaturanUsaha,
   type StatusLayanan,
 } from "../../_usaha/pengaturan-usaha";
-import { DashboardPageHeading } from "../components/dashboard-page-heading";
-import { BidangPilih } from "./components/bidang-pilih";
+import { kodePesanan, muatPesanan } from "../../_usaha/pesanan";
+import { PilihJam } from "../components/pilih-jam";
+import { BilahSimpan } from "../toko-online/bilah-simpan";
+import { muatIdentitas, simpanIdentitas } from "../toko-online/data";
+import { BarisUbah } from "./components/baris-ubah";
+import { AngkaGulir, HalamanPengaturan, Keping } from "./components/kerangka";
 import { HalamanLogAktivitas } from "./components/log-aktivitas";
 import { MenuPilihan } from "./components/menu-pilihan";
+import {
+  Bagian,
+  Baris,
+  Catatan,
+  gayaIsian,
+  gayaTeksPanjang,
+  Kartu,
+  Lencana,
+  Pemisah,
+} from "./components/potongan";
 import {
   HalamanLogPerubahan,
   HalamanPekerjakanMitra,
@@ -38,21 +64,83 @@ import {
   SumberDaya,
   type SubHalamanUmum,
 } from "./components/sumber-daya";
-import {
-  Bagian,
-  Baris,
-  Catatan,
-  gayaIsian,
-  Kartu,
-  Lencana,
-  Pemisah,
-  TombolPil,
-} from "./components/potongan";
+import { useDraf } from "./components/use-draf";
 
-const kartu =
-  "rounded-[20px] shadow-[0_0_2px_rgba(0,0,0,0.24),0_2px_12px_rgba(0,0,0,0.02),0_4px_16px_rgba(0,0,0,0.02),0_4px_48px_rgba(0,0,0,0.02)]";
+const NAMA_MAKSIMAL = 60;
+const jamUmum = ["12:00", "15:00", "16:00", "18:00", "20:00", "21:00"];
+const jamTeks = (jam: string) => jam.replace(":", ".");
 
-const langkah = ["Tambahkan detail bisnis", "Tambahkan menu"];
+function muatUmum() {
+  const { slug: _slug, ...usaha } = muatPengaturanUsaha() ?? pengaturanAwal;
+  const aturan = muatAturan(ID_USAHA);
+  return {
+    nama: muatIdentitas().nama,
+    ...aturan.kontak,
+    wilayah: usaha.wilayah,
+    awalan: aturan.awalanPesanan,
+    terima: aturan.terimaOtomatis ? "otomatis" : "periksa",
+    zona: aturan.zona as string,
+    batas: batasSekarang(muatLangganan(ID_USAHA)),
+    kapasitas: aturan.kapasitas === null ? "" : String(aturan.kapasitas),
+  };
+}
+type Umum = ReturnType<typeof muatUmum>;
+type Kunci = keyof Umum;
+
+const caraTerima = [
+  { nilai: "periksa", label: "Diperiksa dulu" },
+  { nilai: "otomatis", label: "Diterima otomatis" },
+];
+const labelDari = (
+  pilihan: readonly { nilai: string; label: string }[],
+  nilai: string,
+) => pilihan.find((p) => p.nilai === nilai)?.label ?? nilai;
+
+const kelompok: {
+  judul: string;
+  keterangan?: string;
+  baris: { kunci: Kunci; label: string; ikon: IconSvgElement }[];
+}[] = [
+  {
+    judul: "Kontak usaha",
+    keterangan: "Nama tampil di kepala toko. Kontak yang diisi tampil di kaki toko.",
+    baris: [
+      { kunci: "nama", label: "Nama usaha", ikon: Store01Icon },
+      { kunci: "email", label: "Email", ikon: Mail01Icon },
+      { kunci: "telepon", label: "Nomor telepon", ikon: Call02Icon },
+      { kunci: "alamat", label: "Alamat usaha", ikon: Location01Icon },
+      { kunci: "wilayah", label: "Wilayah layanan", ikon: TruckDeliveryIcon },
+    ],
+  },
+  {
+    judul: "Pesanan",
+    baris: [
+      { kunci: "awalan", label: "Nomor pesanan", ikon: Tag01Icon },
+      { kunci: "terima", label: "Pesanan baru", ikon: CheckmarkCircle02Icon },
+    ],
+  },
+  {
+    judul: "Dapur",
+    baris: [
+      { kunci: "zona", label: "Zona waktu", ikon: GlobalIcon },
+      { kunci: "batas", label: "Batas jam pesan", ikon: Clock01Icon },
+      { kunci: "kapasitas", label: "Kapasitas sehari", ikon: KitchenUtensilsIcon },
+    ],
+  },
+];
+
+function periksa(kunci: Kunci, isi: Umum): string | null {
+  const nilai = isi[kunci].trim();
+  if (kunci === "nama" && !nilai) return "Isi nama usaha.";
+  if (kunci === "email" && nilai && !emailSah(nilai))
+    return "Tulis email seperti nama@contoh.id.";
+  if (kunci === "telepon" && nilai && !teleponSah(nilai))
+    return "Isi nomor telepon, 8 angka atau lebih.";
+  if (kunci === "batas" && !nilai) return "Pilih jam batas pesan.";
+  if (kunci === "kapasitas" && nilai === "0")
+    return "Isi paling sedikit 1 porsi, atau pilih tanpa batas.";
+  return null;
+}
 
 function PilihStatus({
   label,
@@ -74,7 +162,7 @@ function PilihStatus({
         <button
           {...props}
           aria-label={label}
-          className="inline-flex items-center gap-1 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#101010]"
+          className="inline-flex cursor-pointer items-center gap-1 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#101010]"
           type="button"
         >
           <Lencana hijau={nilai === "Aktif"}>{nilai}</Lencana>
@@ -84,466 +172,314 @@ function PilihStatus({
   );
 }
 
+const ambilLayanan = () => {
+  const { statusLangganan, statusAcara } = muatPengaturanUsaha() ?? pengaturanAwal;
+  return { statusLangganan, statusAcara };
+};
+
+/** Status layanan langsung tersimpan saat dipilih, seperti sakelar. */
+function Layanan() {
+  const { isi, ubah, selesai } = useDraf(ambilLayanan);
+  if (!isi) return null;
+  function pilih(baru: Partial<PengaturanUsaha>) {
+    if (selesai(simpanPengaturanUsaha({ ...(muatPengaturanUsaha() ?? pengaturanAwal), ...baru }))) {
+      ubah(baru);
+    }
+  }
+  const baris = [
+    { judul: "Katering Langganan", ikon: Storefront, kunci: "statusLangganan" },
+    { judul: "Katering Acara", ikon: Package, kunci: "statusAcara" },
+  ] as const;
+  return (
+    <Bagian
+      judul="Layanan"
+      keterangan="Pesanan baru hanya masuk saat layanannya Aktif. Mematikan layanan tidak membatalkan pesanan yang berjalan."
+    >
+      <Kartu>
+        {baris.map(({ judul, ikon, kunci }, i) => (
+          <div key={kunci}>
+            {i > 0 ? <Pemisah /> : null}
+            <Baris
+              ikon={ikon}
+              judul={judul}
+              kanan={
+                <PilihStatus
+                  label={`Status ${judul}`}
+                  nilai={isi[kunci]}
+                  onChange={(nilai) => pilih({ [kunci]: nilai })}
+                />
+              }
+              keterangan={
+                isi[kunci] === "Aktif"
+                  ? "Menerima pesanan baru"
+                  : "Tidak menerima pesanan baru"
+              }
+            />
+          </div>
+        ))}
+      </Kartu>
+    </Bagian>
+  );
+}
+
 export default function DashboardPengaturan() {
-  const [usaha, setUsaha] = useState(pengaturanAwal);
-  const { slug, statusLangganan, statusAcara } = usaha;
-  const wilayah = usaha.wilayah || "Belum diatur";
-  const [slugDraft, setSlugDraft] = useState("");
-  const [galatSlug, setGalatSlug] = useState<string | null>(null);
-  const [dialogSlug, setDialogSlug] = useState(false);
-  const [wilayahDraft, setWilayahDraft] = useState("");
-  const [dialogWilayah, setDialogWilayah] = useState(false);
-  const [cutoff, setCutoff] = useState("");
-  const [modeKapasitas, setModeKapasitas] = useState("Harian");
-  const [kuota, setKuota] = useState("");
+  const { isi, ubah, berubah, buang, selesai } = useDraf(muatUmum);
+  const [buka, setBuka] = useState<{ kunci: Kunci; lama: string } | null>(null);
+  const [baru, setBaru] = useState<Kunci | null>(null);
+  const [galat, setGalat] = useState<string | null>(null);
   const [subhalaman, setSubhalaman] = useState<SubHalamanUmum | null>(null);
 
-  useEffect(() => {
-    const tersimpan = muatPengaturanUsaha();
-    if (tersimpan) setUsaha(tersimpan);
-  }, []);
+  if (subhalaman) {
+    const Halaman = {
+      "log-perubahan": HalamanLogPerubahan,
+      "pusat-bantuan": HalamanPusatBantuan,
+      "pekerjakan-mitra": HalamanPekerjakanMitra,
+      "log-aktivitas": HalamanLogAktivitas,
+    }[subhalaman];
+    return <Halaman onKembali={() => setSubhalaman(null)} />;
+  }
 
-  // Layar hanya berubah bila simpanan berhasil.
-  function ubahUsaha(perubahan: Partial<PengaturanUsaha>) {
-    const baru = { ...usaha, ...perubahan };
-    if (!simpanPengaturanUsaha(baru)) {
-      toast.error("Gagal menyimpan. Penyimpanan browser penuh atau diblokir.");
-      return false;
-    }
-    setUsaha(baru);
+  /** Salah bila baris yang terbuka belum benar, jadi tetap terbuka. */
+  function tutup(): boolean {
+    if (!buka || !isi) return true;
+    const pesan = periksa(buka.kunci, isi);
+    setGalat(pesan);
+    if (pesan) return false;
+    setBaru(isi[buka.kunci] === buka.lama ? null : buka.kunci);
+    setBuka(null);
     return true;
   }
 
-  if (subhalaman === "log-perubahan") {
-    return <HalamanLogPerubahan onKembali={() => setSubhalaman(null)} />;
+  function batal() {
+    if (buka) ubah({ [buka.kunci]: buka.lama });
+    setGalat(null);
+    setBuka(null);
   }
 
-  if (subhalaman === "pusat-bantuan") {
-    return <HalamanPusatBantuan onKembali={() => setSubhalaman(null)} />;
+  function simpan() {
+    if (!isi || !tutup()) return false;
+    const usaha = muatPengaturanUsaha() ?? pengaturanAwal;
+    const batasLama = batasSekarang(muatLangganan(ID_USAHA));
+    const berhasil =
+      simpanAturan(ID_USAHA, {
+        kontak: { email: isi.email, telepon: isi.telepon, alamat: isi.alamat },
+        awalanPesanan: isi.awalan,
+        terimaOtomatis: isi.terima === "otomatis",
+        zona: isi.zona as Zona,
+        kapasitas: isi.kapasitas ? Number(isi.kapasitas) : null,
+      }) &&
+      simpanIdentitas({ nama: isi.nama.trim() }) &&
+      (usaha.wilayah === isi.wilayah.trim() ||
+        simpanPengaturanUsaha({ ...usaha, wilayah: isi.wilayah.trim() })) &&
+      (batasLama === isi.batas || !aturBatas(ID_USAHA, isi.batas).galat);
+    if (berhasil) setBaru(null);
+    return selesai(berhasil);
   }
 
-  if (subhalaman === "pekerjakan-mitra") {
-    return <HalamanPekerjakanMitra onKembali={() => setSubhalaman(null)} />;
+  const contohKode = (n: number) =>
+    isi ? kodePesanan({ awalan: isi.awalan, nomor: n }) : "";
+  const nomorBerikut = isi ? (muatPesanan(ID_USAHA)[0]?.nomor ?? 1000) + 1 : 1001;
+
+  function tulis(kunci: Kunci): string {
+    if (!isi) return "";
+    if (kunci === "awalan")
+      return [0, 1, 2].map((n) => contohKode(nomorBerikut + n)).join(", ");
+    if (kunci === "terima") return labelDari(caraTerima, isi.terima);
+    if (kunci === "zona") return labelDari(zonaWaktu, isi.zona);
+    if (kunci === "batas") return `Untuk besok, tutup jam ${jamTeks(isi.batas)}`;
+    if (kunci === "kapasitas")
+      return isi.kapasitas ? `${isi.kapasitas} porsi` : "Tanpa batas";
+    return isi[kunci] || "Belum diisi";
   }
 
-  if (subhalaman === "log-aktivitas") {
-    return <HalamanLogAktivitas onKembali={() => setSubhalaman(null)} />;
+  function isian(kunci: Kunci, label: string): ReactNode {
+    if (!isi) return null;
+    const pasang = (nilai: string) => {
+      setGalat(null);
+      ubah({ [kunci]: nilai });
+    };
+    const sifat = {
+      "aria-invalid": galat ? true : undefined,
+      "aria-label": label,
+      onChange: (e: { target: { value: string } }) => pasang(e.target.value),
+      value: isi[kunci],
+    };
+    switch (kunci) {
+      case "alamat":
+        return (
+          <textarea
+            {...sifat}
+            className={`${gayaTeksPanjang} min-h-20`}
+            maxLength={batasAturan.alamat}
+            placeholder="Jalan, kelurahan, kota"
+          />
+        );
+      case "terima":
+        return (
+          <>
+            <Keping label={label} nama={kunci} nilai={isi.terima} onUbah={pasang} pilihan={caraTerima} />
+            <Catatan>
+              {isi.terima === "otomatis"
+                ? "Pesanan langsung diterima. Kamu tinggal mengisi ongkirnya."
+                : "Kamu memutuskan setiap pesanan di halaman Pesanan."}
+            </Catatan>
+          </>
+        );
+      case "zona":
+        return (
+          <>
+            <Keping label={label} nama={kunci} nilai={isi.zona} onUbah={pasang} pilihan={zonaWaktu} />
+            <Catatan>Checkout memakai jam ini untuk menutup pesanan.</Catatan>
+          </>
+        );
+      case "batas":
+        return (
+          <>
+            <Keping
+              label={label}
+              nama={kunci}
+              nilai={isi.batas}
+              onUbah={pasang}
+              pilihan={jamUmum.map((jam) => ({ nilai: jam, label: jamTeks(jam) }))}
+            />
+            <div className="mt-3 flex flex-wrap items-center gap-2 text-[13px] text-[#4a4a4a]">
+              <label htmlFor="jam-lain">Jam lain</label>
+              <PilihJam className="max-w-32" id="jam-lain" nilai={isi.batas} onUbah={pasang} />
+            </div>
+            <Catatan>
+              Pesanan dan perubahan langganan untuk besok ditutup pada jam ini.
+            </Catatan>
+          </>
+        );
+      case "kapasitas": {
+        const angka = Number(isi.kapasitas || 0);
+        const geser = (n: number) =>
+          pasang(String(Math.min(batasAturan.kapasitas, Math.max(1, angka + n))));
+        const tombol =
+          "grid size-8 cursor-pointer place-items-center rounded-full bg-[#f1f1f1] text-[#101010] transition-[background-color,scale] hover:bg-[#e3e3e3] active:scale-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent max-md:size-10 motion-reduce:transition-none";
+        return (
+          <>
+            <Keping
+              label={label}
+              nama={kunci}
+              nilai={isi.kapasitas ? "batas" : "bebas"}
+              onUbah={(v) => pasang(v === "batas" ? "80" : "")}
+              pilihan={[
+                { nilai: "bebas", label: "Tanpa batas" },
+                { nilai: "batas", label: "Dibatasi" },
+              ]}
+            />
+            {isi.kapasitas ? (
+              <div className="mt-3 flex items-center gap-2 text-[13px] text-[#4a4a4a]">
+                <button aria-label="Kurangi 5 porsi" className={tombol} onClick={() => geser(-5)} type="button">
+                  <HugeiconsIcon aria-hidden="true" icon={MinusSignIcon} size={15} strokeWidth={2} />
+                </button>
+                <input
+                  aria-invalid={galat ? true : undefined}
+                  aria-label="Porsi sehari"
+                  className={`${gayaIsian} w-20! text-center tabular-nums`}
+                  inputMode="numeric"
+                  onChange={(e) =>
+                    pasang(e.target.value.replace(/\D/g, "").replace(/^0+(?=\d)/, "").slice(0, 4) || "0")
+                  }
+                  value={isi.kapasitas}
+                />
+                <button aria-label="Tambah 5 porsi" className={tombol} onClick={() => geser(5)} type="button">
+                  <HugeiconsIcon aria-hidden="true" icon={PlusSignIcon} size={15} strokeWidth={2} />
+                </button>
+                porsi
+              </div>
+            ) : null}
+            <Catatan>
+              Checkout menolak pesanan acara yang melewati batas ini. Porsi
+              langganan hari itu ikut dihitung.
+            </Catatan>
+          </>
+        );
+      }
+      case "awalan":
+        return (
+          <>
+            <input
+              {...sifat}
+              className={`${gayaIsian} max-w-40`}
+              maxLength={batasAturan.awalan}
+              onChange={(e) => pasang(rapikanAwalan(e.target.value))}
+              placeholder="AFH-"
+            />
+            <p className="mt-2 flex flex-wrap items-baseline gap-x-1.5 text-[13px] text-[#4a4a4a]">
+              Pesanan berikutnya:
+              <AngkaGulir className="font-semibold text-[#101010]">
+                {contohKode(nomorBerikut)}
+              </AngkaGulir>
+            </p>
+          </>
+        );
+      default:
+        return (
+          <input
+            {...sifat}
+            autoComplete="off"
+            className={gayaIsian}
+            maxLength={
+              { nama: NAMA_MAKSIMAL, email: batasAturan.email, telepon: batasAturan.telepon, wilayah: WILAYAH_MAKSIMAL }[
+                kunci
+              ]
+            }
+            placeholder={
+              { nama: "Nama usaha", email: "nama@contoh.id", telepon: "0812...", wilayah: "Contoh: Kota Bandung" }[
+                kunci
+              ]
+            }
+            type={kunci === "email" ? "email" : kunci === "telepon" ? "tel" : "text"}
+          />
+        );
+    }
   }
 
   return (
-    <div className="masuk-halaman mx-auto w-full max-w-[784px] px-8 py-10">
-      <DashboardPageHeading
-        icon={
-          <HugeiconsIcon
-            aria-hidden="true"
-            color="currentColor"
-            icon={Settings01Icon}
-            size={20}
-            strokeWidth={1.5}
-          />
-        }
-        title="Pengaturan"
-      />
-
-      <section
-        aria-labelledby="langkah-usaha"
-        className={`mt-4 ${kartu} bg-[#f7f7f7] p-1`}
-      >
-        <div className="flex h-12 items-center gap-3 px-5">
-          <LockSimple aria-hidden="true" size={16} className="text-[#4a4a4a]" />
-          <h2
-            className="text-[13px] leading-5 font-semibold text-[#101010]"
-            id="langkah-usaha"
-          >
-            2 langkah untuk menyiapkan usaha anda
-          </h2>
-          {/* TBD: isi manfaat belum ditentukan, tombol ini belum membuka apa pun. */}
-          <button
-            className="ml-auto rounded-lg px-2 py-1 text-[13px] leading-5 font-semibold text-[#101010] hover:bg-black/[0.04] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#101010]"
-            type="button"
-          >
-            Lihat manfaat
-          </button>
-        </div>
-
-        <ul className="overflow-hidden rounded-2xl bg-white shadow-[0_0_2px_rgba(0,0,0,0.12)]">
-          {langkah.map((judul, urutan) => (
-            <li key={judul}>
-              {urutan > 0 ? (
-                <div aria-hidden="true" className="mx-4 h-px bg-[#f2f2f2]" />
-              ) : null}
-              {/* TBD: tujuan tiap langkah belum ditentukan. */}
-              <button
-                className="flex h-12 w-full items-center gap-4 px-4 text-left text-[13px] leading-5 text-[#101010] hover:bg-[#fafafa] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#101010]"
-                type="button"
-              >
-                <CircleDashed
-                  aria-hidden="true"
-                  className="shrink-0 text-[#6b6b6b]"
-                  size={16}
-                />
-                <span className="min-w-0 flex-1 truncate">{judul}</span>
-                <CaretRight
-                  aria-hidden="true"
-                  className="shrink-0 text-[#101010]"
-                  size={16}
-                />
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section aria-labelledby="kontak-usaha" className="mt-8">
-        <h2
-          className="text-[15px] leading-5 font-semibold text-[#101010]"
-          id="kontak-usaha"
-        >
-          Detail kontak usaha
-        </h2>
-        <div className={`mt-3 overflow-hidden ${kartu} bg-white`}>
-          <div className="flex items-center gap-3 px-4 py-4">
-            <Storefront
-              aria-hidden="true"
-              className="shrink-0 text-[#4a4a4a]"
-              size={20}
-            />
-            <div className="min-w-0 flex-1">
-              <p className="text-[13px] leading-5 text-[#101010]">
-                Ahsan Ramadan
-              </p>
-              <p className="truncate text-[13px] leading-5 text-[#4a4a4a]">
-                ahsanramadan0@gmail.com · Tidak ada nomor telepon
-              </p>
-            </div>
-            <CaretRight
-              aria-hidden="true"
-              className="shrink-0 text-[#4a4a4a]"
-              size={16}
-            />
-          </div>
-          <div aria-hidden="true" className="mx-4 h-px bg-[#e3e3e3]" />
-          <div className="flex items-center gap-3 px-4 py-4">
-            <MapPin
-              aria-hidden="true"
-              className="shrink-0 text-[#4a4a4a]"
-              size={20}
-            />
-            <div className="min-w-0 flex-1">
-              <p className="text-[13px] leading-5 text-[#101010]">
-                Alamat usaha
-              </p>
-              <p className="text-[13px] leading-5 text-[#4a4a4a]">
-                Belum diisi
-              </p>
-            </div>
-            <CaretRight
-              aria-hidden="true"
-              className="shrink-0 text-[#4a4a4a]"
-              size={16}
-            />
-          </div>
-        </div>
-      </section>
-
-      <Bagian judul="Profil dan halaman usaha">
-        <Kartu>
-          <Baris
-            ikon={LinkSimple}
-            judul="Halaman publik"
-            keterangan={`sajiola.id/usaha/${slug}`}
-            kanan={
-              <TombolPil
-                aria-expanded={dialogSlug}
-                onClick={() => {
-                  setSlugDraft(slug);
-                  setGalatSlug(null);
-                  setDialogSlug((buka) => !buka);
-                }}
-              >
-                Ubah
-              </TombolPil>
-            }
-          />
-          <IsianDiTempat
-            buka={dialogSlug}
-            judul="Ubah halaman publik"
-            onTutup={() => setDialogSlug(false)}
-            footer={
-              <>
-                <TombolPil garis onClick={() => setDialogSlug(false)}>
-                  Batal
-                </TombolPil>
-                <TombolPil
-                  disabled={!slugDraft.trim()}
-                  gelap
-                  onClick={() => {
-                    const bersih = rapikanSlug(slugDraft);
-                    const galat = periksaSlug(bersih);
-                    setGalatSlug(galat);
-                    if (!galat && ubahUsaha({ slug: bersih })) setDialogSlug(false);
-                  }}
-                >
-                  Simpan
-                </TombolPil>
-              </>
-            }
-          >
-            <label
-              className="block text-[13px] leading-5 font-medium text-[#101010]"
-              htmlFor="slug-usaha"
-            >
-              Slug halaman publik
-            </label>
-            <input
-              className={`mt-1.5 ${gayaIsian}`}
-              aria-describedby={galatSlug ? "galat-slug" : undefined}
-              aria-invalid={galatSlug ? true : undefined}
-              id="slug-usaha"
-              onChange={(e) => {
-                setSlugDraft(e.target.value);
-                setGalatSlug(null);
-              }}
-              placeholder="nama-usaha"
-              type="text"
-              value={slugDraft}
-            />
-            {galatSlug ? (
-              <p
-                className="mt-1 text-[12px] leading-[18px] text-[#b42318]"
-                id="galat-slug"
-                role="alert"
-              >
-                {galatSlug}
-              </p>
-            ) : null}
-            <p className="mt-2 text-[13px] leading-5 text-[#4a4a4a]">
-              Tautan: sajiola.id/usaha/{rapikanSlug(slugDraft) || "..."}
-            </p>
-          </IsianDiTempat>
-          <Pemisah />
-          <Baris
-            ikon={MapPin}
-            judul="Wilayah layanan"
-            keterangan={wilayah}
-            kanan={
-              <TombolPil
-                aria-expanded={dialogWilayah}
-                onClick={() => {
-                  setWilayahDraft(usaha.wilayah);
-                  setDialogWilayah((buka) => !buka);
-                }}
-              >
-                Atur
-              </TombolPil>
-            }
-          />
-          <IsianDiTempat
-            buka={dialogWilayah}
-            judul="Wilayah layanan"
-            onTutup={() => setDialogWilayah(false)}
-            footer={
-              <>
-                <TombolPil garis onClick={() => setDialogWilayah(false)}>
-                  Batal
-                </TombolPil>
-                <TombolPil
-                  gelap
-                  onClick={() => {
-                    if (ubahUsaha({ wilayah: wilayahDraft.trim() }))
-                      setDialogWilayah(false);
-                  }}
-                >
-                  Simpan
-                </TombolPil>
-              </>
-            }
-          >
-            <label
-              className="block text-[13px] leading-5 font-medium text-[#101010]"
-              htmlFor="wilayah-layanan"
-            >
-              Wilayah layanan
-            </label>
-            <input
-              className={`mt-1.5 ${gayaIsian}`}
-              id="wilayah-layanan"
-              maxLength={WILAYAH_MAKSIMAL}
-              onChange={(e) => setWilayahDraft(e.target.value)}
-              placeholder="Contoh: Kota Bandung"
-              type="text"
-              value={wilayahDraft}
-            />
-            <Catatan>
-              Aturan wilayah layanan belum ditetapkan (TBD). Area pengantaran
-              rinci diatur di halaman Lokasi.
-            </Catatan>
-          </IsianDiTempat>
-        </Kartu>
-        <Catatan>
-          Profil wajib valid sebelum layanan dapat aktif. Verifikasi usaha belum
-          ditetapkan (TBD).
-        </Catatan>
-      </Bagian>
-
-      <Bagian
-        judul="Layanan"
-        keterangan="Pesanan baru hanya masuk saat layanan Aktif dan konfigurasi minimum valid. Menonaktifkan layanan tidak membatalkan transaksi berjalan."
-      >
-        <Kartu>
-          <Baris
-            ikon={Storefront}
-            judul="Katering Langganan"
-            keterangan={
-              statusLangganan === "Aktif"
-                ? "Menerima pesanan baru"
-                : "Tidak menerima pesanan baru"
-            }
-            kanan={
-              <PilihStatus
-                label="Status Katering Langganan"
-                nilai={statusLangganan}
-                onChange={(nilai) => ubahUsaha({ statusLangganan: nilai })}
-              />
-            }
-          />
-          <Pemisah />
-          <Baris
-            ikon={Package}
-            judul="Katering Acara"
-            keterangan={
-              statusAcara === "Aktif"
-                ? "Menerima pesanan baru"
-                : "Tidak menerima pesanan baru"
-            }
-            kanan={
-              <PilihStatus
-                label="Status Katering Acara"
-                nilai={statusAcara}
-                onChange={(nilai) => ubahUsaha({ statusAcara: nilai })}
-              />
-            }
-          />
-        </Kartu>
-        <Catatan>
-          Kriteria konfigurasi minimum per layanan belum ditetapkan (TBD).
-        </Catatan>
-      </Bagian>
-
-      <section aria-labelledby="default-usaha" className="mt-8">
-        <h2
-          className="text-[15px] leading-5 font-semibold text-[#101010]"
-          id="default-usaha"
-        >
-          Pengaturan default
-        </h2>
-        <div className={`mt-3 overflow-hidden ${kartu} bg-white`}>
-          <div className="flex flex-wrap items-center gap-4 px-4 py-4">
-            <div className="min-w-0 flex-1">
-              <p className="text-[13px] leading-5 text-[#101010]">
-                Tampilan mata uang
-              </p>
-              <p className="text-[13px] leading-5 text-[#4a4a4a]">
-                Mata uang untuk harga menu dan pembayaran
-              </p>
-            </div>
-            <span className="rounded-lg bg-[#f2f2f2] px-2.5 py-1.5 text-[13px] leading-5 text-[#101010]">
-              Rupiah Indonesia (IDR)
-            </span>
-            <button
-              aria-label="Tindakan mata uang"
-              className="grid size-8 place-items-center rounded-lg text-[#101010] hover:bg-black/[0.04] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#101010]"
-              type="button"
-            >
-              <DotsThree aria-hidden="true" size={20} weight="bold" />
-            </button>
-          </div>
-
-          <div aria-hidden="true" className="mx-4 h-px bg-[#e3e3e3]" />
-
-          <div className="flex flex-col gap-4 px-4 py-4">
-            <BidangPilih
-              id="zona-waktu"
-              keterangan="Dipakai untuk jadwal langganan dan batas pemesanan."
-              label="Zona waktu"
-              nilai="(GMT+07:00) Jakarta"
-              pilihan={[
-                "(GMT+07:00) Jakarta",
-                "(GMT+08:00) Makassar",
-                "(GMT+09:00) Jayapura",
-              ]}
-            />
-
-            <div>
-              <label
-                className="block text-[13px] leading-5 font-medium text-[#101010]"
-                htmlFor="cutoff-pemesanan"
-              >
-                Cutoff pemesanan
-              </label>
-              <PilihJam
-                className="mt-1.5"
-                id="cutoff-pemesanan"
-                nilai={cutoff}
-                onUbah={setCutoff}
-              />
-              <p className="mt-1 text-[12px] leading-[18px] text-[#4a4a4a]">
-                Dievaluasi dalam zona waktu usaha. Nilai cutoff dan titik lock
-                tepat belum ditetapkan (TBD).
-              </p>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <BidangPilih
-                id="kapasitas-mode"
-                label="Mode kapasitas"
-                nilai={modeKapasitas}
-                onChange={setModeKapasitas}
-                pilihan={["Harian", "Per slot"]}
-              />
-              <div>
-                <label
-                  className="block text-[13px] leading-5 font-medium text-[#101010]"
-                  htmlFor="kapasitas-kuota"
-                >
-                  Besar kuota
-                </label>
-                <input
-                  className={`mt-1.5 ${gayaIsian}`}
-                  id="kapasitas-kuota"
-                  inputMode="numeric"
-                  onChange={(e) => setKuota(e.target.value)}
-                  placeholder="Belum diatur"
-                  type="text"
-                  value={kuota}
-                />
-              </div>
-            </div>
-            <p className="-mt-2 text-[12px] leading-[18px] text-[#4a4a4a]">
-              Kapasitas dipakai bersama oleh Katering Langganan dan Katering
-              Acara. Definisi slot dan perpindahan mode belum ditetapkan (TBD).
-            </p>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <BidangPilih
-                id="sistem-unit"
-                label="Sistem unit"
-                nilai="Sistem metrik"
-                pilihan={["Sistem metrik", "Sistem imperial"]}
-              />
-              <BidangPilih
-                id="unit-berat"
-                label="Unit berat bahan"
-                nilai="Kilogram (kg)"
-                pilihan={["Kilogram (kg)", "Gram (g)"]}
-              />
-            </div>
-          </div>
-        </div>
-      </section>
-
+    <HalamanPengaturan ikon={Settings01Icon} judul="Umum" sempit siap={isi !== null}>
+      {isi
+        ? kelompok.map((k) => (
+            <Bagian judul={k.judul} keterangan={k.keterangan} key={k.judul}>
+              <Kartu>
+                {k.baris.map(({ kunci, label, ikon }) => (
+                  <BarisUbah
+                    baru={baru === kunci}
+                    buka={buka?.kunci === kunci}
+                    galat={galat}
+                    ikon={ikon}
+                    key={kunci}
+                    label={label}
+                    nilai={tulis(kunci)}
+                    onBatal={batal}
+                    onBuka={() => {
+                      if (tutup()) setBuka({ kunci, lama: isi[kunci] });
+                    }}
+                    onSelesai={tutup}
+                    redup={buka !== null && buka.kunci !== kunci}
+                  >
+                    {isian(kunci, label)}
+                  </BarisUbah>
+                ))}
+              </Kartu>
+            </Bagian>
+          ))
+        : null}
+      <Layanan />
       <SumberDaya onBuka={setSubhalaman} />
-
-    </div>
+      {isi ? (
+        <BilahSimpan
+          berubah={berubah}
+          onBuang={() => {
+            setBuka(null);
+            setGalat(null);
+            setBaru(null);
+            buang();
+          }}
+          onSimpan={simpan}
+        />
+      ) : null}
+    </HalamanPengaturan>
   );
 }
