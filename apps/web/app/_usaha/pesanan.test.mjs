@@ -6,8 +6,14 @@ import {
   kunciPesanan,
   muatPesanan,
   putuskanPesanan,
+  kelompokDari,
   subtotalPesanan,
+  sudahKeluar,
+  tahapBerikut,
+  tahapKini,
+  tandaiTahap,
   totalPesanan,
+  urungkanTahap,
 } from "./pesanan.ts";
 
 const U = "usaha-uji";
@@ -117,4 +123,47 @@ test("entri rusak dilewati saat dibaca dan tidak hilang saat menulis", () => {
   isi.set(kunciPesanan(U), "{bukan json");
   assert.deepEqual(muatPesanan(U), []);
   assert.equal(buatPesanan(U, baru()).nomor, 1001);
+});
+
+test("tahap maju berurutan sampai terkirim dan bisa diurungkan", () => {
+  const { id } = buatPesanan(U, baru());
+  const kini = () => muatPesanan(U)[0];
+  assert.equal(tahapBerikut(kini()), null, "belum diterima");
+  assert.ok(tandaiTahap(U, id, "Dimasak").galat);
+  putuskanPesanan(U, id, { status: "Diterima", ongkir: 0, dp: 1000 });
+  assert.ok(tandaiTahap(U, id, "Dalam pengiriman").galat, "tidak boleh melompat");
+  assert.equal(kelompokDari(kini()), "Diterima");
+  assert.equal(tandaiTahap(U, id, "Dimasak").galat, null);
+  assert.ok(tandaiTahap(U, id, "Dimasak").galat, "tab lain sudah menandai");
+  assert.deepEqual([kelompokDari(kini()), sudahKeluar(kini())], ["Diproses", false]);
+  tandaiTahap(U, id, "Siap dikirim");
+  tandaiTahap(U, id, "Dalam pengiriman");
+  assert.equal(sudahKeluar(kini()), true);
+  tandaiTahap(U, id, "Terkirim");
+  assert.deepEqual([kelompokDari(kini()), tahapBerikut(kini())], ["Selesai", null]);
+  assert.ok(urungkanTahap(U, id, "Dimasak").galat, "hanya tahap terakhir");
+  assert.equal(urungkanTahap(U, id, "Terkirim").galat, null);
+  assert.equal(tahapKini(kini()), "Dalam pengiriman");
+});
+
+test("ambil sendiri punya tahap sendiri, langganan saja tidak punya tahap", () => {
+  const ambil = buatPesanan(U, baru({ ambil: "Dapur utama", ongkir: 0, caraBayar: "lunas" }), true);
+  for (const t of ["Dimasak", "Siap diambil", "Diambil"]) {
+    assert.equal(tandaiTahap(U, ambil.id, t).galat, null, t);
+  }
+  assert.equal(kelompokDari(muatPesanan(U)[0]), "Selesai");
+  const harian = buatPesanan(
+    U,
+    baru({ caraBayar: null, ongkir: 0, paket: baru().paket.slice(1) }),
+    true,
+  );
+  assert.equal(tahapBerikut(harian), null);
+});
+
+test("pesanan dengan tahap yang rusak dilewati", () => {
+  const p = buatPesanan(U, baru({ ongkir: 0, caraBayar: "lunas" }), true);
+  for (const tahap of [["bukan tanggal"], Array(5).fill(p.dibuat), "Dimasak"]) {
+    isi.set(kunciPesanan(U), JSON.stringify([{ ...p, tahap }]));
+    assert.deepEqual(muatPesanan(U), []);
+  }
 });

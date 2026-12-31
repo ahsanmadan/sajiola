@@ -78,11 +78,13 @@ export interface Pesanan {
   dp: number | null;
   /** Alasan penolakan, kosong bila tidak ditolak. */
   alasan: string;
+  /** Waktu ISO tiap tahap di `tahapPesanan` yang sudah dilewati, berurutan. */
+  tahap?: string[];
 }
 
 export type PesananBaru = Omit<
   Pesanan,
-  "id" | "nomor" | "dibuat" | "status" | "ongkir" | "dp" | "alasan"
+  "id" | "nomor" | "dibuat" | "status" | "ongkir" | "dp" | "alasan" | "tahap"
 > & {
   /** Diisi bila ongkirnya sudah pasti saat memesan. */
   ongkir?: number;
@@ -135,6 +137,48 @@ export const perluKeputusan = (
   p.status === "Menunggu konfirmasi" ||
   (p.status === "Diterima" &&
     (p.ongkir === null || (p.caraBayar === "dp" && p.dp === null)));
+
+/** Langganan dikirim berkali-kali, jadi diikuti di jadwalnya, bukan di sini. */
+export const punyaAcara = (p: Pick<Pesanan, "paket">) =>
+  p.paket.some((i) => i.layanan !== "Langganan");
+
+const tahapKirim = ["Dimasak", "Siap dikirim", "Dalam pengiriman", "Terkirim"] as const;
+const tahapAmbil = ["Dimasak", "Siap diambil", "Diambil"] as const;
+export type Tahap = (typeof tahapKirim)[number] | (typeof tahapAmbil)[number];
+
+export const tahapPesanan = (p: Pick<Pesanan, "ambil">): readonly Tahap[] =>
+  p.ambil ? tahapAmbil : tahapKirim;
+
+/** Tahap terakhir yang dilewati, atau `null` bila belum mulai dimasak. */
+export const tahapKini = (p: Pick<Pesanan, "ambil" | "tahap">): Tahap | null =>
+  tahapPesanan(p)[(p.tahap?.length ?? 0) - 1] ?? null;
+
+/**
+ * Tahap yang bisa ditandai pemilik sekarang, atau `null` bila tidak ada.
+ * shortcut: belum menunggu pembayaran, wajibkan setelah gateway tersedia.
+ */
+export const tahapBerikut = (p: Pesanan): Tahap | null =>
+  p.status === "Diterima" && !perluKeputusan(p) && punyaAcara(p)
+    ? (tahapPesanan(p)[p.tahap?.length ?? 0] ?? null)
+    : null;
+
+export const kelompokPesanan = [
+  "Menunggu konfirmasi",
+  "Diterima",
+  "Diproses",
+  "Selesai",
+  "Ditolak",
+] as const;
+
+export const kelompokDari = (p: Pesanan): (typeof kelompokPesanan)[number] => {
+  const lewat = p.tahap?.length ?? 0;
+  if (p.status !== "Diterima" || lewat === 0) return p.status;
+  return lewat === tahapPesanan(p).length ? "Selesai" : "Diproses";
+};
+
+/** Makanannya sudah keluar dari dapur. */
+export const sudahKeluar = (p: Pesanan) =>
+  ["Dalam pengiriman", "Terkirim", "Diambil"].includes(tahapKini(p) ?? "");
 
 type Objek = Record<string, unknown>;
 const objek = (nilai: unknown): Objek | null =>
@@ -196,7 +240,12 @@ function pesananSah(nilai: unknown): nilai is Pesanan {
     [p.awalan, p.dapur, p.perusahaan, p.area, p.ambil].every(
       (t) => t === undefined || typeof t === "string",
     ) &&
-    (p.pajak === undefined || pajakSah(p.pajak))
+    (p.pajak === undefined || pajakSah(p.pajak)) &&
+    (p.tahap === undefined ||
+      (p.status === "Diterima" &&
+        Array.isArray(p.tahap) &&
+        p.tahap.length <= tahapPesanan(p as Pick<Pesanan, "ambil">).length &&
+        p.tahap.every((t) => typeof t === "string" && !Number.isNaN(Date.parse(t)))))
   );
 }
 
@@ -306,3 +355,38 @@ export function putuskanPesanan(
     ? { galat: null }
     : { galat: "Keputusan tidak tersimpan. Penyimpanan browser penuh atau diblokir." };
 }
+
+function ubahTahap(
+  idUsaha: string,
+  id: string,
+  ubah: (p: Pesanan) => string[] | null,
+): { galat: string | null } {
+  const mentah = muatMentah(idUsaha);
+  const lama = mentah.filter(pesananSah).find((p) => p.id === id);
+  if (!lama) return { galat: "Pesanan tidak ditemukan." };
+  const tahap = ubah(lama);
+  if (!tahap) return { galat: "Pesanan ini sudah diubah di tab lain." };
+  return simpan(
+    idUsaha,
+    mentah.map((p) => (p === lama ? { ...lama, tahap } : p)),
+  )
+    ? { galat: null }
+    : { galat: "Tahap tidak tersimpan. Penyimpanan browser penuh atau diblokir." };
+}
+
+/** Menandai `tahap`, hanya bila memang itu tahap berikutnya. */
+export const tandaiTahap = (
+  idUsaha: string,
+  id: string,
+  tahap: Tahap,
+  kini = new Date(),
+) =>
+  ubahTahap(idUsaha, id, (p) =>
+    tahapBerikut(p) === tahap ? [...(p.tahap ?? []), kini.toISOString()] : null,
+  );
+
+/** Membatalkan `tahap`, hanya bila memang itu tahap terakhir. */
+export const urungkanTahap = (idUsaha: string, id: string, tahap: Tahap) =>
+  ubahTahap(idUsaha, id, (p) =>
+    tahapKini(p) === tahap ? (p.tahap ?? []).slice(0, -1) : null,
+  );
