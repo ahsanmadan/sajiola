@@ -37,8 +37,9 @@ function kePesananRiwayat(p: Pesanan, idToko: string): RiwayatPesanan {
       : `${pertama.jumlahPorsi} porsi`,
   ];
   if (p.status === "Diterima" && p.ongkir !== null) {
-    const ongkir =
-      p.ongkir === 0 ? "Ongkir gratis" : `Ongkir ${formatRupiah(p.ongkir)}`;
+    const ongkir = p.ambil
+      ? `Diambil di ${p.ambil}`
+      : p.ongkir === 0 ? "Ongkir gratis" : `Ongkir ${formatRupiah(p.ongkir)}`;
     rincian.push(p.dp === null ? ongkir : `${ongkir}, DP ${formatRupiah(p.dp)}`);
   }
   if (p.status === "Ditolak") {
@@ -51,7 +52,7 @@ function kePesananRiwayat(p: Pesanan, idToko: string): RiwayatPesanan {
     selesai: true,
   };
   const diantar: LangkahTimeline = {
-    judul: "Diantar",
+    judul: p.ambil ? "Diambil" : "Diantar",
     waktu: kirim,
     selesai: false,
   };
@@ -106,7 +107,7 @@ function kePesananRiwayat(p: Pesanan, idToko: string): RiwayatPesanan {
     totalHarga: totalPesanan(p),
     ...(p.ongkir === null ? { belumOngkir: true as const } : {}),
     statusPembayaran: "Belum dibayar",
-    waktu: `Dikirim ${formatTanggal(p.tanggal)} pukul ${p.jam.replace(":", ".")}`,
+    waktu: `${p.ambil ? "Diambil" : "Dikirim"} ${formatTanggal(p.tanggal)} pukul ${p.jam.replace(":", ".")}`,
     rincian,
     timeline,
   };

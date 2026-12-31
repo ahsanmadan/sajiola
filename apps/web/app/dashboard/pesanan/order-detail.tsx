@@ -27,6 +27,7 @@ import {
   gayaTombolLain,
   gayaTombolUtama,
   IsianRupiah,
+  tulisRupiah,
 } from "../components/bagian-formulir";
 import { PanelSamping } from "../components/panel-samping";
 import { formatRupiah } from "../menu/menu-utils";
@@ -86,15 +87,18 @@ export function OrderDetail({
   onBerubah: () => void;
 }) {
   const [aksi, setAksi] = useState<"terima" | "tolak" | null>(null);
-  const [ongkir, setOngkir] = useState("");
+  const [ongkir, setOngkir] = useState(() =>
+    pesanan.ongkir === null ? "" : tulisRupiah(String(pesanan.ongkir)),
+  );
   const [dp, setDp] = useState("");
   const [alasan, setAlasan] = useState("");
   const [galat, setGalat] = useState<string | null>(null);
   const { tujuan, pemesan } = pesanan;
   const menunggu = perluKeputusan(pesanan);
-  // Diterima otomatis saat memesan, jadi yang kurang hanya ongkirnya.
+  // Diterima otomatis saat memesan, jadi yang kurang hanya ongkir atau DP-nya.
   const otomatis = menunggu && pesanan.status === "Diterima";
-  const labelTerima = otomatis ? "Isi ongkir" : "Terima pesanan";
+  const kurang = pesanan.ongkir === null ? "ongkir" : "DP";
+  const labelTerima = otomatis ? `Isi ${kurang}` : "Terima pesanan";
   const statusRef = useRef<HTMLDivElement>(null);
   const terimaRef = useRef<HTMLButtonElement>(null);
   const tolakRef = useRef<HTMLButtonElement>(null);
@@ -128,7 +132,7 @@ export function OrderDetail({
         ? { status: "Ditolak", alasan }
         : {
             status: "Diterima",
-            ongkir: angka(ongkir),
+            ongkir: pesanan.ambil ? 0 : angka(ongkir),
             dp: pesanan.caraBayar === "dp" ? angka(dp) : null,
           };
     const hasil = putuskanPesanan(ID_USAHA, pesanan.id, keputusan);
@@ -139,7 +143,7 @@ export function OrderDetail({
     if (!hasil.galat) {
       toast.success(
         otomatis && aksi === "terima"
-          ? `Ongkir ${kodePesanan(pesanan)} disimpan.`
+          ? `${pesanan.ongkir === null ? "Ongkir" : "DP"} ${kodePesanan(pesanan)} disimpan.`
           : `Pesanan ${kodePesanan(pesanan)} ${keputusan.status.toLowerCase()}.`,
       );
     }
@@ -154,11 +158,18 @@ export function OrderDetail({
             <button className={gayaTombolLain} onClick={batal} type="button">
               Batal
             </button>
-            <button className={gayaTombolUtama} form="keputusan-pesanan" type="submit">
+            {/* Tanpa key, tombol pembuka form dipakai ulang jadi submit, dan klik
+                yang sama langsung mengirim keputusannya. */}
+            <button
+              className={gayaTombolUtama}
+              form="keputusan-pesanan"
+              key="kirim"
+              type="submit"
+            >
               {aksi === "tolak"
                 ? "Tolak pesanan"
                 : otomatis
-                  ? "Simpan ongkir"
+                  ? `Simpan ${kurang}`
                   : "Terima pesanan"}
             </button>
           </>
@@ -232,12 +243,13 @@ export function OrderDetail({
         </ul>
       </Bagian>
 
-      <Bagian judul="Tujuan kirim">
+      <Bagian judul={pesanan.ambil ? "Diambil sendiri" : "Tujuan kirim"}>
         <p>
-          {tujuan.penerima}, {tujuan.noHp}
+          {pesanan.ambil ?? [tujuan.penerima, tujuan.noHp].filter(Boolean).join(", ")}
         </p>
         <p className="whitespace-pre-wrap">{tujuan.alamatLengkap}</p>
         {tujuan.patokan ? <p>Patokan: {tujuan.patokan}</p> : null}
+        {pesanan.area ? <p>Area: {pesanan.area}</p> : null}
         {tujuan.latitude && tujuan.longitude ? (
           <p className="text-muted">
             Titik peta: {tujuan.latitude}, {tujuan.longitude}
@@ -245,7 +257,7 @@ export function OrderDetail({
         ) : null}
       </Bagian>
 
-      <Bagian judul="Jadwal kirim">{jadwalKirim(pesanan)}</Bagian>
+      <Bagian judul={pesanan.ambil ? "Jadwal ambil" : "Jadwal kirim"}>{jadwalKirim(pesanan)}</Bagian>
 
       <Bagian judul="Alergi atau pantangan">
         <p className="whitespace-pre-wrap">{pesanan.catatan || "Tidak diisi pelanggan"}</p>
@@ -276,7 +288,9 @@ export function OrderDetail({
               pesanan.ongkir === null
                 ? "Belum ditentukan"
                 : pesanan.ongkir === 0
-                  ? "Gratis"
+                  ? pesanan.ambil
+                    ? "Diambil sendiri"
+                    : "Gratis"
                   : formatRupiah(pesanan.ongkir)
             }
           />
@@ -338,16 +352,23 @@ export function OrderDetail({
             </label>
           ) : (
             <>
-              <label className="text-sm font-medium text-ink">
-                Ongkir, isi 0 bila gratis
-                <IsianRupiah
-                  {...atributGalat}
-                  autoFocus
-                  className="mt-1"
-                  nilai={ongkir}
-                  onUbah={setOngkir}
-                />
-              </label>
+              {pesanan.ambil ? null : (
+                <label className="text-sm font-medium text-ink">
+                  Ongkir, isi 0 bila gratis
+                  <IsianRupiah
+                    {...atributGalat}
+                    autoFocus
+                    className="mt-1"
+                    nilai={ongkir}
+                    onUbah={setOngkir}
+                  />
+                </label>
+              )}
+              {pesanan.ambil && pesanan.caraBayar !== "dp" ? (
+                <p className="text-sm text-muted">
+                  Pelanggan mengambil sendiri, jadi tidak ada ongkir.
+                </p>
+              ) : null}
               {pesanan.caraBayar === "dp" ? (
                 <label className="text-sm font-medium text-ink">
                   DP

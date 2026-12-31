@@ -63,6 +63,10 @@ export interface Pesanan {
   /** Catatan khusus untuk dapur. */
   dapur?: string;
   perusahaan?: string;
+  /** Nama area kirim yang dipilih pelanggan. */
+  area?: string;
+  /** Nama lokasi bila diambil sendiri. `tujuan` lalu berisi alamat lokasi itu. */
+  ambil?: string;
   /** Tidak ada bila usaha tidak mengenakan pajak saat memesan. */
   pajak?: PajakPesanan;
   /** `null` untuk pesanan tanpa paket acara: cara bayarnya belum ditetapkan. */
@@ -79,7 +83,10 @@ export interface Pesanan {
 export type PesananBaru = Omit<
   Pesanan,
   "id" | "nomor" | "dibuat" | "status" | "ongkir" | "dp" | "alasan"
->;
+> & {
+  /** Diisi bila ongkirnya sudah pasti saat memesan. */
+  ongkir?: number;
+};
 
 export type KeputusanPesanan =
   | { status: "Diterima"; ongkir: number; dp: number | null }
@@ -121,10 +128,13 @@ export const totalPesanan = (p: Tagihan) =>
 export const kodePesanan = ({ awalan, nomor }: Pick<Pesanan, "awalan" | "nomor">) =>
   `${awalan || "#"}${nomor}`;
 
-/** Belum dijawab, atau diterima otomatis tetapi ongkirnya belum diisi. */
-export const perluKeputusan = (p: Pick<Pesanan, "status" | "ongkir">) =>
+/** Belum dijawab, atau diterima otomatis tetapi ongkir atau DP-nya belum diisi. */
+export const perluKeputusan = (
+  p: Pick<Pesanan, "status" | "ongkir" | "caraBayar" | "dp">,
+) =>
   p.status === "Menunggu konfirmasi" ||
-  (p.status === "Diterima" && p.ongkir === null);
+  (p.status === "Diterima" &&
+    (p.ongkir === null || (p.caraBayar === "dp" && p.dp === null)));
 
 type Objek = Record<string, unknown>;
 const objek = (nilai: unknown): Objek | null =>
@@ -183,7 +193,7 @@ function pesananSah(nilai: unknown): nilai is Pesanan {
     p.paket.every(paketSah) &&
     (p.ongkir === null || rupiah(p.ongkir)) &&
     (p.dp === null || rupiah(p.dp)) &&
-    [p.awalan, p.dapur, p.perusahaan].every(
+    [p.awalan, p.dapur, p.perusahaan, p.area, p.ambil].every(
       (t) => t === undefined || typeof t === "string",
     ) &&
     (p.pajak === undefined || pajakSah(p.pajak))
@@ -234,7 +244,7 @@ export function buatPesanan(
     nomor,
     dibuat: kini.toISOString(),
     status: terimaOtomatis ? "Diterima" : "Menunggu konfirmasi",
-    ongkir: null,
+    ongkir: isi.ongkir ?? null,
     dp: null,
     alasan: "",
   };

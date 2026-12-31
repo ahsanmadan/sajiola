@@ -73,7 +73,7 @@ export function susunNotifikasi(
       waktu: p.dibuat,
       judul: `Pesanan baru dari ${p.pemesan.nama}`,
       isi: menunggu
-        ? `${kode}, ${porsi} porsi untuk ${tulisHari(p.tanggal)}.${p.status === "Diterima" ? " Ongkirnya belum diisi." : ""}`
+        ? `${kode}, ${porsi} porsi untuk ${tulisHari(p.tanggal)}.${p.status === "Diterima" ? ` ${p.ongkir === null ? "Ongkirnya" : "DP-nya"} belum diisi.` : ""}`
         : `${kode}, ${porsi} porsi. Sudah ${p.status.toLowerCase()}.`,
       href,
       aksi: menunggu ? "Tinjau" : null,
@@ -94,7 +94,7 @@ export function susunNotifikasi(
           jenis: "acara",
           waktu,
           judul: `Katering acara ${p.pemesan.nama} ${p.tanggal === besok ? "besok" : "hari ini"}`,
-          isi: `${acara.reduce((n, i) => n + i.jumlahPorsi, 0)} porsi, dikirim pukul ${p.jam.replace(":", ".")}.`,
+          isi: `${acara.reduce((n, i) => n + i.jumlahPorsi, 0)} porsi, ${p.ambil ? "diambil" : "dikirim"} pukul ${p.jam.replace(":", ".")}.`,
           href,
           aksi: null,
           selesai: false,
