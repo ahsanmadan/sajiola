@@ -32,6 +32,7 @@ import {
   muatPengaturanUsaha,
   pengaturanAwal,
 } from "../../_usaha/pengaturan-usaha";
+import { useNotifikasi } from "../notifikasi/use-notifikasi";
 import { AgentikIcon } from "./agentik-icon";
 import { TokoOnlineIcon } from "./toko-online-icon";
 
@@ -81,6 +82,24 @@ function TooltipHint({
   );
 }
 
+function LencanaBelumDibaca({
+  jumlah,
+  className,
+}: {
+  jumlah: number;
+  className: string;
+}) {
+  if (jumlah === 0) return null;
+  return (
+    <span
+      className={`grid h-4 min-w-4 shrink-0 place-items-center rounded-full bg-[#cdee7f] px-1 text-[10px] leading-none font-semibold text-[#17231b] tabular-nums ${className}`}
+    >
+      <span aria-hidden="true">{jumlah > 9 ? "9+" : jumlah}</span>
+      <span className="sr-only">{jumlah} notifikasi belum dibaca</span>
+    </span>
+  );
+}
+
 function NavLink({
   href,
   label,
@@ -101,7 +120,7 @@ function NavLink({
       aria-current={active ? "page" : undefined}
       className={`group relative isolate flex h-[30px] items-center gap-3 overflow-hidden rounded-[0.75rem] px-3 py-0 text-[13px] no-underline transition-[height,padding,background-color,color] ${gerakMenu} ${focusRing} ${
         active
-          ? "font-medium text-white"
+          ? "bg-gradient-to-b from-[#303030] to-[#202020] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_1px_2px_rgba(0,0,0,0.24)]"
           : "text-white/60 hover:bg-[#1a1a1a] hover:text-white"
       } group-data-[collapsible=icon]:h-9 group-data-[collapsible=icon]:p-2`}
       data-sidebar="menu-button"
@@ -118,12 +137,6 @@ function NavLink({
         strokeWidth={1.5}
       />
       <span className={labelMenu}>{label}</span>
-      {active ? (
-        <span
-          aria-hidden="true"
-          className="absolute inset-0 -z-10 rounded-[0.75rem] bg-gradient-to-b from-[#303030] to-[#202020] shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_1px_2px_rgba(0,0,0,0.24)]"
-        />
-      ) : null}
     </Link>
   );
 }
@@ -230,6 +243,7 @@ function SubTokoOnline({ current }: { current: string }) {
 
 export function DashboardSidebar({ current }: { current: string }) {
   const { open, toggleSidebar } = useSidebar();
+  const { jumlahBelum } = useNotifikasi();
   const agentikAktif = current.startsWith("/dashboard/agentik");
   const tokoAktif = current.startsWith("/dashboard/toko-online");
 
@@ -245,19 +259,35 @@ export function DashboardSidebar({ current }: { current: string }) {
             width={1024}
           />
         </Link>
-        <Link
-          aria-label="Pengaturan"
-          className={`rounded-lg p-2 text-white/70 hover:bg-white/[0.08] hover:text-white ${focusRing}`}
-          href="/dashboard/pengaturan"
-        >
-          <HugeiconsIcon
-            aria-hidden="true"
-            color="currentColor"
-            icon={Settings01Icon}
-            size={18}
-            strokeWidth={1.5}
-          />
-        </Link>
+        <div className="flex">
+          <Link
+            className={`relative rounded-lg p-2 text-white/70 hover:bg-white/[0.08] hover:text-white ${focusRing}`}
+            href="/dashboard/notifikasi"
+          >
+            <HugeiconsIcon
+              aria-hidden="true"
+              color="currentColor"
+              icon={Notification03Icon}
+              size={18}
+              strokeWidth={1.5}
+            />
+            <span className="sr-only">Notifikasi</span>
+            <LencanaBelumDibaca className="absolute top-0.5 right-0" jumlah={jumlahBelum} />
+          </Link>
+          <Link
+            aria-label="Pengaturan"
+            className={`rounded-lg p-2 text-white/70 hover:bg-white/[0.08] hover:text-white ${focusRing}`}
+            href="/dashboard/pengaturan"
+          >
+            <HugeiconsIcon
+              aria-hidden="true"
+              color="currentColor"
+              icon={Settings01Icon}
+              size={18}
+              strokeWidth={1.5}
+            />
+          </Link>
+        </div>
       </header>
 
       <Container
@@ -487,22 +517,19 @@ export function DashboardSidebar({ current }: { current: string }) {
                 label="Pengaturan"
               />
             </div>
-            {/* TBD: halaman notifikasi belum ada, tombol ini belum punya tujuan. */}
-            <button
-              aria-label="Notifikasi"
-              className={`relative mt-0.5 flex items-center gap-3 overflow-hidden rounded-lg px-3 py-2 text-[13px] text-white/60 no-underline hover:bg-white/[0.08] hover:text-white ${focusRing} group-data-[collapsible=icon]:h-9 group-data-[collapsible=icon]:p-2`}
-              type="button"
-            >
-              <HugeiconsIcon
-                aria-hidden="true"
-                className="relative shrink-0"
-                color="currentColor"
+            <div className="relative mt-0.5">
+              <NavLink
+                active={current === "/dashboard/notifikasi"}
+                href="/dashboard/notifikasi"
                 icon={Notification03Icon}
-                size={17}
-                strokeWidth={1.5}
+                label="Notifikasi"
               />
-              <span className={labelMenu}>Notifikasi</span>
-            </button>
+              {/* Di luar tautan: isi tautan dipudarkan saat menu menciut. */}
+              <LencanaBelumDibaca
+                className="pointer-events-none absolute top-[7px] right-3 group-data-[collapsible=icon]:top-0.5 group-data-[collapsible=icon]:right-0"
+                jumlah={jumlahBelum}
+              />
+            </div>
             <div className="mt-2 flex items-center gap-3 rounded-lg px-3 py-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
               {/* TBD: foto profil usaha belum ada, sementara memakai inisial. */}
               <span
