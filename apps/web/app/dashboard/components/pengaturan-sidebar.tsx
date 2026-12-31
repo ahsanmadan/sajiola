@@ -4,15 +4,20 @@ import {
   ArrowLeft01Icon,
   CreditCardIcon,
   FileSecurityIcon,
+  Globe02Icon,
+  Invoice01Icon,
   Location01Icon,
   Notification03Icon,
+  PaintBoardIcon,
   Search01Icon,
+  ShoppingCartCheckOut01Icon,
   Store01Icon,
+  TaxesIcon,
   TruckDeliveryIcon,
   UserGroupIcon,
   UserIcon,
 } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
+import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import {
   FlipButton,
   FlipButtonBack,
@@ -20,14 +25,53 @@ import {
 } from "@/components/animate-ui/buttons/flip";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
+import { domainGratis } from "../../_usaha/pengaturan-usaha";
+import { LogoUsaha } from "../pengaturan/components/logo-usaha";
+import { useUsaha } from "../pengaturan/components/use-draf";
 
-const menuPengaturan = [
-  { href: "/dashboard/pengaturan", label: "Umum", icon: Store01Icon },
+const menuPengaturan: {
+  href: string;
+  label: string;
+  icon: IconSvgElement;
+  /** Kata lain yang dipakai orang saat mencari. */
+  cari?: string;
+}[] = [
+  {
+    href: "/dashboard/pengaturan",
+    label: "Umum",
+    icon: Store01Icon,
+    cari: "nama usaha kontak email telepon alamat wilayah nomor pesanan zona waktu batas jam kapasitas layanan",
+  },
+  {
+    href: "/dashboard/pengaturan/merek",
+    label: "Merek",
+    icon: PaintBoardIcon,
+    cari: "logo warna slogan media sosial instagram whatsapp tiktok",
+  },
+  {
+    href: "/dashboard/pengaturan/domain",
+    label: "Domain",
+    icon: Globe02Icon,
+    cari: "alamat toko dns website",
+  },
+  {
+    href: "/dashboard/pengaturan/paket",
+    label: "Paket dan tagihan",
+    icon: Invoice01Icon,
+    cari: "langganan sajiola harga",
+  },
   { href: "/dashboard/pengaturan/pengguna", label: "Pengguna", icon: UserGroupIcon },
   {
     href: "/dashboard/pengaturan/pembayaran",
     label: "Pembayaran",
     icon: CreditCardIcon,
+  },
+  {
+    href: "/dashboard/pengaturan/checkout",
+    label: "Checkout",
+    icon: ShoppingCartCheckOut01Icon,
+    cari: "isian formulir pesan kontak wajib opsional",
   },
   {
     href: "/dashboard/pengaturan/pelanggan",
@@ -38,6 +82,12 @@ const menuPengaturan = [
     href: "/dashboard/pengaturan/pengiriman",
     label: "Pengiriman dan pengantaran",
     icon: TruckDeliveryIcon,
+  },
+  {
+    href: "/dashboard/pengaturan/pajak",
+    label: "Pajak",
+    icon: TaxesIcon,
+    cari: "tarif persen ppn",
   },
   { href: "/dashboard/pengaturan/lokasi", label: "Lokasi", icon: Location01Icon },
   {
@@ -65,6 +115,12 @@ export function PengaturanSidebar({
   animasiMasuk?: boolean;
 }) {
   const pathname = usePathname();
+  const usaha = useUsaha();
+  const [kata, setKata] = useState("");
+  const dicari = kata.trim().toLowerCase();
+  const cocok = menuPengaturan.filter((m) =>
+    `${m.label} ${m.cari ?? ""}`.toLowerCase().includes(dicari),
+  );
   // Baris masuk berurutan selang 10ms, hanya saat panel baru dibuka.
   const baris = (urutan: number) =>
     animasiMasuk && !closing
@@ -142,8 +198,10 @@ export function PengaturanSidebar({
             <input
               aria-label="Cari pengaturan"
               className={`h-9 w-full rounded-lg border border-white/10 bg-white/[0.06] pr-3 pl-9 text-[13px] text-white placeholder:text-white/50 focus-visible:border-white/40 focus-visible:outline-none ${focusRing}`}
+              onChange={(e) => setKata(e.target.value)}
               placeholder="Cari pengaturan"
               type="search"
+              value={kata}
             />
           </div>
         </div>
@@ -154,29 +212,27 @@ export function PengaturanSidebar({
         <div className="flex items-center gap-2 pt-3 pr-4 pl-5">
           <span className="min-w-0">
             <span className="block truncate text-xs leading-[18px] font-medium tracking-[-0.06px] text-[#dcdcdc]">
-              Aisyah Food Healthy
+              {usaha?.nama || "Nama usaha belum diisi"}
             </span>
             <span className="block truncate text-[13px] leading-5 font-[450] tracking-[-0.01em] text-[#a6a6a6]">
-              Domain belum diatur
+              {usaha ? domainGratis(usaha.slug) : ""}
             </span>
           </span>
-          <span
-            aria-hidden="true"
-            className="ml-auto grid size-7 shrink-0 place-items-center rounded-lg bg-[#e0457b] text-[11px] font-semibold text-white"
-          >
-            PU
-          </span>
+          <LogoUsaha
+            className="ml-auto size-7 rounded-lg bg-white text-[12px] text-[#101010]"
+            logo={usaha?.logo ?? ""}
+            nama={usaha?.nama ?? ""}
+          />
         </div>
 
         </div>
 
-        {/* TBD: menu pengaturan lain belum ditentukan, sementara baru Umum. */}
         <nav
           aria-label="Menu pengaturan"
           className="flex-1 overflow-y-auto px-3.5 pt-3"
         >
           <ul className="flex flex-col gap-0.5 pb-3">
-            {menuPengaturan.map((item, urutan) => {
+            {cocok.map((item, urutan) => {
               const aktif = pathname === item.href;
               const Icon = item.icon;
               return (
@@ -208,26 +264,18 @@ export function PengaturanSidebar({
               );
             })}
           </ul>
+          {cocok.length === 0 ? (
+            <p className="px-1.5 pb-3 text-[13px] leading-5 text-[#a6a6a6]" role="status">
+              Tidak ada pengaturan bernama itu.
+            </p>
+          ) : null}
         </nav>
 
-        <div className="border-t border-white/10 px-4 py-4">
-          <div className="flex items-center gap-3">
-            <span
-              aria-hidden="true"
-              className="grid size-8 shrink-0 place-items-center rounded-full bg-white/10 text-xs font-semibold text-white"
-            >
-              PU
-            </span>
-            <span className="min-w-0">
-              <span className="block truncate text-[13px] font-semibold text-white">
-                Ahsan Ramadan
-              </span>
-              <span className="block truncate text-xs text-white/60">
-                ahsanramadan0@gmail.com
-              </span>
-            </span>
-          </div>
-        </div>
+        {usaha?.kontak ? (
+          <p className="truncate border-t border-white/10 px-5 py-4 text-xs leading-5 text-[#a6a6a6]">
+            {usaha.kontak}
+          </p>
+        ) : null}
       </div>
     </aside>
   );
