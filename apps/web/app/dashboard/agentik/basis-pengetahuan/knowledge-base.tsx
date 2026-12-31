@@ -1,27 +1,35 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Popover as AnimatePopover } from "@animate-ui/react/primitives/radix-ui";
 import { Switch } from "@animate-ui/react/primitives/base-ui/switch";
 import {
-  Add01Icon,
+  Alert02Icon,
   ArrowDown01Icon,
   ArrowLeft01Icon,
   ArrowRight01Icon,
   Calendar03Icon,
+  Call02Icon,
   Cancel01Icon,
-  CheckmarkCircle02Icon,
+  CancelCircleIcon,
+  Clock01Icon,
   DeliveryTruck01Icon,
   File01Icon,
+  Leaf01Icon,
+  Location01Icon,
+  MoneyBag02Icon,
   PencilEdit02Icon,
   RiceBowl01Icon,
   Search01Icon,
+  ServingFoodIcon,
   Store01Icon,
+  UserGroupIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
+import { gayaMelayang } from "../../components/bagian-formulir";
 import { Picker } from "../agentik-ui";
 import {
   categoryOf,
@@ -31,13 +39,13 @@ import {
   type AgenticFact,
   type FactCategoryId,
 } from "../agentic-facts";
+import { KapsulSimpan } from "../../components/kapsul-simpan";
+import { PanelFakta } from "./panel-fakta";
 
 const focusRing =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
-const chipClass = `inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-lg bg-[#e8e8e8] px-2 text-xs font-medium text-[#4a4a4a] transition-colors duration-150 hover:bg-[#dedede] active:bg-[#d4d4d4] disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none md:min-h-6 ${focusRing}`;
 const quietButton = `inline-flex min-h-11 cursor-pointer items-center rounded-xl bg-[#f2f2f2] px-3 text-xs font-medium text-ink transition-colors duration-150 hover:bg-[#e8e8e8] disabled:cursor-not-allowed disabled:bg-[#f7f7f7] disabled:text-muted motion-reduce:transition-none md:min-h-7 ${focusRing}`;
-const popoverClass =
-  "z-40 rounded-xl border border-line bg-white p-1.5 text-ink shadow-lg";
+const popoverClass = `z-40 p-1.5 ${gayaMelayang}`;
 
 const categoryIcons: Record<FactCategoryId, IconSvgElement> = {
   usaha: Store01Icon,
@@ -48,7 +56,24 @@ const categoryIcons: Record<FactCategoryId, IconSvgElement> = {
 };
 
 type Change = Partial<Pick<AgenticFact, "title" | "content" | "published">>;
-type Draft = { id: string; category: FactCategoryId; title: string; content: string; published: boolean };
+
+/** Kunci yang tidak ada di sini memakai ikon catatan. */
+const saranIcons: Record<string, IconSvgElement> = {
+  "Jam operasional": Clock01Icon,
+  "Kontak pemesanan": Call02Icon,
+  "Bahan utama": RiceBowl01Icon,
+  "Pilihan diet": Leaf01Icon,
+  Alergen: Alert02Icon,
+  "Area antar": Location01Icon,
+  "Jam antar": Clock01Icon,
+  "Ongkos kirim": MoneyBag02Icon,
+  "Minimum porsi": UserGroupIcon,
+  "Batas waktu pesan": Clock01Icon,
+  "Cara penyajian": ServingFoodIcon,
+  Pembatalan: CancelCircleIcon,
+  "Pengembalian dana": MoneyBag02Icon,
+  "Perubahan jadwal": Calendar03Icon,
+};
 
 function Ring({ on }: { on: boolean }) {
   return (
@@ -62,16 +87,12 @@ function Ring({ on }: { on: boolean }) {
 /** Kartu fakta yang diisi langsung di tempat. Disimpan lewat bilah di atas halaman. */
 function FactCard({
   fact,
-  isDraft,
   invalid,
   onChange,
-  onRemove,
 }: {
-  fact: Draft | AgenticFact;
-  isDraft: boolean;
+  fact: AgenticFact;
   invalid: boolean;
   onChange: (change: Change) => void;
-  onRemove: () => void;
 }) {
   const name = fact.title.trim() || "fakta baru";
   const empty = !fact.content.trim();
@@ -81,7 +102,7 @@ function FactCard({
       <div className="flex flex-wrap items-start gap-2">
         <span
           aria-hidden="true"
-          className={`grid size-6 shrink-0 place-items-center rounded-full ${isDraft && empty ? "bg-[#fff3bf] text-[#4f4000]" : "bg-[#f2f2f2] text-muted"}`}
+          className="grid size-6 shrink-0 place-items-center rounded-full bg-[#f2f2f2] text-muted"
         >
           <HugeiconsIcon icon={PencilEdit02Icon} size={13} strokeWidth={1.8} />
         </span>
@@ -95,9 +116,6 @@ function FactCard({
             placeholder="Judul fakta"
             value={fact.title}
           />
-          {isDraft && empty ? (
-            <span className="rounded-md bg-[#ffe45c] px-1.5 py-0.5 text-xs text-[#4f4000]">Belum diisi</span>
-          ) : null}
         </span>
         <label
           className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-3 text-xs font-medium md:min-h-[26px] ${
@@ -115,21 +133,10 @@ function FactCard({
           {fact.published ? "Aktif" : "Belum aktif"}
           <span className="sr-only">: {name}</span>
         </label>
-        {isDraft ? (
-          <button
-            aria-label={`Hapus draf ${name}`}
-            className={`grid size-11 cursor-pointer place-items-center rounded-full text-muted hover:bg-[#f2f2f2] hover:text-ink md:size-[26px] ${focusRing}`}
-            onClick={onRemove}
-            type="button"
-          >
-            <HugeiconsIcon aria-hidden="true" icon={Cancel01Icon} size={14} strokeWidth={1.5} />
-          </button>
-        ) : null}
       </div>
 
       <textarea
         aria-label={`Isi ${name}`}
-        autoFocus={isDraft && empty}
         className="mt-2 field-sizing-content min-h-10 w-full resize-none rounded-xl border border-transparent bg-white px-3 py-2.5 text-[13px] leading-5 text-ink transition-[background-color,border-color,box-shadow] duration-200 ease-linear outline-none placeholder:text-muted hover:bg-[#f7f7f7] focus:border-accent focus:bg-[#f7f7f7] focus:shadow-[0_0_0_3px_rgba(53,104,74,0.15)] motion-reduce:transition-none"
         maxLength={2000}
         onChange={(event) => onChange({ content: event.target.value })}
@@ -146,10 +153,13 @@ function FactCard({
 export function KnowledgeBase() {
   const { facts, ready, warning, save } = useAgenticFacts();
   const reduceMotion = useReducedMotion();
+  // Kabarnya tampil beberapa detik, faktanya bisa sudah bertambah saat ditekan.
+  const latest = useRef(facts);
+  useEffect(() => {
+    latest.current = facts;
+  }, [facts]);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("semua");
-  const [drafts, setDrafts] = useState<Draft[]>([]);
-
   const [edits, setEdits] = useState<Record<string, Change>>({});
   const [invalid, setInvalid] = useState(false);
   const [shake, setShake] = useState(0);
@@ -159,9 +169,7 @@ export function KnowledgeBase() {
     const before = facts[index];
     return fact.title !== before.title || fact.content !== before.content || fact.published !== before.published;
   });
-  // Draf yang masih kosong belum dihitung sebagai perubahan.
-  const filled = drafts.filter((draft) => draft.content.trim());
-  const dirty = changed.length > 0 || filled.length > 0;
+  const dirty = changed.length > 0;
 
   useEffect(() => {
     if (!dirty) return;
@@ -185,37 +193,39 @@ export function KnowledgeBase() {
   const matches = (fact: AgenticFact) =>
     !needle || `${fact.title} ${fact.content}`.toLocaleLowerCase("id").includes(needle);
   const kept = merged.filter((fact) => fact.content.trim());
-  const total = kept.length + filled.length;
-  const publishedCount = [...kept, ...filled].filter((fact) => fact.published).length;
-  const full = facts.length + drafts.length >= maxFacts;
+  const total = kept.length;
+  const publishedCount = kept.filter((fact) => fact.published).length;
+  const full = facts.length >= maxFacts;
   const lower = (text: string) => text.toLocaleLowerCase("id");
 
-  const addDraft = (category: FactCategoryId, title: string) =>
-    setDrafts((current) => [...current, { id: crypto.randomUUID(), category, title, content: "", published: false }]);
-  const removeDraft = (id: string) =>
-    setDrafts((current) => current.filter((draft) => draft.id !== id));
   const changeFact = (id: string, change: Change) =>
     setEdits((current) => ({ ...current, [id]: { ...current[id], ...change } }));
-  const changeDraft = (id: string, change: Change) =>
-    setDrafts((current) => current.map((draft) => (draft.id === id ? { ...draft, ...change } : draft)));
+  /** Langsung tersimpan. Perubahan lain yang belum disimpan tidak ikut. */
+  const addFact = (category: FactCategoryId, title: string, content: string) => {
+    const fact = { id: crypto.randomUUID(), category, title, content, published: false };
+    save([...facts, fact]);
+    toast.success("Fakta disimpan, belum aktif", {
+      action: {
+        label: "Aktifkan",
+        onClick: () =>
+          save(latest.current.map((item) => (item.id === fact.id ? { ...item, published: true } : item))),
+      },
+    });
+  };
   const publish = (published: boolean, category?: FactCategoryId) => {
     merged
       .filter((fact) => !category || categoryOf(fact) === category)
       .forEach((fact) => changeFact(fact.id, { published }));
-    filled
-      .filter((draft) => !category || draft.category === category)
-      .forEach((draft) => changeDraft(draft.id, { published }));
   };
 
   function discard() {
     setEdits({});
-    setDrafts([]);
     setInvalid(false);
   }
 
   function saveAll() {
     // Isi dikosongkan berarti fakta dihapus, kartunya kembali jadi chip saran.
-    const next = [...kept, ...filled].map((fact) => ({
+    const next = kept.map((fact) => ({
       ...fact,
       title: fact.title.trim(),
       content: fact.content.trim(),
@@ -227,50 +237,12 @@ export function KnowledgeBase() {
     }
     save(next);
     discard();
-    toast.success("Perubahan disimpan", {
-      icon: <HugeiconsIcon aria-hidden="true" className="text-[#5bd11a]" icon={CheckmarkCircle02Icon} size={16} strokeWidth={2} />,
-      style: {
-        background: "#101010",
-        border: "none",
-        borderRadius: 9999,
-        color: "#fff",
-        gap: 8,
-        left: 0,
-        marginInline: "auto",
-        padding: "8px 14px",
-        right: 0,
-        width: "fit-content",
-      },
-    });
+    toast.success("Perubahan disimpan");
   }
 
   return (
     <div className="px-4 py-4 sm:px-6 sm:py-5">
-      <div className="pointer-events-none sticky top-2 z-50 h-0">
-        <div
-          aria-hidden={!dirty}
-          className={`absolute top-0 left-1/2 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 transition-[opacity,transform] duration-150 ease-out motion-reduce:transition-none ${
-            dirty ? "pointer-events-auto translate-y-0 opacity-100" : "pointer-events-none -translate-y-2 opacity-0"
-          }`}
-          inert={!dirty}
-          role={dirty ? "status" : undefined}
-        >
-          <div
-            className={`flex items-center gap-3 rounded-full bg-[#101010] p-1 pl-3 text-white shadow-[0_12px_28px_rgba(0,0,0,0.24)] ${shake ? "menu-savebar-shake" : ""}`}
-            key={shake}
-          >
-            <span className="text-[13px] font-medium">Perubahan yang belum disimpan</span>
-            <div className="flex items-center gap-1">
-              <button className={`inline-flex h-7 cursor-pointer items-center rounded-full bg-[#303030] px-3 text-[13px] font-medium hover:bg-[#3a3a3a] ${focusRing}`} onClick={discard} type="button">
-                Buang
-              </button>
-              <button className={`inline-flex h-7 cursor-pointer items-center rounded-full bg-white px-3 text-[13px] font-medium text-[#101010] hover:bg-[#ececec] ${focusRing}`} onClick={saveAll} type="button">
-                Simpan
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
+      <KapsulSimpan goyang={shake} onBuang={discard} onSimpan={saveAll} tampil={dirty} />
 
       <header className="flex items-center gap-2">
         <Link
@@ -332,7 +304,7 @@ export function KnowledgeBase() {
             <AnimatePopover.Root>
               <AnimatePopover.Trigger asChild>
                 <button
-                  className={`mt-1 flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-lg px-1.5 text-left hover:bg-[#f2f2f2] md:min-h-8 ${focusRing}`}
+                  className={`mt-1 flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-xl px-1.5 text-left hover:bg-[#f2f2f2] md:min-h-8 ${focusRing}`}
                   disabled={!ready || !total}
                   type="button"
                 >
@@ -346,7 +318,7 @@ export function KnowledgeBase() {
                 <AnimatePopover.Content align="end" className={`${popoverClass} grid w-60`} sideOffset={4}>
                   {[true, false].map((published) => (
                     <button
-                      className={`flex h-9 cursor-pointer items-center rounded-lg px-3 text-left text-[13px] hover:bg-[#f2f2f2] disabled:cursor-not-allowed disabled:opacity-50 ${focusRing}`}
+                      className={`flex h-9 max-md:h-10 cursor-pointer items-center rounded-xl px-3 text-left text-[13px] hover:bg-[#f2f2f2] disabled:cursor-not-allowed disabled:opacity-50 ${focusRing}`}
                       disabled={published ? publishedCount === total : publishedCount === 0}
                       key={String(published)}
                       onClick={() => publish(published)}
@@ -381,13 +353,9 @@ export function KnowledgeBase() {
           {factCategories.filter((category) => filter === "semua" || filter === category.id).map((category) => {
             const all = merged.filter((fact) => categoryOf(fact) === category.id);
             const shown = all.filter(matches);
-            const pending = drafts.filter((draft) => draft.category === category.id);
-            const counted = [...all, ...pending].filter((fact) => fact.content.trim());
+            const counted = all.filter((fact) => fact.content.trim());
             const active = counted.filter((fact) => fact.published).length;
             const allActive = counted.length > 0 && active === counted.length;
-            const unused = category.suggestions.filter(
-              (suggestion) => ![...all, ...pending].some((item) => lower(item.title) === lower(suggestion)),
-            );
             if (needle && !shown.length) return null;
 
             return (
@@ -413,13 +381,10 @@ export function KnowledgeBase() {
                   </div>
                 </header>
 
-                <div className={`mt-2 rounded-2xl ${shown.length || pending.length ? "bg-[#f7f7f7]" : "bg-[#f2f2f2]"}`}>
+                <div className={`mt-2 rounded-2xl ${shown.length ? "bg-[#f7f7f7]" : "bg-[#f2f2f2]"}`}>
                   <ul className="grid gap-2">
                     <AnimatePresence initial={false}>
-                      {[
-                        ...shown.map((fact) => ({ fact, isDraft: false })),
-                        ...(needle ? [] : pending).map((fact) => ({ fact, isDraft: true })),
-                      ].map(({ fact, isDraft }) => (
+                      {shown.map((fact) => (
                         <motion.li
                           animate={{ opacity: 1, y: 0 }}
                           exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
@@ -430,68 +395,31 @@ export function KnowledgeBase() {
                           <FactCard
                             fact={fact}
                             invalid={invalid}
-                            isDraft={isDraft}
-                            onChange={(change) => (isDraft ? changeDraft : changeFact)(fact.id, change)}
-                            onRemove={() => removeDraft(fact.id)}
+                            onChange={(change) => changeFact(fact.id, change)}
                           />
                         </motion.li>
                       ))}
                     </AnimatePresence>
                   </ul>
 
-                  <div className="p-3">
-                    {shown.length || pending.length ? null : (
-                      <p className="mb-3 text-[13px] text-muted">
-                        {ready ? "Tambahkan fakta supaya asisten bisa menjawab pertanyaan." : "Memuat fakta..."}
-                      </p>
-                    )}
-                    <div className="flex items-end justify-between gap-2">
-                      <div className="flex flex-wrap gap-1.5">
-                        {[...unused, "Fakta lain"].map((suggestion) => (
-                          <button
-                            className={chipClass}
-                            disabled={!ready || full}
-                            key={suggestion}
-                            onClick={() => addDraft(category.id, suggestion === "Fakta lain" ? "" : suggestion)}
-                            type="button"
-                          >
-                            <HugeiconsIcon aria-hidden="true" icon={Add01Icon} size={12} strokeWidth={1.8} />
-                            {suggestion}
-                          </button>
-                        ))}
-                      </div>
-                      {unused.length ? (
-                        <AnimatePopover.Root>
-                          <AnimatePopover.Trigger asChild>
-                            <button
-                              aria-label={`Daftar saran ${category.label}`}
-                              className={`group grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg text-ink hover:bg-[#e8e8e8] md:size-6 ${focusRing}`}
-                              type="button"
-                            >
-                              <HugeiconsIcon aria-hidden="true" className="transition-transform duration-150 group-data-[state=open]:rotate-180 motion-reduce:transition-none" icon={ArrowDown01Icon} size={16} strokeWidth={1.8} />
-                            </button>
-                          </AnimatePopover.Trigger>
-                          <AnimatePopover.Portal>
-                            <AnimatePopover.Content align="end" className={`${popoverClass} grid w-56`} sideOffset={4}>
-                              {unused.map((suggestion) => (
-                                <AnimatePopover.Close asChild key={suggestion}>
-                                  <button
-                                    className={`flex h-9 cursor-pointer items-center justify-between rounded-lg px-3 text-left text-[13px] hover:bg-[#f2f2f2] disabled:cursor-not-allowed disabled:opacity-50 ${focusRing}`}
-                                    disabled={!ready || full}
-                                    onClick={() => addDraft(category.id, suggestion)}
-                                    type="button"
-                                  >
-                                    {suggestion}
-                                    <HugeiconsIcon aria-hidden="true" icon={Add01Icon} size={14} strokeWidth={1.8} />
-                                  </button>
-                                </AnimatePopover.Close>
-                              ))}
-                            </AnimatePopover.Content>
-                          </AnimatePopover.Portal>
-                        </AnimatePopover.Root>
-                      ) : null}
-                    </div>
-                  </div>
+                  <PanelFakta
+                    kategori={category.label}
+                    kosong={
+                      shown.length
+                        ? null
+                        : ready
+                          ? "Tambahkan fakta supaya asisten bisa menjawab pertanyaan."
+                          : "Memuat fakta..."
+                    }
+                    mati={!ready}
+                    onTambah={(judul, isi) => addFact(category.id, judul, isi)}
+                    penuh={full}
+                    saran={category.suggestions.map((judul) => ({
+                      judul,
+                      ikon: saranIcons[judul] ?? File01Icon,
+                      terisi: all.some((fact) => lower(fact.title) === lower(judul)),
+                    }))}
+                  />
                 </div>
               </section>
             );

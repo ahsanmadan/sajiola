@@ -6,6 +6,7 @@ import { Drawer } from "@animate-ui/react/primitives/base-ui/drawer";
 import { Popover } from "@animate-ui/react/primitives/base-ui/popover";
 import { Tick02Icon, UnfoldMoreIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+import { gayaMelayang } from "../components/bagian-formulir";
 
 export const focusClassName =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
@@ -85,7 +86,7 @@ export function DetailPanel({
       <Popover.Trigger className={triggerClassName}>{trigger}</Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner align="end" className="z-50" sideOffset={4}>
-          <Popover.Popup className="w-64 rounded-2xl border border-line bg-white p-3 shadow-lg outline-none">
+          <Popover.Popup className={`w-64 p-3 ${gayaMelayang}`}>
             <Popover.Title className="text-sm font-semibold text-ink">{title}</Popover.Title>
             <div className="mt-1">{children}</div>
           </Popover.Popup>
@@ -132,7 +133,7 @@ export function Picker({
       </Combobox.Trigger>
       <Combobox.Portal container={container}>
         <Combobox.Positioner align="start" className="z-[100001]" sideOffset={4}>
-          <Combobox.Popup className="w-[max(var(--anchor-width),220px)] max-w-[calc(100vw-2rem)] rounded-xl border border-line bg-white p-1.5 text-ink shadow-lg">
+          <Combobox.Popup className={`w-[max(var(--anchor-width),220px)] max-w-[calc(100vw-2rem)] p-1.5 ${gayaMelayang}`}>
             <Combobox.Input
               aria-label={`Cari ${label.toLocaleLowerCase("id")}`}
               className="mb-1 h-11 w-full rounded-lg border border-line px-3 text-sm outline-none focus:border-accent md:h-8"
@@ -142,7 +143,7 @@ export function Picker({
             <Combobox.List className="max-h-72 overflow-x-hidden overflow-y-auto">
               {(item: string) => (
                 <Combobox.Item
-                  className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-lg px-3 text-sm outline-none data-[highlighted]:bg-[#f2f2f2] md:min-h-8"
+                  className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl px-3 text-sm outline-none data-[highlighted]:bg-[#f2f2f2] md:min-h-8"
                   key={item}
                   value={item}
                 >
