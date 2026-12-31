@@ -48,6 +48,13 @@ export function periksaSlug(slug: string): string | null {
   return null;
 }
 
+/** Alamat gratis dari Sajiola untuk satu toko. */
+export const domainGratis = (slug: string) => `${slug}.sajiola.id`;
+
+/** /usaha/nama-toko/tentang ditulis nama-toko.sajiola.id/tentang. */
+export const alamatPublik = (alamat: string) =>
+  alamat.replace(/^\/usaha\/([^/]+)/, (_, slug: string) => domainGratis(slug));
+
 const status = (nilai: unknown, cadangan: StatusLayanan): StatusLayanan =>
   pilihanStatusLayanan.find((s) => s === nilai) ?? cadangan;
 

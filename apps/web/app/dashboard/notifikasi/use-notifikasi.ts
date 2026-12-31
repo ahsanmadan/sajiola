@@ -13,7 +13,7 @@ import {
 import { ID_USAHA } from "../../_usaha/pengaturan-usaha";
 import { muatPesanan } from "../../_usaha/pesanan";
 
-const PERISTIWA = "sajiola:berubah";
+export const PERISTIWA = "sajiola:berubah";
 /** Peristiwa `storage` tidak sampai ke tab yang mengubahnya, jadi dikabarkan sendiri. */
 export const kabarkanPerubahan = () => window.dispatchEvent(new Event(PERISTIWA));
 

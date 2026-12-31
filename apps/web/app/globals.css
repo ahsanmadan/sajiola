@@ -663,3 +663,108 @@ main:has(#beranda-sidekick-panel) {
 .beranda-scroll-area:hover::-webkit-scrollbar-thumb {
   background-color: #8c8c8c;
 }
+
+/* Halaman pengaturan: angka bergulir, nilai yang baru berubah, dan penggeser. */
+.angka-gulir {
+  display: inline-block;
+  white-space: pre;
+  animation: angka-gulir 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@keyframes angka-gulir {
+  from {
+    opacity: 0;
+    filter: blur(2px);
+    transform: translateY(0.7em);
+  }
+}
+
+.nilai-baru {
+  animation: nilai-baru 1000ms ease-out;
+}
+
+@keyframes nilai-baru {
+  from {
+    background: #dce9de;
+    color: #234d35;
+  }
+}
+
+.geser {
+  appearance: none;
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  background: none;
+  cursor: grab;
+}
+
+.geser:active {
+  cursor: grabbing;
+}
+
+.geser:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.geser::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #17231b var(--isi), #dfe4df var(--isi));
+}
+
+.geser::-moz-range-track {
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #17231b var(--isi), #dfe4df var(--isi));
+}
+
+.geser::-webkit-slider-thumb {
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  margin-top: -10px;
+  border: 2px solid #17231b;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 3px 8px rgba(16, 24, 18, 0.2);
+  transition: scale 200ms cubic-bezier(0.34, 1.36, 0.64, 1);
+}
+
+.geser::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  border: 2px solid #17231b;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.geser:active::-webkit-slider-thumb {
+  scale: 1.15;
+}
+
+.geser:focus-visible {
+  outline: 2px solid #35684a;
+  outline-offset: 4px;
+  border-radius: 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .angka-gulir,
+  .nilai-baru {
+    animation: none;
+  }
+
+  .geser::-webkit-slider-thumb {
+    transition: none;
+  }
+}
+
+/* Tepi bawah struk yang bergerigi. */
+.gigi-struk {
+  mask:
+    linear-gradient(#000 0 0) top / 100% calc(100% - 8px) no-repeat,
+    conic-gradient(from -45deg at 50% 100%, transparent 90deg, #000 0) bottom / 16px 8px repeat-x;
+}
