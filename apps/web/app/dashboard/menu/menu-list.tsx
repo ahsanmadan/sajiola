@@ -25,7 +25,13 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { toast } from "sonner";
-import { Dialog } from "@/components/animate-ui/dialog";
+import {
+  gayaMelayang,
+  gayaTombolLain,
+  gayaTombolUtama,
+  KonfirmasiDiTempat,
+} from "../components/bagian-formulir";
+import { PanelSamping } from "../components/panel-samping";
 import {
   Popover as AnimatePopover,
   RadioGroup as AnimateRadioGroup,
@@ -480,7 +486,7 @@ export function MenuList() {
               <AnimatePopover.Portal>
                 <AnimatePopover.Content
                   align="end"
-                  className="z-30 min-w-32 rounded-xl border border-line bg-white p-1.5 shadow-lg"
+                  className={`z-30 min-w-32 p-1.5 ${gayaMelayang}`}
                   side="bottom"
                   sideOffset={4}
                 >
@@ -512,7 +518,7 @@ export function MenuList() {
             <AnimatePopover.Portal>
               <AnimatePopover.Content
                 align="end"
-                className="z-30 min-w-40 rounded-xl border border-line bg-white p-1.5 shadow-lg md:hidden"
+                className={`z-30 min-w-40 p-1.5 md:hidden ${gayaMelayang}`}
                 side="bottom"
                 sideOffset={4}
               >
@@ -582,7 +588,7 @@ export function MenuList() {
             <AnimatePopover.Portal>
               <AnimatePopover.Content
                 align="start"
-                className="z-30 grid min-w-[340px] gap-1 rounded-xl border border-line bg-white p-1 shadow-lg"
+                className={`z-30 grid min-w-[340px] gap-1 p-1 ${gayaMelayang}`}
                 side="bottom"
                 sideOffset={4}
               >
@@ -698,14 +704,14 @@ export function MenuList() {
               <AnimatePopover.Content
                 align="start"
                 aria-label="Tampilan status menu"
-                className="z-30 grid min-w-36 gap-1 rounded-xl border border-line bg-white p-1.5 shadow-lg"
+                className={`z-30 grid min-w-36 gap-1 p-1.5 ${gayaMelayang}`}
                 side="bottom"
                 sideOffset={4}
               >
                 {statusFilters.map((filter) => (
                   <button
                     aria-pressed={status === filter}
-                    className={`flex h-7 items-center rounded-lg px-2.5 text-left text-xs leading-4 text-ink hover:bg-[#f5f6f5] focus-visible:outline-2 focus-visible:outline-accent ${popupItemMotion}`}
+                    className={`flex h-7 max-md:h-10 items-center rounded-xl px-2.5 text-left text-xs leading-4 text-ink hover:bg-[#f5f6f5] focus-visible:outline-2 focus-visible:outline-accent ${popupItemMotion}`}
                     key={filter}
                     onClick={() => {
                       setStatus(filter);
@@ -754,7 +760,7 @@ export function MenuList() {
               <AnimatePopover.Content
                 align="start"
                 aria-label="Filter menu"
-                className="z-30 grid w-[min(420px,calc(100vw-48px))] gap-3 rounded-xl border border-line bg-white p-3 shadow-lg sm:grid-cols-2"
+                className={`z-30 grid w-[min(420px,calc(100vw-48px))] gap-3 p-3 sm:grid-cols-2 ${gayaMelayang}`}
                 id="menu-filter-options"
                 onOpenAutoFocus={(event) => event.preventDefault()}
                 side="bottom"
@@ -764,7 +770,6 @@ export function MenuList() {
                   Layanan
                   <DashboardSelect
                     className="mt-1 w-full"
-                    height={32}
                     id="menu-service-filter"
                     label="Layanan"
                     onChange={(value) => setService(value as ServiceFilter)}
@@ -776,7 +781,6 @@ export function MenuList() {
                   Kategori
                   <DashboardSelect
                     className="mt-1 w-full"
-                    height={32}
                     id="menu-category-filter"
                     label="Kategori"
                     onChange={(value) => setCategoryId(value === "__semua__" ? "" : value)}
@@ -794,7 +798,6 @@ export function MenuList() {
                   Lokasi inventaris
                   <DashboardSelect
                     className="mt-1 w-full"
-                    height={32}
                     id="menu-location-filter"
                     label="Lokasi inventaris"
                     onChange={setLocationId}
@@ -829,7 +832,7 @@ export function MenuList() {
               <AnimatePopover.Portal>
                 <AnimatePopover.Content
                   align="end"
-                  className="z-30 grid min-w-48 gap-2 rounded-xl border border-line bg-white p-3 shadow-lg"
+                  className={`z-30 grid min-w-48 gap-2 p-3 ${gayaMelayang}`}
                   side="bottom"
                   sideOffset={4}
                 >
@@ -873,134 +876,150 @@ export function MenuList() {
           )}
         </div>
         <div className="relative z-10">
-        <AnimatePresence>
+        <AnimatePresence onExitComplete={() => setBulkDialog(null)}>
           {selectedMenus.length > 0 ? (
             <motion.div
               aria-label="Pilihan menu"
               animate={shouldReduceMotion ? { opacity: 1 } : { clipPath: "inset(0 0 0% 0)", y: 0 }}
-              className="absolute inset-x-0 -top-5 z-10 flex h-[84px] items-center gap-2 overflow-x-auto whitespace-nowrap rounded-b-[20px] border border-t-0 border-line bg-[#f8f9f8] pt-8 pr-3 pl-14 text-xs"
+              className={`absolute inset-x-0 -top-5 z-10 flex items-center gap-2 rounded-b-[20px] border border-t-0 border-line bg-[#f8f9f8] pt-8 pr-3 text-xs ${
+                bulkDialog === "delete" ? "min-h-[84px] pl-4" : "h-[84px] overflow-x-auto pl-14 whitespace-nowrap"
+              }`}
               exit={shouldReduceMotion ? { opacity: 0 } : { clipPath: "inset(0 0 100% 0)", y: -12 }}
               initial={shouldReduceMotion ? { opacity: 0 } : { clipPath: "inset(0 0 100% 0)", y: -12 }}
               role="group"
               transition={{ duration: 0.22, ease: [0.2, 0.8, 0, 1] }}
               key="menu-selection-toolbar"
             >
-              <AnimatePopover.Root open={selectionCountOpen} onOpenChange={setSelectionCountOpen}>
-                <AnimatePopover.Trigger asChild>
+              {bulkDialog === "delete" ? (
+                <KonfirmasiDiTempat
+                  idPemicu="tindakan-menu-massal"
+                  judul={`Hapus ${selectedMenus.length} menu?`}
+                  keterangan="Masih pratinjau. Data menu dan porsi belum berubah."
+                  label="Hapus menu"
+                  onBatal={() => setBulkDialog(null)}
+                  onSetuju={() => notifyMenuAction("Hapus menu")}
+                />
+              ) : (
+                <>
+                  <AnimatePopover.Root open={selectionCountOpen} onOpenChange={setSelectionCountOpen}>
+                    <AnimatePopover.Trigger asChild>
+                      <button
+                        aria-expanded={selectionCountOpen}
+                        className={`flex h-7 cursor-pointer items-center gap-1 rounded-full bg-[#f0f0f0] px-2.5 text-xs leading-4 font-medium text-ink hover:bg-[#e8e8e8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${buttonMotion}`}
+                        type="button"
+                      >
+                        {showSelectedOnly
+                          ? `Menampilkan ${selectedMenus.length} yang dipilih`
+                          : `${selectedMenus.length} dipilih`}
+                        <HugeiconsIcon aria-hidden="true" color="currentColor" icon={ChevronDownIcon} size={14} strokeWidth={1.5} />
+                      </button>
+                    </AnimatePopover.Trigger>
+                    <AnimatePopover.Portal>
+                      <AnimatePopover.Content
+                        align="start"
+                        className={`z-30 min-w-44 p-1.5 ${gayaMelayang}`}
+                        side="bottom"
+                        sideOffset={4}
+                      >
+                        <button
+                          className={`flex h-7 max-md:h-10 w-full items-center rounded-xl px-2.5 text-left text-xs leading-4 text-ink hover:bg-[#f2f2f2] focus-visible:outline-2 focus-visible:outline-accent ${popupItemMotion}`}
+                          onClick={() => {
+                            setSelectedIds([]);
+                            setShowSelectedOnly(false);
+                            setSelectionCountOpen(false);
+                          }}
+                          type="button"
+                        >
+                          Batal pilih semua
+                        </button>
+                      </AnimatePopover.Content>
+                    </AnimatePopover.Portal>
+                  </AnimatePopover.Root>
                   <button
-                    aria-expanded={selectionCountOpen}
-                    className={`flex h-7 cursor-pointer items-center gap-1 rounded-full bg-[#f0f0f0] px-2.5 text-xs leading-4 font-medium text-ink hover:bg-[#e8e8e8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${buttonMotion}`}
+                    className={`inline-flex h-7 items-center rounded-full bg-[#f0f0f0] px-3 font-medium text-ink hover:bg-[#e8e8e8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${buttonMotion}`}
+                    onClick={() => setBulkDialog("edit")}
                     type="button"
                   >
-                    {showSelectedOnly
-                      ? `Menampilkan ${selectedMenus.length} yang dipilih`
-                      : `${selectedMenus.length} dipilih`}
-                    <HugeiconsIcon aria-hidden="true" color="currentColor" icon={ChevronDownIcon} size={14} strokeWidth={1.5} />
+                    Edit massal
                   </button>
-                </AnimatePopover.Trigger>
-                <AnimatePopover.Portal>
-                  <AnimatePopover.Content
-                    align="start"
-                    className="z-30 min-w-44 rounded-xl border border-line bg-white p-1.5 shadow-lg"
-                    side="bottom"
-                    sideOffset={4}
-                  >
-                    <button
-                      className={`flex h-7 w-full items-center rounded-lg px-2.5 text-left text-xs leading-4 text-ink hover:bg-[#f2f2f2] focus-visible:outline-2 focus-visible:outline-accent ${popupItemMotion}`}
-                      onClick={() => {
-                        setSelectedIds([]);
-                        setShowSelectedOnly(false);
-                        setSelectionCountOpen(false);
-                      }}
-                      type="button"
-                    >
-                      Batal pilih semua
-                    </button>
-                  </AnimatePopover.Content>
-                </AnimatePopover.Portal>
-              </AnimatePopover.Root>
-              <button
-                className={`inline-flex h-7 items-center rounded-full bg-[#f0f0f0] px-3 font-medium text-ink hover:bg-[#e8e8e8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${buttonMotion}`}
-                onClick={() => setBulkDialog("edit")}
-                type="button"
-              >
-                Edit massal
-              </button>
-              <button
-                className={`inline-flex h-7 items-center rounded-full bg-[#f0f0f0] px-3 font-medium text-ink hover:bg-[#e8e8e8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${buttonMotion}`}
-                onClick={() => notifyMenuAction(bulkStatusAction)}
-                type="button"
-              >
-                {bulkStatusAction}
-              </button>
-              <AnimatePopover.Root open={bulkActionsOpen} onOpenChange={setBulkActionsOpen}>
-                <AnimatePopover.Trigger asChild>
                   <button
-                    aria-expanded={bulkActionsOpen}
-                    aria-label="Tindakan lainnya"
-                    className={`grid size-7 cursor-pointer place-items-center rounded-full bg-[#f0f0f0] text-ink hover:bg-[#e8e8e8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${buttonMotion}`}
-                    title="Tindakan lainnya"
+                    className={`inline-flex h-7 items-center rounded-full bg-[#f0f0f0] px-3 font-medium text-ink hover:bg-[#e8e8e8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${buttonMotion}`}
+                    onClick={() => notifyMenuAction(bulkStatusAction)}
                     type="button"
                   >
-                    <HugeiconsIcon aria-hidden="true" color="currentColor" icon={MoreHorizontalIcon} size={16} strokeWidth={1.5} />
+                    {bulkStatusAction}
                   </button>
-                </AnimatePopover.Trigger>
-                <AnimatePopover.Portal>
-                  <AnimatePopover.Content
-                    align="start"
-                    className="z-30 max-h-[min(420px,calc(100dvh-8rem))] min-w-64 overflow-y-auto rounded-xl border border-line bg-white p-1.5 shadow-lg"
-                    side="bottom"
-                    sideOffset={4}
-                  >
-                    {[
-                      ["Arsipkan menu", "Batalkan pencantuman menu", "Hapus menu"],
-                      ["Sertakan di saluran penjualan", "Kecualikan dari saluran penjualan", "Sertakan di katalog", "Kecualikan dari katalog"],
-                      ["Tambahkan tag", "Hapus tag"],
-                      ["Tambahkan ke koleksi", "Hapus dari koleksi"],
-                    ].map((group, groupIndex) => (
-                      <div className={groupIndex ? "mt-1 border-t border-line pt-1" : ""} key={groupIndex}>
-                        {group.map((action) => (
-                          <button
-                            className={`flex h-7 w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 text-left text-xs leading-4 ${
-                              action === "Hapus menu"
-                                ? "text-[#b42318] hover:bg-[#fff2f0]"
-                                : "text-ink hover:bg-[#f2f2f2]"
-                            } focus-visible:outline-2 focus-visible:outline-accent ${popupItemMotion}`}
-                            key={action}
-                            onClick={() => {
-                              setBulkActionsOpen(false);
-                              if (action === "Hapus menu") setBulkDialog("delete");
-                              else notifyMenuAction(action);
-                            }}
-                            type="button"
-                          >
-                            {action === "Arsipkan menu" ? (
-                              <HugeiconsIcon aria-hidden="true" className="shrink-0" color="currentColor" icon={ArchiveIcon} size={14} strokeWidth={1.5} />
-                            ) : action === "Hapus menu" ? (
-                              <HugeiconsIcon aria-hidden="true" className="shrink-0" color="currentColor" icon={Delete01Icon} size={14} strokeWidth={1.5} />
-                            ) : null}
-                            {action}
-                          </button>
+                  <AnimatePopover.Root open={bulkActionsOpen} onOpenChange={setBulkActionsOpen}>
+                    <AnimatePopover.Trigger asChild>
+                      <button
+                        aria-expanded={bulkActionsOpen}
+                        id="tindakan-menu-massal"
+                        aria-label="Tindakan lainnya"
+                        className={`grid size-7 cursor-pointer place-items-center rounded-full bg-[#f0f0f0] text-ink hover:bg-[#e8e8e8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${buttonMotion}`}
+                        title="Tindakan lainnya"
+                        type="button"
+                      >
+                        <HugeiconsIcon aria-hidden="true" color="currentColor" icon={MoreHorizontalIcon} size={16} strokeWidth={1.5} />
+                      </button>
+                    </AnimatePopover.Trigger>
+                    <AnimatePopover.Portal>
+                      <AnimatePopover.Content
+                        align="start"
+                        className={`z-30 max-h-[min(420px,calc(100dvh-8rem))] min-w-64 overflow-y-auto p-1.5 ${gayaMelayang}`}
+                        side="bottom"
+                        sideOffset={4}
+                      >
+                        {[
+                          ["Arsipkan menu", "Batalkan pencantuman menu", "Hapus menu"],
+                          ["Sertakan di saluran penjualan", "Kecualikan dari saluran penjualan", "Sertakan di katalog", "Kecualikan dari katalog"],
+                          ["Tambahkan tag", "Hapus tag"],
+                          ["Tambahkan ke koleksi", "Hapus dari koleksi"],
+                        ].map((group, groupIndex) => (
+                          <div className={groupIndex ? "mt-1 border-t border-line pt-1" : ""} key={groupIndex}>
+                            {group.map((action) => (
+                              <button
+                                className={`flex h-7 max-md:h-10 w-full cursor-pointer items-center gap-2 rounded-xl px-2.5 text-left text-xs leading-4 ${
+                                  action === "Hapus menu"
+                                    ? "text-[#b42318] hover:bg-[#fff2f0]"
+                                    : "text-ink hover:bg-[#f2f2f2]"
+                                } focus-visible:outline-2 focus-visible:outline-accent ${popupItemMotion}`}
+                                key={action}
+                                onClick={() => {
+                                  setBulkActionsOpen(false);
+                                  if (action === "Hapus menu") setBulkDialog("delete");
+                                  else notifyMenuAction(action);
+                                }}
+                                type="button"
+                              >
+                                {action === "Arsipkan menu" ? (
+                                  <HugeiconsIcon aria-hidden="true" className="shrink-0" color="currentColor" icon={ArchiveIcon} size={14} strokeWidth={1.5} />
+                                ) : action === "Hapus menu" ? (
+                                  <HugeiconsIcon aria-hidden="true" className="shrink-0" color="currentColor" icon={Delete01Icon} size={14} strokeWidth={1.5} />
+                                ) : null}
+                                {action}
+                              </button>
+                            ))}
+                          </div>
                         ))}
-                      </div>
-                    ))}
-                  </AnimatePopover.Content>
-                </AnimatePopover.Portal>
-              </AnimatePopover.Root>
-              <label className="ml-auto flex cursor-pointer select-none items-center gap-2 rounded-full px-2 py-1 text-xs text-ink hover:bg-white active:bg-[#eef0ee]">
-                <input
-                  checked={showSelectedOnly}
-                  className="peer sr-only"
-                  onChange={(event) => setShowSelectedOnly(event.target.checked)}
-                  role="switch"
-                  type="checkbox"
-                />
-                <span
-                  aria-hidden="true"
-                  className="relative h-5 w-9 rounded-full bg-[#d7d7d7] transition-colors after:absolute after:left-0.5 after:top-0.5 after:size-4 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:bg-black peer-checked:after:translate-x-4 peer-focus-visible:ring-2 peer-focus-visible:ring-accent/40 motion-reduce:transition-none motion-reduce:after:transition-none"
-                />
-                <span>Tampilkan semua yang dipilih</span>
-              </label>
+                      </AnimatePopover.Content>
+                    </AnimatePopover.Portal>
+                  </AnimatePopover.Root>
+                  <label className="ml-auto flex cursor-pointer select-none items-center gap-2 rounded-full px-2 py-1 text-xs text-ink hover:bg-white active:bg-[#eef0ee]">
+                    <input
+                      checked={showSelectedOnly}
+                      className="peer sr-only"
+                      onChange={(event) => setShowSelectedOnly(event.target.checked)}
+                      role="switch"
+                      type="checkbox"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="relative h-5 w-9 rounded-full bg-[#d7d7d7] transition-colors after:absolute after:left-0.5 after:top-0.5 after:size-4 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:bg-black peer-checked:after:translate-x-4 peer-focus-visible:ring-2 peer-focus-visible:ring-accent/40 motion-reduce:transition-none motion-reduce:after:transition-none"
+                    />
+                    <span>Tampilkan semua yang dipilih</span>
+                  </label>
+                </>
+              )}
             </motion.div>
           ) : null}
         </AnimatePresence>
@@ -1021,7 +1040,7 @@ export function MenuList() {
             <thead>
               <tr className="bg-[#f3f4f3] text-muted">
                 <th className="w-10 rounded-l-lg px-3 py-2.5" scope="col">
-                  <span className="group relative z-20 grid size-8 shrink-0 grid-cols-1 grid-rows-1 place-items-center rounded-lg transition-colors hover:bg-[#f2f2f2] motion-reduce:transition-none">
+                  <span className={`group relative z-20 grid size-8 shrink-0 grid-cols-1 grid-rows-1 place-items-center rounded-lg transition-colors hover:bg-[#f2f2f2] motion-reduce:transition-none ${bulkDialog === "delete" ? "invisible" : ""}`}>
                     <input
                       aria-checked={sebagianTerpilih ? "mixed" : semuaTerpilih}
                       aria-label="Pilih semua menu yang ditampilkan"
@@ -1246,22 +1265,20 @@ export function MenuList() {
           />
         ) : null}
       </section>
-      {viewAs ? (
-        <ViewAsBar locations={locations} onChange={setViewAs} onClose={closeViewAs} view={viewAs} />
-      ) : null}
-      <Dialog
+      <ViewAsBar locations={locations} onChange={setViewAs} onClose={closeViewAs} view={viewAs} />
+      <PanelSamping
         buka={Boolean(importPreview)}
         footer={
           <>
             <button
-              className="inline-flex h-8 items-center justify-center rounded-full border border-line bg-white px-3 text-sm font-medium text-ink hover:bg-[#f5f7f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className={gayaTombolLain}
               onClick={() => setImportPreview(null)}
               type="button"
             >
               Batal
             </button>
             <button
-              className="inline-flex h-8 items-center justify-center rounded-full bg-black px-3 text-sm font-medium text-white hover:bg-[#303030] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50"
+              className={gayaTombolUtama}
               disabled={!importPreview || importPreview.rows.length === 0 || importPreview.errors.length > 0}
               onClick={applyImport}
               type="button"
@@ -1333,20 +1350,21 @@ export function MenuList() {
             )}
           </div>
         ) : null}
-      </Dialog>
-      <Dialog
+      </PanelSamping>
+      <PanelSamping
         buka={bulkDialog === "edit"}
+        lebar
         footer={
           <>
             <button
-              className={`inline-flex h-8 items-center justify-center rounded-full border border-line bg-white px-3 text-sm font-medium text-ink hover:bg-[#f5f7f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${buttonMotion}`}
+              className={gayaTombolLain}
               onClick={() => setBulkDialog(null)}
               type="button"
             >
               Batal
             </button>
             <button
-              className={`inline-flex h-8 items-center justify-center rounded-full bg-black px-3 text-sm font-medium text-white hover:bg-[#303030] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${buttonMotion}`}
+              className={gayaTombolUtama}
               onClick={() => notifyMenuAction("Edit massal")}
               type="button"
             >
@@ -1386,34 +1404,7 @@ export function MenuList() {
             </tbody>
           </table>
         </div>
-      </Dialog>
-      <Dialog
-        buka={bulkDialog === "delete"}
-        footer={
-          <>
-            <button
-              className={`inline-flex h-8 items-center justify-center rounded-full border border-line bg-white px-3 text-sm font-medium text-ink hover:bg-[#f5f7f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${buttonMotion}`}
-              onClick={() => setBulkDialog(null)}
-              type="button"
-            >
-              Batal
-            </button>
-            <button
-              className={`inline-flex h-8 items-center justify-center rounded-full bg-[#b42318] px-3 text-sm font-medium text-white hover:bg-[#982018] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${buttonMotion}`}
-              onClick={() => notifyMenuAction("Hapus menu")}
-              type="button"
-            >
-              Hapus menu
-            </button>
-          </>
-        }
-        judul={`Hapus ${selectedMenus.length} menu?`}
-        onTutup={() => setBulkDialog(null)}
-      >
-        <p className="text-sm text-muted">
-          Konfirmasi tampil sebagai preview. Data menu dan porsi belum berubah sampai backend dihubungkan.
-        </p>
-      </Dialog>
+      </PanelSamping>
     </div>
   );
 }

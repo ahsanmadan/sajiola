@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
+import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Popover as AnimatePopover } from "@animate-ui/react/primitives/radix-ui";
@@ -14,24 +15,25 @@ import {
   Cancel01Icon,
   ChevronDownIcon,
   ChevronUpIcon,
-  CheckIcon,
   Copy01Icon,
   Delete01Icon,
   FilterHorizontalIcon,
   HierarchyIcon,
   Image01Icon,
   GridViewIcon,
-  ListViewIcon,
+  LeftToRightListBulletIcon,
   MoreHorizontalIcon,
-  Search01Icon,
-  SidebarLeftIcon,
   UnfoldMoreIcon,
   ViewIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Dialog } from "@/components/animate-ui/dialog";
+import { gayaMelayang, PengaturJumlah } from "../components/bagian-formulir";
 import { DashboardSelect } from "../components/dashboard-select";
+import { gayaTertutup, PilihMenu, useLayarPenuh } from "./pilih-menu/pilih-menu";
+import { ubinPilih } from "./pilih-menu/pilihan-menu";
 import { useMenuCatalog, type MenuCollectionCondition, type MenuCollectionRecord, type MenuRecord } from "./menu-catalog";
+import { KapsulSimpan } from "../components/kapsul-simpan";
+import { Segmen } from "../components/segmen";
 
 const MenuDescriptionEditor = dynamic(() => import("./menu-description-editor"), {
   ssr: false,
@@ -43,7 +45,6 @@ type CollectionPopover =
   | "channels"
   | "template"
   | "item-filter"
-  | "item-columns"
   | "item-sort"
   | "source"
   | "source-actions"
@@ -58,6 +59,8 @@ const tindakanKepala = [
   { label: "Lihat", ikon: ViewIcon, jalankan: () => toast.message("Pratinjau koleksi belum tersedia di prototipe.") },
   { label: "Hapus koleksi", ikon: Delete01Icon, jalankan: () => toast.warning("Hapus koleksi belum dihubungkan ke backend.") },
 ];
+
+const gayaTombolAlat = `inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-line bg-white px-3 text-[13px] font-medium text-ink hover:bg-[#f5f5f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent max-md:h-10 ${buttonMotion}`;
 
 const popupItemMotion =
   "motion-safe:transition-[background-color,color,scale] motion-safe:duration-150 motion-safe:ease-out motion-safe:active:scale-[0.98]";
@@ -137,14 +140,16 @@ export function MenuCollectionForm({ collectionId }: { collectionId?: string }) 
   const [missing, setMissing] = useState(false);
   const [titleError, setTitleError] = useState("");
   const [imageError, setImageError] = useState("");
-  const [menuPickerOpen, setMenuPickerOpen] = useState(false);
-  const [menuSearch, setMenuSearch] = useState("");
+  const { buka: menuPickerOpen, pemicu: tombolMenu, bukaLayar, tutupLayar } = useLayarPenuh();
   const [seoEditing, setSeoEditing] = useState(false);
   const [itemView, setItemView] = useState<"grid" | "list">("grid");
   const [statusFilters, setStatusFilters] = useState<CollectionStatusFilter[]>(collectionStatusFilters);
   const [showStatusFilter, setShowStatusFilter] = useState(true);
   const [itemSort, setItemSort] = useState<"relevance" | "name">("relevance");
-  const [itemColumns, setItemColumns] = useState<2 | 3 | 4>(4);
+  const [itemColumns, setItemColumns] = useState(4);
+  const diam = useReducedMotion();
+  const susunan = `${itemView}-${itemColumns}`;
+  const gerakSusunan = { duration: diam ? 0 : 0.42, ease: [0.22, 1, 0.36, 1] as const };
   const [itemsPerPage, setItemsPerPage] = useState(60);
   const [activePopover, setActivePopover] = useState<CollectionPopover>(null);
   const stickyHeaderSentinelRef = useRef<HTMLDivElement>(null);
@@ -217,13 +222,6 @@ export function MenuCollectionForm({ collectionId }: { collectionId?: string }) 
         : [];
     },
     [categories, fields.conditions, fields.match, menus],
-  );
-  const visibleMenus = useMemo(
-    () =>
-      menus.filter((menu) =>
-        menu.name.toLocaleLowerCase("id-ID").includes(menuSearch.trim().toLocaleLowerCase("id-ID")),
-      ),
-    [menuSearch, menus],
   );
   const includedMenus = useMemo(() => {
     const ids = new Set([...selectedMenuIds, ...conditionMenus.map((menu) => menu.id)]);
@@ -331,44 +329,40 @@ export function MenuCollectionForm({ collectionId }: { collectionId?: string }) 
   }
 
   return (
-    <div className="px-5 pb-8 sm:px-4 sm:pb-8">
-      <div className="pointer-events-none sticky top-2 z-50 h-0">
-        <div
-          aria-hidden={!dirty}
-          aria-live={dirty ? "polite" : undefined}
-          className={`absolute top-0 left-1/2 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 transition-[opacity,transform] duration-150 ease-out motion-reduce:transition-none ${
-            dirty
-              ? "pointer-events-auto translate-y-0 opacity-100"
-              : "pointer-events-none -translate-y-2 opacity-0"
-          }`}
-          inert={!dirty}
-          role={dirty ? "status" : undefined}
-        >
-          <div className="flex w-max max-w-full items-center gap-1.5 rounded-full bg-[#101010] p-1 pl-3 text-white shadow-[0_12px_28px_rgba(0,0,0,0.24)]">
-            <span className="min-w-0 truncate text-[13px] font-medium">Perubahan yang belum disimpan</span>
-            <button
-              className="inline-flex h-7 shrink-0 items-center rounded-full bg-[#303030] px-3 text-[13px] font-medium text-white transition-colors duration-100 hover:bg-[#3a3a3a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-              onClick={() => {
-                setFields(initialFields);
-                setSelectedMenuIds(initialSelectedMenuIds);
-                setTitleError("");
-                setImageError("");
-              }}
-              type="button"
-            >
-              Buang
-            </button>
-            <button
-              aria-label="Simpan"
-              className="inline-flex h-7 min-w-[64px] shrink-0 items-center justify-center rounded-full bg-white px-3 text-[13px] font-medium text-[#101010] transition-colors duration-100 hover:bg-[#e5e5e5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-              form="menu-collection-form"
-              type="submit"
-            >
-              Simpan
-            </button>
-          </div>
-        </div>
-      </div>
+    <>
+    {menuPickerOpen ? (
+      <PilihMenu
+        kosong={{
+          keterangan: "Tambahkan menu ke katalog dulu, lalu pilih untuk koleksi ini.",
+          tautan: "Tambah menu",
+          href: "/dashboard/menu/baru",
+        }}
+        labelKembali="Kembali ke koleksi"
+        labelTambah="Selesai"
+        mode="banyak"
+        onPilihan={(pilihan) => setSelectedMenuIds(Object.keys(pilihan))}
+        onTambah={() => tutupLayar()}
+        onTutup={() => tutupLayar()}
+        pilihan={Object.fromEntries(selectedMenuIds.map((id) => [id, 1]))}
+        siap={ready}
+        tulisRingkasan={(dipilih) => `${dipilih.length} menu`}
+        ubin={ubinPilih(menus, categories)}
+      />
+    ) : null}
+    <div
+      className={menuPickerOpen ? gayaTertutup : "px-5 pb-8 sm:px-4 sm:pb-8"}
+      inert={menuPickerOpen}
+    >
+      <KapsulSimpan
+        form="menu-collection-form"
+        onBuang={() => {
+          setFields(initialFields);
+          setSelectedMenuIds(initialSelectedMenuIds);
+          setTitleError("");
+          setImageError("");
+        }}
+        tampil={dirty}
+      />
       <div aria-hidden="true" className="h-px -mb-px" ref={stickyHeaderSentinelRef} />
       <div
         className={`sticky top-0 z-40 bg-white pt-8 transition-shadow duration-150 motion-reduce:transition-none sm:pt-3 ${
@@ -431,13 +425,13 @@ export function MenuCollectionForm({ collectionId }: { collectionId?: string }) 
               <AnimatePopover.Portal>
                 <AnimatePopover.Content
                   align="end"
-                  className="z-50 grid min-w-44 gap-1 rounded-xl border border-line bg-white p-2 shadow-lg"
+                  className={`z-50 grid min-w-44 gap-1 p-2 ${gayaMelayang}`}
                   side="bottom"
                   sideOffset={4}
                 >
                   {tindakanKepala.map(({ label, jalankan }) => (
                     <button
-                      className="min-h-11 rounded-lg px-2.5 py-2 text-left text-sm text-ink transition-colors duration-100 hover:bg-[#f2f2f2] focus-visible:outline-2 focus-visible:outline-accent sm:hidden"
+                      className="min-h-11 rounded-xl px-2.5 py-2 text-left text-sm text-ink transition-colors duration-100 hover:bg-[#f2f2f2] focus-visible:outline-2 focus-visible:outline-accent sm:hidden"
                       key={label}
                       onClick={() => {
                         setActivePopover(null);
@@ -571,7 +565,7 @@ export function MenuCollectionForm({ collectionId }: { collectionId?: string }) 
                 aria-describedby={titleError ? "collection-title-error" : undefined}
                 aria-invalid={Boolean(titleError)}
                 autoComplete="off"
-                className="mt-1 h-8 w-[calc(100%_+_16px)] -mx-2 rounded-xl border-0 bg-transparent px-2 py-0 text-2xl leading-8 font-medium text-[#101010] outline-none placeholder:text-[#606060] placeholder:opacity-100 transition-[background-color] duration-150 ease-[cubic-bezier(0.25,0.1,0.25,1)] hover:bg-[#f2f2f2] focus:bg-white focus:shadow-[0_2px_3px_-1px_rgba(0,0,0,0.04),0_3px_4px_-1.5px_rgba(0,0,0,0.04),0_4px_5px_-2px_rgba(0,0,0,0.04),0_0_0_1px_rgb(80_131_240),0_0_0_3px_rgba(53,115,246,0.06),0_4px_20px_2px_rgba(53,115,246,0.06),inset_0_0_8px_1px_rgba(53,115,246,0.05)]"
+                className="mt-1 h-8 max-md:h-10 w-[calc(100%_+_16px)] -mx-2 rounded-xl border-0 bg-transparent px-2 py-0 text-2xl leading-8 font-medium text-[#101010] outline-none placeholder:text-[#606060] placeholder:opacity-100 transition-[background-color] duration-150 ease-[cubic-bezier(0.25,0.1,0.25,1)] hover:bg-[#f2f2f2] focus:bg-white focus:shadow-[0_2px_3px_-1px_rgba(0,0,0,0.04),0_3px_4px_-1.5px_rgba(0,0,0,0.04),0_4px_5px_-2px_rgba(0,0,0,0.04),0_0_0_1px_rgb(80_131_240),0_0_0_3px_rgba(53,115,246,0.06),0_4px_20px_2px_rgba(53,115,246,0.06),inset_0_0_8px_1px_rgba(53,115,246,0.05)]"
                 id="collection-title"
                 maxLength={80}
                 onChange={(event) => {
@@ -600,7 +594,7 @@ export function MenuCollectionForm({ collectionId }: { collectionId?: string }) 
                   <AnimatePopover.Portal>
                     <AnimatePopover.Content
                       align="start"
-                      className="z-30 grid w-56 gap-1 rounded-xl border border-line bg-white p-2.5 text-ink shadow-lg"
+                      className={`z-30 grid w-56 gap-1 p-2.5 ${gayaMelayang}`}
                       side="bottom"
                       sideOffset={4}
                     >
@@ -643,7 +637,7 @@ export function MenuCollectionForm({ collectionId }: { collectionId?: string }) 
                   <AnimatePopover.Portal>
                     <AnimatePopover.Content
                       align="start"
-                      className="z-30 rounded-xl border border-line bg-white p-3 text-sm text-ink shadow-lg"
+                      className={`z-30 p-3 text-sm ${gayaMelayang}`}
                       side="bottom"
                       sideOffset={4}
                     >
@@ -672,44 +666,33 @@ export function MenuCollectionForm({ collectionId }: { collectionId?: string }) 
             </h2>
             <div className="overflow-hidden rounded-[20px] border border-line bg-white shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
               <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-5">
-                <div aria-label="Mode tampilan menu" className="flex items-center rounded-full bg-[#f2f2f2] p-0.5" role="group">
-                  <button
-                    aria-label="Tampilan kisi"
-                    aria-pressed={itemView === "grid"}
-                    className={`grid h-7 w-[44px] pointer-coarse:h-10 pointer-coarse:w-[52px] place-items-center rounded-full text-sm ${itemView === "grid" ? "bg-white shadow-sm" : "text-muted"}`}
-                    onClick={() => setItemView("grid")}
-                    type="button"
-                  >
-                    <HugeiconsIcon aria-hidden="true" icon={GridViewIcon} size={18} strokeWidth={1.5} />
-                  </button>
-                  <button
-                    aria-label="Tampilan daftar"
-                    aria-pressed={itemView === "list"}
-                    className={`grid h-7 w-[44px] pointer-coarse:h-10 pointer-coarse:w-[52px] place-items-center rounded-full text-sm ${itemView === "list" ? "bg-white shadow-sm" : "text-muted"}`}
-                    onClick={() => setItemView("list")}
-                    type="button"
-                  >
-                    <HugeiconsIcon aria-hidden="true" icon={ListViewIcon} size={18} strokeWidth={1.5} />
-                  </button>
-                </div>
+                <Segmen
+                  label="Mode tampilan menu"
+                  nilai={itemView}
+                  onUbah={setItemView}
+                  pilihan={[
+                    { nilai: "grid", label: "Kisi", ikon: GridViewIcon },
+                    { nilai: "list", label: "Daftar", ikon: LeftToRightListBulletIcon },
+                  ]}
+                />
                 <AnimatePopover.Root
                   onOpenChange={(open) => setActivePopover(open ? "item-filter" : null)}
                   open={activePopover === "item-filter"}
                 >
                   <AnimatePopover.Trigger asChild>
                     <button
-                      aria-label="Filter menu"
                       aria-expanded={activePopover === "item-filter"}
-                      className={`grid size-8 pointer-coarse:size-10 cursor-pointer place-items-center rounded-full bg-[#f2f2f2] text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${buttonMotion}`}
+                      className={gayaTombolAlat}
                       type="button"
                     >
-                      <HugeiconsIcon aria-hidden="true" icon={FilterHorizontalIcon} size={18} strokeWidth={1.5} />
+                      <HugeiconsIcon aria-hidden="true" icon={FilterHorizontalIcon} size={16} strokeWidth={1.5} />
+                      Saring
                     </button>
                   </AnimatePopover.Trigger>
                   <AnimatePopover.Portal>
                     <AnimatePopover.Content
                       align="start"
-                      className="z-30 grid min-w-44 gap-1 rounded-xl border border-line bg-white p-2.5 shadow-lg"
+                      className={`z-30 grid min-w-44 gap-1 p-2.5 ${gayaMelayang}`}
                       side="bottom"
                       sideOffset={4}
                     >
@@ -735,52 +718,13 @@ export function MenuCollectionForm({ collectionId }: { collectionId?: string }) 
                   </AnimatePopover.Portal>
                 </AnimatePopover.Root>
                 <AnimatePopover.Root
-                  onOpenChange={(open) => setActivePopover(open ? "item-columns" : null)}
-                  open={activePopover === "item-columns"}
-                >
-                  <AnimatePopover.Trigger asChild>
-                    <button
-                      aria-expanded={activePopover === "item-columns"}
-                      className={`flex h-8 pointer-coarse:h-10 cursor-pointer items-center gap-1 rounded-full bg-[#f2f2f2] px-2.5 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${buttonMotion}`}
-                      type="button"
-                    >
-                      <HugeiconsIcon aria-hidden="true" icon={SidebarLeftIcon} size={16} strokeWidth={1.5} />
-                      {itemColumns}
-                      <HugeiconsIcon aria-hidden="true" icon={UnfoldMoreIcon} size={14} strokeWidth={1.5} />
-                    </button>
-                  </AnimatePopover.Trigger>
-                  <AnimatePopover.Portal>
-                    <AnimatePopover.Content
-                      align="start"
-                      className="z-30 grid min-w-24 gap-1 rounded-xl border border-line bg-white p-1.5 shadow-lg"
-                      side="bottom"
-                      sideOffset={4}
-                    >
-                      {([2, 3, 4] as const).map((count) => (
-                        <button
-                          aria-pressed={itemColumns === count}
-                          className={`rounded-lg px-3 py-2 text-left text-sm hover:bg-[#f2f2f2] focus-visible:outline-2 focus-visible:outline-accent ${popupItemMotion}`}
-                          key={count}
-                          onClick={() => {
-                            setItemColumns(count);
-                            setActivePopover(null);
-                          }}
-                          type="button"
-                        >
-                          {count} kolom
-                        </button>
-                      ))}
-                    </AnimatePopover.Content>
-                  </AnimatePopover.Portal>
-                </AnimatePopover.Root>
-                <AnimatePopover.Root
                   onOpenChange={(open) => setActivePopover(open ? "item-sort" : null)}
                   open={activePopover === "item-sort"}
                 >
                   <AnimatePopover.Trigger asChild>
                     <button
                       aria-expanded={activePopover === "item-sort"}
-                      className={`ml-auto flex h-8 pointer-coarse:h-10 cursor-pointer items-center gap-1.5 rounded-full bg-[#f2f2f2] px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${buttonMotion}`}
+                      className={gayaTombolAlat}
                       type="button"
                     >
                       <HugeiconsIcon aria-hidden="true" icon={ArrowUpDownIcon} size={16} strokeWidth={1.5} />
@@ -791,7 +735,7 @@ export function MenuCollectionForm({ collectionId }: { collectionId?: string }) 
                   <AnimatePopover.Portal>
                     <AnimatePopover.Content
                       align="end"
-                      className="z-30 grid min-w-36 gap-1 rounded-xl border border-line bg-white p-1.5 shadow-lg"
+                      className={`z-30 grid min-w-36 gap-1 p-1.5 ${gayaMelayang}`}
                       side="bottom"
                       sideOffset={4}
                     >
@@ -800,6 +744,12 @@ export function MenuCollectionForm({ collectionId }: { collectionId?: string }) 
                     </AnimatePopover.Content>
                   </AnimatePopover.Portal>
                 </AnimatePopover.Root>
+                {itemView === "grid" ? (
+                  <div className="ml-auto flex items-center gap-2 text-[13px] text-muted">
+                    <span aria-hidden="true">Kolom</span>
+                    <PengaturJumlah jumlah={itemColumns} maks={6} min={2} nama="kolom" onJumlah={setItemColumns} />
+                  </div>
+                ) : null}
               </div>
 
               {showStatusFilter ? (
@@ -861,7 +811,6 @@ export function MenuCollectionForm({ collectionId }: { collectionId?: string }) 
                       <DashboardSelect
                         alignItemWithTrigger={false}
                         className="w-full"
-                        height={32}
                         id={`condition-field-${condition.id}`}
                         label="Jenis kondisi"
                         onChange={(value) =>
@@ -876,7 +825,6 @@ export function MenuCollectionForm({ collectionId }: { collectionId?: string }) 
                       <DashboardSelect
                         alignItemWithTrigger={false}
                         className="w-full"
-                        height={32}
                         id={`condition-operator-${condition.id}`}
                         label="Operator kondisi"
                         onChange={(value) =>
@@ -917,19 +865,31 @@ export function MenuCollectionForm({ collectionId }: { collectionId?: string }) 
               <div className="min-h-[325px] p-7">
                 {displayedMenus.length ? (
                   <div
-                    className={itemView === "grid" ? "grid gap-x-4 gap-y-5" : "grid gap-2"}
+                    className={itemView === "grid" ? "grid gap-x-4 gap-y-5" : "grid"}
                     style={itemView === "grid" ? { gridTemplateColumns: `repeat(${itemColumns}, minmax(0, 1fr))` } : undefined}
                   >
                     {displayedMenus.map((menu) => (
-                      <article className={itemView === "list" ? "flex items-center gap-3 py-2" : "min-w-0"} key={menu.id}>
-                        <div className={itemView === "list" ? "grid size-12 shrink-0 place-items-center overflow-hidden rounded-lg border border-line bg-white" : "grid aspect-square max-w-[220px] place-items-center overflow-hidden rounded-xl border border-line bg-white"}>
+                      <article className={itemView === "list" ? "flex items-center gap-3 border-b border-line py-2 last:border-b-0" : "min-w-0"} key={menu.id}>
+                        <motion.div
+                          className={`grid place-items-center overflow-hidden border border-line bg-white ${itemView === "list" ? "size-12 shrink-0" : "aspect-square max-w-[220px]"}`}
+                          layout
+                          layoutDependency={susunan}
+                          style={{ borderRadius: 12 }}
+                          transition={gerakSusunan}
+                        >
                           {menu.imageDataUrl ? (
                             <Image alt="" className="size-full object-cover" height={220} src={menu.imageDataUrl} unoptimized width={220} />
                           ) : (
                             <HugeiconsIcon aria-hidden="true" icon={Image01Icon} size={18} strokeWidth={1.5} />
                           )}
-                        </div>
-                        <div className={`flex min-w-0 items-start gap-2 ${itemView === "list" ? "flex-1" : "mt-2 max-w-[220px]"}`}>
+                        </motion.div>
+                        <motion.div
+                          animate={{ opacity: 1 }}
+                          className={`flex min-w-0 items-start gap-2 ${itemView === "list" ? "flex-1" : "mt-2 max-w-[220px]"}`}
+                          initial={diam ? false : { opacity: 0 }}
+                          key={susunan}
+                          transition={{ duration: 0.25, delay: 0.15 }}
+                        >
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-sm text-ink" title={menu.name}>{menu.name}</p>
                             {itemView === "list" ? <p className="text-xs text-muted">{menu.status}</p> : null}
@@ -944,7 +904,7 @@ export function MenuCollectionForm({ collectionId }: { collectionId?: string }) 
                               <HugeiconsIcon aria-hidden="true" icon={Delete01Icon} size={14} strokeWidth={1.5} />
                             </button>
                           ) : null}
-                        </div>
+                        </motion.div>
                       </article>
                     ))}
                   </div>
@@ -963,7 +923,6 @@ export function MenuCollectionForm({ collectionId }: { collectionId?: string }) 
                   <DashboardSelect
                     alignItemWithTrigger={false}
                     className="w-[68px]"
-                    height={32}
                     id="collection-items-per-page"
                     label="Jumlah item per halaman"
                     onChange={(value) => setItemsPerPage(Number(value))}
@@ -1063,7 +1022,7 @@ export function MenuCollectionForm({ collectionId }: { collectionId?: string }) 
               <AnimatePopover.Portal>
                 <AnimatePopover.Content
                   align="start"
-                  className="z-30 min-w-48 rounded-xl border border-line bg-white p-3 text-sm text-ink shadow-lg"
+                  className={`z-30 min-w-48 p-3 text-sm ${gayaMelayang}`}
                   side="bottom"
                   sideOffset={4}
                 >
@@ -1088,7 +1047,7 @@ export function MenuCollectionForm({ collectionId }: { collectionId?: string }) 
               <AnimatePopover.Portal>
                 <AnimatePopover.Content
                   align="end"
-                  className="z-30 grid min-w-44 gap-1 rounded-xl border border-line bg-white p-2 shadow-lg"
+                  className={`z-30 grid min-w-44 gap-1 p-2 ${gayaMelayang}`}
                   side="bottom"
                   sideOffset={4}
                 >
@@ -1122,70 +1081,15 @@ export function MenuCollectionForm({ collectionId }: { collectionId?: string }) 
           <button
               aria-label="Tambah menu"
               className="grid h-10 w-full place-items-center rounded-full border border-dashed border-[#d8d8d8] text-muted hover:bg-[#fafafa] hover:text-ink"
-              onClick={() => setMenuPickerOpen(true)}
+              onClick={() => bukaLayar()}
+              ref={tombolMenu}
               type="button"
             >
               <HugeiconsIcon aria-hidden="true" icon={Add01Icon} size={18} strokeWidth={1.5} />
             </button>
         </aside>
       </form>
-
-      <Dialog
-        buka={menuPickerOpen}
-        footer={
-          <button
-            className="h-8 rounded-full bg-black px-3 text-sm font-medium text-white hover:bg-[#303030]"
-            onClick={() => setMenuPickerOpen(false)}
-            type="button"
-          >
-            Selesai
-          </button>
-        }
-        judul="Tambah menu"
-        onTutup={() => setMenuPickerOpen(false)}
-      >
-        <div className="flex h-9 items-center gap-2 rounded-full border border-line px-3">
-          <HugeiconsIcon aria-hidden="true" className="text-muted" icon={Search01Icon} size={16} strokeWidth={1.5} />
-          <input
-            aria-label="Cari menu"
-            className="min-w-0 flex-1 bg-transparent text-sm outline-none max-md:text-base"
-            onChange={(event) => setMenuSearch(event.target.value)}
-            placeholder="Cari menu"
-            type="search"
-            value={menuSearch}
-          />
-        </div>
-        <div className="mt-3 max-h-[min(55vh,420px)] overflow-y-auto">
-          {visibleMenus.length ? (
-            visibleMenus.map((menu) => {
-              const checked = selectedMenuIds.includes(menu.id);
-              return (
-                <label
-                  className="flex min-h-12 cursor-pointer items-center gap-3 rounded-lg px-2 hover:bg-[#f5f5f5]"
-                  key={menu.id}
-                >
-                  <input
-                    checked={checked}
-                    onChange={() =>
-                      setSelectedMenuIds((current) =>
-                        checked ? current.filter((id) => id !== menu.id) : [...current, menu.id],
-                      )
-                    }
-                    type="checkbox"
-                  />
-                  <span className="min-w-0 flex-1 truncate text-sm text-ink">{menu.name}</span>
-                  <span className="text-xs text-muted">{menu.status}</span>
-                  {checked ? <HugeiconsIcon aria-hidden="true" icon={CheckIcon} size={15} strokeWidth={1.5} /> : null}
-                </label>
-              );
-            })
-          ) : (
-            <p className="px-2 py-8 text-center text-sm text-muted">
-              {menus.length ? "Tidak ada menu yang cocok." : "Belum ada menu di katalog."}
-            </p>
-          )}
-        </div>
-      </Dialog>
     </div>
+    </>
   );
 }

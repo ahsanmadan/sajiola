@@ -109,7 +109,7 @@ export function DashboardShell({
 
   return (
     <SidebarProvider
-      className="sajiola-scroll-theme group isolate flex min-h-dvh flex-col bg-[#0a0a0a] md:h-dvh md:flex-row md:overflow-hidden"
+      className="sajiola-scroll-theme group isolate flex min-h-dvh flex-col bg-[#0a0a0a] transition-[padding-top] duration-[460ms] ease-[cubic-bezier(0.22,1,0.36,1)] md:h-dvh md:flex-row md:overflow-hidden motion-reduce:transition-none [body:has([data-view-as])_&]:pt-13"
       data-collapsible={terbuka ? "" : "icon"}
       onOpenChange={diPengaturan ? setBukaDiPengaturan : setOpen}
       open={terbuka}
@@ -134,7 +134,7 @@ export function DashboardShell({
         />
       ) : null}
       <main
-        className="relative min-w-0 flex-1 bg-white md:mb-1 md:ml-1 md:mr-1 md:mt-1 md:min-h-0 md:overflow-y-auto md:scroll-smooth md:rounded-2xl [body:has([data-view-as])_&]:mt-12"
+        className="relative min-w-0 flex-1 bg-white md:mb-1 md:ml-1 md:mr-1 md:mt-1 md:min-h-0 md:overflow-y-auto md:scroll-smooth md:rounded-2xl"
         ref={mainRef}
       >
         <MenuCatalogProvider>

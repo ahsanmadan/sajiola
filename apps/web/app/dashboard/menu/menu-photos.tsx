@@ -3,9 +3,13 @@
 import { Add01Icon, Delete02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import Image from "next/image";
-import { useState } from "react";
-import { Dialog } from "@/components/animate-ui/dialog";
+import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
+import { gayaTombolLain, gayaTombolUtama } from "../components/bagian-formulir";
+import { PanelSamping } from "../components/panel-samping";
+import { gayaIsian } from "../pengaturan/components/potongan";
 import type { MenuImage } from "./menu-catalog";
+import { ikonHapus } from "@/components/ui/sonner";
 
 export const maxPhotos = 5;
 const allowedTypes = new Set(["image/png", "image/jpeg", "image/webp"]);
@@ -64,11 +68,28 @@ export function MenuPhotos({
   const open = openIndex === null ? undefined : photos[openIndex];
   const edit = (change: Partial<MenuImage>) =>
     onChange(photos.map((photo, index) => (index === openIndex ? { ...photo, ...change } : photo)));
+  // Urungkan bisa ditekan setelah fotonya berubah lagi, jadi yang dipakai selalu susunan terbaru.
+  const terkini = useRef({ photos, onChange });
+  useEffect(() => {
+    terkini.current = { photos, onChange };
+  });
   const remove = (target: number) => {
+    const foto = photos[target];
     onChange(photos.filter((_, index) => index !== target));
     setOpenIndex(null);
+    toast("Foto dihapus.", {
+      icon: ikonHapus,
+      id: "hapus-foto-menu",
+      action: {
+        label: "Urungkan",
+        onClick: () => {
+          const kini = terkini.current;
+          if (kini.photos.length >= maxPhotos) toast.error(`Maksimal ${maxPhotos} foto.`);
+          else kini.onChange(kini.photos.toSpliced(target, 0, foto));
+        },
+      },
+    });
   };
-  const inputClass = `mt-1.5 h-9 w-full rounded-[10px] border border-[#d8d8d8] bg-white px-3 text-sm text-ink outline-none focus:border-accent ${focusRing}`;
 
   return (
     <>
@@ -116,13 +137,13 @@ export function MenuPhotos({
         ) : null}
       </ul>
 
-      <Dialog
+      <PanelSamping
         buka={Boolean(open)}
         footer={
           <>
             {openIndex ? (
               <button
-                className={`mr-auto inline-flex h-8 cursor-pointer items-center rounded-full border border-line px-3 text-sm font-medium text-ink hover:bg-[#f5f5f5] ${focusRing}`}
+                className={`${gayaTombolLain} mr-auto`}
                 onClick={() => {
                   onChange([photos[openIndex], ...photos.filter((_, index) => index !== openIndex)]);
                   setOpenIndex(0);
@@ -133,14 +154,14 @@ export function MenuPhotos({
               </button>
             ) : null}
             <button
-              className={`inline-flex h-8 cursor-pointer items-center rounded-full border border-line px-3 text-sm font-medium text-[#a33535] hover:bg-[#fdf1f1] ${focusRing}`}
+              className={`${gayaTombolLain} text-[#a33535]`}
               onClick={() => openIndex !== null && remove(openIndex)}
               type="button"
             >
               Hapus
             </button>
             <button
-              className={`inline-flex h-8 cursor-pointer items-center rounded-full bg-[#101010] px-3.5 text-sm font-medium text-white hover:bg-[#303030] ${focusRing}`}
+              className={gayaTombolUtama}
               onClick={() => setOpenIndex(null)}
               type="button"
             >
@@ -164,11 +185,11 @@ export function MenuPhotos({
             />
             <label className="block text-[13px] font-medium text-ink">
               Nama
-              <input className={inputClass} maxLength={120} onChange={(event) => edit({ name: event.target.value })} value={open.name} />
+              <input className={`${gayaIsian} mt-1.5`} maxLength={120} onChange={(event) => edit({ name: event.target.value })} value={open.name} />
             </label>
             <label className="block text-[13px] font-medium text-ink">
               Teks alt
-              <input className={inputClass} maxLength={200} onChange={(event) => edit({ alt: event.target.value })} placeholder="Jelaskan isi foto" value={open.alt} />
+              <input className={`${gayaIsian} mt-1.5`} maxLength={200} onChange={(event) => edit({ alt: event.target.value })} placeholder="Jelaskan isi foto" value={open.alt} />
             </label>
             <p className="text-xs text-muted">
               {size ? `${size} · ` : ""}
@@ -176,7 +197,7 @@ export function MenuPhotos({
             </p>
           </div>
         ) : null}
-      </Dialog>
+      </PanelSamping>
     </>
   );
 }

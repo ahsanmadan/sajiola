@@ -22,7 +22,13 @@ import {
   ViewOffIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Dialog as CollectionBulkDialog } from "@/components/animate-ui/dialog";
+import {
+  gayaMelayang,
+  gayaTombolLain,
+  gayaTombolUtama,
+  KonfirmasiDiTempat,
+} from "../components/bagian-formulir";
+import { PanelSamping } from "../components/panel-samping";
 import { DaftarKosong } from "../components/daftar-kosong";
 import { DashboardPageHeading } from "../components/dashboard-page-heading";
 import { DashboardSelect } from "../components/dashboard-select";
@@ -244,7 +250,7 @@ export function MenuCollections() {
             <AnimatePopover.Portal>
               <AnimatePopover.Content
                 align="end"
-                className="z-30 grid w-[min(256px,calc(100vw-2rem))] gap-1 rounded-xl border border-line bg-white p-2.5 shadow-lg"
+                className={`z-30 grid w-[min(256px,calc(100vw-2rem))] gap-1 p-2.5 ${gayaMelayang}`}
                 side="bottom"
                 sideOffset={4}
               >
@@ -273,7 +279,7 @@ export function MenuCollections() {
                 ).map(([key, label]) => (
                   <button
                     aria-pressed={columns[key]}
-                    className="flex h-8 items-center justify-between rounded-lg px-2.5 text-left text-sm hover:bg-[#f2f2f2] focus-visible:outline-2 focus-visible:outline-accent motion-safe:transition-[background-color,scale] motion-safe:duration-150 motion-safe:ease-out motion-safe:active:scale-[0.98]"
+                    className="flex h-8 max-md:h-10 items-center justify-between rounded-xl px-2.5 text-left text-sm hover:bg-[#f2f2f2] focus-visible:outline-2 focus-visible:outline-accent motion-safe:transition-[background-color,scale] motion-safe:duration-150 motion-safe:ease-out motion-safe:active:scale-[0.98]"
                     key={key}
                     onClick={() => setColumns((current) => ({ ...current, [key]: !current[key] }))}
                     type="button"
@@ -293,105 +299,121 @@ export function MenuCollections() {
         </div>
 
         <div className="relative z-10">
-        <AnimatePresence>
+        <AnimatePresence onExitComplete={() => setBulkAction(null)}>
           {selectedCollections.length > 0 ? (
             <motion.div
               animate={shouldReduceMotion ? { opacity: 1 } : { clipPath: "inset(0 0 0% 0)", y: 0 }}
               aria-label="Pilihan koleksi"
-              className="absolute inset-x-0 -top-5 z-10 flex h-[84px] items-center gap-2 overflow-x-auto whitespace-nowrap rounded-b-[20px] border border-t-0 border-line bg-[#f8f9f8] pt-8 pr-3 pl-14 text-xs"
+              className={`absolute inset-x-0 -top-5 z-10 flex items-center gap-2 rounded-b-[20px] border border-t-0 border-line bg-[#f8f9f8] pt-8 pr-3 text-xs ${
+                bulkAction === "delete" ? "min-h-[84px] pl-4" : "h-[84px] overflow-x-auto pl-14 whitespace-nowrap"
+              }`}
               exit={shouldReduceMotion ? { opacity: 0 } : { clipPath: "inset(0 0 100% 0)", y: -12 }}
               initial={shouldReduceMotion ? { opacity: 0 } : { clipPath: "inset(0 0 100% 0)", y: -12 }}
               key="collection-selection-toolbar"
               role="group"
               transition={{ duration: 0.22, ease: [0.2, 0.8, 0, 1] }}
             >
-            <AnimatePopover.Root open={selectionCountOpen} onOpenChange={setSelectionCountOpen}>
-              <AnimatePopover.Trigger asChild>
+              {bulkAction === "delete" ? (
+                <KonfirmasiDiTempat
+                  idPemicu="tindakan-koleksi-massal"
+                  judul={`Hapus ${selectedCollections.length} koleksi?`}
+                  keterangan="Masih pratinjau. Data koleksi belum berubah."
+                  label="Hapus koleksi"
+                  onBatal={() => setBulkAction(null)}
+                  onSetuju={finishBulkPreview}
+                />
+              ) : (
+                <>
+                <AnimatePopover.Root open={selectionCountOpen} onOpenChange={setSelectionCountOpen}>
+                  <AnimatePopover.Trigger asChild>
+                    <button
+                      aria-expanded={selectionCountOpen}
+                      className={`flex h-7 cursor-pointer items-center gap-1 rounded-full bg-[#f0f0f0] px-2.5 font-medium text-ink hover:bg-[#e8e8e8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${buttonMotion}`}
+                      type="button"
+                    >
+                      {showSelectedOnly
+                        ? `Menampilkan ${selectedCollections.length} yang dipilih`
+                        : `${selectedCollections.length} dipilih`}
+                      <HugeiconsIcon aria-hidden="true" color="currentColor" icon={ChevronDownIcon} size={14} strokeWidth={1.5} />
+                    </button>
+                  </AnimatePopover.Trigger>
+                  <AnimatePopover.Portal>
+                    <AnimatePopover.Content
+                      align="start"
+                      className={`z-30 min-w-44 p-1.5 ${gayaMelayang}`}
+                      side="bottom"
+                      sideOffset={4}
+                    >
+                      <button
+                        className={`flex h-7 max-md:h-10 w-full items-center rounded-xl px-2.5 text-left text-xs leading-4 text-ink hover:bg-[#f2f2f2] focus-visible:outline-2 focus-visible:outline-accent ${popupItemMotion}`}
+                        onClick={() => {
+                          setSelectedIds([]);
+                          setShowSelectedOnly(false);
+                          setSelectionCountOpen(false);
+                        }}
+                        type="button"
+                      >
+                        Batal pilih semua
+                      </button>
+                    </AnimatePopover.Content>
+                  </AnimatePopover.Portal>
+                </AnimatePopover.Root>
                 <button
-                  aria-expanded={selectionCountOpen}
-                  className={`flex h-7 cursor-pointer items-center gap-1 rounded-full bg-[#f0f0f0] px-2.5 font-medium text-ink hover:bg-[#e8e8e8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${buttonMotion}`}
+                  className={`inline-flex h-7 items-center rounded-full bg-[#f0f0f0] px-3 font-medium text-ink hover:bg-[#e8e8e8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${buttonMotion}`}
+                  onClick={() => previewBulkAction("edit")}
                   type="button"
                 >
-                  {showSelectedOnly
-                    ? `Menampilkan ${selectedCollections.length} yang dipilih`
-                    : `${selectedCollections.length} dipilih`}
-                  <HugeiconsIcon aria-hidden="true" color="currentColor" icon={ChevronDownIcon} size={14} strokeWidth={1.5} />
+                  Edit massal
                 </button>
-              </AnimatePopover.Trigger>
-              <AnimatePopover.Portal>
-                <AnimatePopover.Content
-                  align="start"
-                  className="z-30 min-w-44 rounded-xl border border-line bg-white p-1.5 shadow-lg"
-                  side="bottom"
-                  sideOffset={4}
-                >
-                  <button
-                    className={`flex h-7 w-full items-center rounded-lg px-2.5 text-left text-xs leading-4 text-ink hover:bg-[#f2f2f2] focus-visible:outline-2 focus-visible:outline-accent ${popupItemMotion}`}
-                    onClick={() => {
-                      setSelectedIds([]);
-                      setShowSelectedOnly(false);
-                      setSelectionCountOpen(false);
-                    }}
-                    type="button"
-                  >
-                    Batal pilih semua
-                  </button>
-                </AnimatePopover.Content>
-              </AnimatePopover.Portal>
-            </AnimatePopover.Root>
-            <button
-              className={`inline-flex h-7 items-center rounded-full bg-[#f0f0f0] px-3 font-medium text-ink hover:bg-[#e8e8e8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${buttonMotion}`}
-              onClick={() => previewBulkAction("edit")}
-              type="button"
-            >
-              Edit massal
-            </button>
-            <AnimatePopover.Root open={bulkActionsOpen} onOpenChange={setBulkActionsOpen}>
-              <AnimatePopover.Trigger asChild>
-                <button
-                  aria-label="Tindakan lainnya"
-                  aria-expanded={bulkActionsOpen}
-                  className={`grid size-7 cursor-pointer place-items-center rounded-full bg-[#f0f0f0] text-ink hover:bg-[#e8e8e8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${buttonMotion}`}
-                  title="Tindakan lainnya"
-                  type="button"
-                >
-                  <HugeiconsIcon aria-hidden="true" icon={MoreHorizontalIcon} size={16} strokeWidth={1.5} />
-                </button>
-              </AnimatePopover.Trigger>
-              <AnimatePopover.Portal>
-                <AnimatePopover.Content
-                  align="start"
-                  className="z-30 min-w-44 rounded-xl border border-line bg-white p-1.5 shadow-lg"
-                  side="bottom"
-                  sideOffset={4}
-                >
-                  <button
-                    className={`flex h-7 w-full items-center gap-2 rounded-lg px-2.5 text-left text-xs leading-4 text-[#b42318] hover:bg-[#fff2f0] focus-visible:outline-2 focus-visible:outline-accent ${popupItemMotion}`}
-                    onClick={() => {
-                      setBulkActionsOpen(false);
-                      previewBulkAction("delete");
-                    }}
-                    type="button"
-                  >
-                    Hapus koleksi
-                  </button>
-                </AnimatePopover.Content>
-              </AnimatePopover.Portal>
-            </AnimatePopover.Root>
-            <label className="ml-auto flex cursor-pointer select-none items-center gap-2 rounded-full px-2 py-1 text-xs text-ink hover:bg-white active:bg-[#eef0ee]">
-              <input
-                checked={showSelectedOnly}
-                className="peer sr-only"
-                onChange={(event) => setShowSelectedOnly(event.target.checked)}
-                role="switch"
-                type="checkbox"
-              />
-              <span
-                aria-hidden="true"
-                className="relative h-5 w-9 rounded-full bg-[#d7d7d7] transition-colors after:absolute after:left-0.5 after:top-0.5 after:size-4 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:bg-black peer-checked:after:translate-x-4 peer-focus-visible:ring-2 peer-focus-visible:ring-accent/40 motion-reduce:transition-none motion-reduce:after:transition-none"
-              />
-              <span>Tampilkan semua yang dipilih</span>
-            </label>
+                <AnimatePopover.Root open={bulkActionsOpen} onOpenChange={setBulkActionsOpen}>
+                  <AnimatePopover.Trigger asChild>
+                    <button
+                      aria-label="Tindakan lainnya"
+                      aria-expanded={bulkActionsOpen}
+                      id="tindakan-koleksi-massal"
+                      className={`grid size-7 cursor-pointer place-items-center rounded-full bg-[#f0f0f0] text-ink hover:bg-[#e8e8e8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${buttonMotion}`}
+                      title="Tindakan lainnya"
+                      type="button"
+                    >
+                      <HugeiconsIcon aria-hidden="true" icon={MoreHorizontalIcon} size={16} strokeWidth={1.5} />
+                    </button>
+                  </AnimatePopover.Trigger>
+                  <AnimatePopover.Portal>
+                    <AnimatePopover.Content
+                      align="start"
+                      className={`z-30 min-w-44 p-1.5 ${gayaMelayang}`}
+                      side="bottom"
+                      sideOffset={4}
+                    >
+                      <button
+                        className={`flex h-7 max-md:h-10 w-full items-center gap-2 rounded-xl px-2.5 text-left text-xs leading-4 text-[#b42318] hover:bg-[#fff2f0] focus-visible:outline-2 focus-visible:outline-accent ${popupItemMotion}`}
+                        onClick={() => {
+                          setBulkActionsOpen(false);
+                          previewBulkAction("delete");
+                        }}
+                        type="button"
+                      >
+                        Hapus koleksi
+                      </button>
+                    </AnimatePopover.Content>
+                  </AnimatePopover.Portal>
+                </AnimatePopover.Root>
+                <label className="ml-auto flex cursor-pointer select-none items-center gap-2 rounded-full px-2 py-1 text-xs text-ink hover:bg-white active:bg-[#eef0ee]">
+                  <input
+                    checked={showSelectedOnly}
+                    className="peer sr-only"
+                    onChange={(event) => setShowSelectedOnly(event.target.checked)}
+                    role="switch"
+                    type="checkbox"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="relative h-5 w-9 rounded-full bg-[#d7d7d7] transition-colors after:absolute after:left-0.5 after:top-0.5 after:size-4 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:bg-black peer-checked:after:translate-x-4 peer-focus-visible:ring-2 peer-focus-visible:ring-accent/40 motion-reduce:transition-none motion-reduce:after:transition-none"
+                  />
+                  <span>Tampilkan semua yang dipilih</span>
+                </label>
+                </>
+              )}
             </motion.div>
           ) : null}
         </AnimatePresence>
@@ -403,7 +425,7 @@ export function MenuCollections() {
             <thead>
               <tr className="bg-[#f3f4f3] text-muted">
                 <th className="w-10 rounded-l-lg px-3 py-2.5" scope="col">
-                  <span className="group relative z-20 grid size-8 shrink-0 grid-cols-1 grid-rows-1 place-items-center rounded-lg transition-colors hover:bg-[#f2f2f2] motion-reduce:transition-none">
+                  <span className={`group relative z-20 grid size-8 shrink-0 grid-cols-1 grid-rows-1 place-items-center rounded-lg transition-colors hover:bg-[#f2f2f2] motion-reduce:transition-none ${bulkAction === "delete" ? "invisible" : ""}`}>
                     <input
                       aria-checked={partiallySelected ? "mixed" : allSelected}
                       aria-label={`Pilih semua ${displayedCollections.length} koleksi yang ditampilkan`}
@@ -566,40 +588,32 @@ export function MenuCollections() {
         ) : null}
       </section>
 
-      <CollectionBulkDialog
-        buka={bulkAction !== null}
+      <PanelSamping
+        buka={bulkAction === "edit"}
         footer={
           <>
-            <button
-              className="h-8 rounded-full border border-line px-3 text-sm font-medium hover:bg-[#f5f7f5]"
-              onClick={() => setBulkAction(null)}
-              type="button"
-            >
+            <button className={gayaTombolLain} onClick={() => setBulkAction(null)} type="button">
               Batal
             </button>
-            <button
-              className={`h-8 rounded-full px-3 text-sm font-medium text-white ${bulkAction === "delete" ? "bg-[#b42318] hover:bg-[#982018]" : "bg-black hover:bg-[#303030]"}`}
-              onClick={finishBulkPreview}
-              type="button"
-            >
-              {bulkAction === "delete" ? "Hapus koleksi" : "Simpan perubahan"}
+            <button className={gayaTombolUtama} onClick={finishBulkPreview} type="button">
+              Simpan perubahan
             </button>
           </>
         }
-        judul={bulkAction === "delete" ? `Hapus ${selectedCollections.length} koleksi?` : "Edit massal koleksi"}
+        judul="Edit massal koleksi"
         onTutup={() => setBulkAction(null)}
       >
         <p className="mb-3 text-sm text-muted">
           Preview saja. Aksi massal koleksi belum mengubah data.
         </p>
-        <ul className="max-h-48 overflow-y-auto rounded-lg border border-line px-3">
+        <ul className="rounded-lg border border-line px-3">
           {selectedCollections.map((collection) => (
             <li className="border-b border-line py-2 last:border-0" key={collection.id}>
               {collection.title}
             </li>
           ))}
         </ul>
-      </CollectionBulkDialog>
+      </PanelSamping>
     </div>
   );
 }

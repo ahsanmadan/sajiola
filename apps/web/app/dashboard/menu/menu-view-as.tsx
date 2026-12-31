@@ -3,7 +3,8 @@
 import { Cancel01Icon, RiceBowl01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import Image from "next/image";
-import { useEffect } from "react";
+import { AnimatePresence, motion, MotionConfig, useIsPresent } from "motion/react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { DashboardSelect } from "../components/dashboard-select";
 import type { MenuLocation, MenuRecord } from "./menu-catalog";
@@ -18,63 +19,104 @@ function hiddenReason(menu: MenuRecord, view: ViewAs, stock: number) {
   return null;
 }
 
-export function ViewAsBar({
-  view,
-  locations,
-  onChange,
-  onClose,
-}: {
+const irama = [0.22, 1, 0.36, 1] as const;
+/** Isi bilah menyusul satu per satu setelah bilahnya mulai turun. */
+const isiBilah = {
+  buka: (i: number) => ({
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.38, ease: irama, delay: 0.09 + i * 0.045 },
+  }),
+  tutup: { opacity: 0, y: -14, transition: { duration: 0.18 } },
+};
+
+interface PropsBilah {
   view: ViewAs;
   locations: MenuLocation[];
   onChange: (view: ViewAs) => void;
   onClose: () => void;
-}) {
+}
+
+/** Turun dari atas dan mendorong halaman. Jarak halamannya diatur DashboardShell lewat `data-view-as`. */
+export function ViewAsBar({ view, ...lainnya }: Omit<PropsBilah, "view"> & { view: ViewAs | null }) {
+  const [siap, setSiap] = useState(false);
+  useEffect(() => setSiap(true), []);
+  if (!siap) return null;
+  return createPortal(
+    <MotionConfig reducedMotion="user">
+      <AnimatePresence>{view ? <Bilah key="bilah" view={view} {...lainnya} /> : null}</AnimatePresence>
+    </MotionConfig>,
+    document.body,
+  );
+}
+
+function Bilah({ view, locations, onChange, onClose }: PropsBilah) {
+  const ada = useIsPresent();
   useEffect(() => {
+    if (!ada) return;
     const keydown = (event: KeyboardEvent) => {
       if (event.key === "Escape" && !event.defaultPrevented) onClose();
     };
     document.addEventListener("keydown", keydown);
     return () => document.removeEventListener("keydown", keydown);
-  }, [onClose]);
+  }, [ada, onClose]);
 
-  return createPortal(
-    <div
+  return (
+    <motion.div
+      animate={{ y: "0%" }}
       aria-label="Lihat sebagai"
-      className="fixed inset-x-0 top-0 z-40 flex h-12 items-center justify-center gap-2 bg-[#0a0a0a] px-12 text-[13px] text-white"
-      data-view-as
+      className="fixed inset-x-0 top-0 z-40 flex h-13 items-center justify-center gap-2.5 bg-[#0a0a0a] px-12 text-[13px] text-white max-sm:justify-start max-sm:pl-3"
+      data-view-as={ada || undefined}
+      exit={{ y: "-100%" }}
+      initial={{ y: "-100%" }}
       role="toolbar"
+      transition={{ duration: 0.46, ease: irama }}
     >
-      <span className="hidden font-medium sm:inline">Lihat sebagai</span>
-      <span aria-hidden="true" className="hidden text-white/40 sm:inline">/</span>
-      <DashboardSelect
-        className="w-36"
-        height={28}
-        id="view-as-layanan"
-        label="Layanan"
-        onChange={(service) => onChange({ ...view, service: service as ViewAs["service"] })}
-        options={["Langganan", "Acara"]}
-        value={view.service}
-      />
-      <span aria-hidden="true" className="text-white/40">/</span>
-      <DashboardSelect
-        className="w-40"
-        height={28}
-        id="view-as-dapur"
-        label="Dapur"
-        onChange={(locationId) => onChange({ ...view, locationId })}
-        options={locations.map((location) => ({ value: location.id, label: location.name }))}
-        value={view.locationId}
-      />
-      <button
+      <motion.span animate="buka" className="font-medium max-sm:hidden" custom={0} exit="tutup" initial="tutup" variants={isiBilah}>
+        Lihat sebagai
+      </motion.span>
+      <motion.span animate="buka" custom={1} exit="tutup" initial="tutup" variants={isiBilah}>
+        <DashboardSelect
+          className="w-36 max-sm:w-32"
+          height={28}
+          id="view-as-layanan"
+          label="Layanan"
+          onChange={(service) => onChange({ ...view, service: service as ViewAs["service"] })}
+          options={["Langganan", "Acara"]}
+          value={view.service}
+        />
+      </motion.span>
+      <motion.span animate="buka" custom={2} exit="tutup" initial="tutup" variants={isiBilah}>
+        <DashboardSelect
+          className="w-40 max-sm:w-36"
+          height={28}
+          id="view-as-dapur"
+          label="Dapur"
+          onChange={(locationId) => onChange({ ...view, locationId })}
+          options={locations.map((location) => ({ value: location.id, label: location.name }))}
+          value={view.locationId}
+        />
+      </motion.span>
+      <motion.button
+        animate="buka"
         aria-label="Tutup Lihat sebagai"
-        className="absolute right-3 grid size-8 cursor-pointer place-items-center rounded-lg hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white"
+        className="group absolute right-2.5 grid size-8 cursor-pointer place-items-center rounded-full hover:bg-white/14 focus-visible:outline-2 focus-visible:outline-white max-md:size-10"
+        custom={3}
+        exit="tutup"
+        initial="tutup"
         onClick={onClose}
         type="button"
+        variants={isiBilah}
       >
-        <HugeiconsIcon aria-hidden="true" icon={Cancel01Icon} size={18} strokeWidth={1.5} />
-      </button>
-    </div>,
-    document.body,
+        <HugeiconsIcon
+          aria-hidden="true"
+          className="transition-[rotate] duration-250 group-hover:rotate-90 motion-reduce:transition-none"
+          icon={Cancel01Icon}
+          size={18}
+          strokeWidth={1.5}
+        />
+      </motion.button>
+    </motion.div>
   );
 }
 

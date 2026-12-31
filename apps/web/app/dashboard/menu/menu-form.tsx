@@ -30,7 +30,8 @@ import {
   DropdownMenu as AnimateDropdownMenu,
   Popover as AnimatePopover,
 } from "@animate-ui/react/primitives/radix-ui";
-import { Dialog } from "@/components/animate-ui/dialog";
+import { gayaMelayang, PengaturJumlah } from "../components/bagian-formulir";
+import { PanelSamping } from "../components/panel-samping";
 import { Toaster } from "@/components/ui/sonner";
 import { DashboardSelect } from "../components/dashboard-select";
 import { calculateUnitPrice, formatRupiah, menuDescriptionText } from "./menu-utils";
@@ -46,6 +47,7 @@ import {
   type MenuImage,
 } from "./menu-catalog";
 import { maxPhotos, MenuPhotos, readPhotos } from "./menu-photos";
+import { KapsulSimpan } from "../components/kapsul-simpan";
 
 type FormVariant = {
   id: string;
@@ -449,32 +451,10 @@ export function MenuForm({ menuId }: { menuId?: string }) {
     if (!saveFeedback) return;
     setSaveFeedback(false);
     if (storageWarning) {
-      toast.warning(storageWarning, { position: "top-center" });
+      toast.warning(storageWarning);
       return;
     }
-    toast.success("Perubahan disimpan", {
-      position: "top-center",
-      duration: 2800,
-      icon: (
-        <span className="grid size-5 place-items-center rounded-full bg-[#4cc93d]">
-          <HugeiconsIcon
-            aria-hidden="true"
-            color="#101010"
-            icon={CheckIcon}
-            size={12}
-            strokeWidth={1.5}
-          />
-        </span>
-      ),
-      style: {
-        backgroundColor: "#101010",
-        border: "0",
-        borderRadius: "9999px",
-        boxShadow: "0 12px 28px rgba(0,0,0,0.24)",
-        color: "#f5f5f5",
-        padding: "12px 18px",
-      },
-    });
+    toast.success("Perubahan disimpan");
   }, [saveFeedback, storageWarning]);
 
   function update<K extends keyof Fields>(key: K, value: Fields[K]) {
@@ -1074,61 +1054,27 @@ export function MenuForm({ menuId }: { menuId?: string }) {
 
   return (
     <div className="px-5 pb-8 sm:px-4 sm:pb-8">
-      <div className="pointer-events-none sticky top-2 z-50 h-0">
-        <div
-          aria-hidden={!dirty}
-          aria-live={dirty ? "polite" : undefined}
-          className={`absolute top-0 left-1/2 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 transition-[opacity,transform] duration-150 ease-out motion-reduce:transition-none ${
-            dirty
-              ? "pointer-events-auto translate-y-0 opacity-100"
-              : "pointer-events-none -translate-y-2 opacity-0"
-          }`}
-          inert={!dirty}
-          role={dirty ? "status" : undefined}
-        >
-          <div
-            className={`flex w-max max-w-full items-center gap-1.5 rounded-full bg-[#101010] p-1 pl-3 text-white shadow-[0_12px_28px_rgba(0,0,0,0.24)] ${
-              saveBarShakeKey ? "menu-savebar-shake" : ""
-            }`}
-            key={saveBarShakeKey}
-          >
-            <span className="min-w-0 truncate text-[13px] font-medium">
-              Perubahan yang belum disimpan
-            </span>
-            <div className="flex shrink-0 items-center gap-1">
-              <button
-                className="inline-flex h-7 shrink-0 items-center rounded-full bg-[#303030] px-3 text-[13px] font-medium text-white transition-colors duration-100 hover:bg-[#3a3a3a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-wait disabled:opacity-70"
-                disabled={saving}
-                onClick={buangPerubahan}
-                type="button"
-              >
-              Buang
-            </button>
-              <button
-                aria-busy={saving}
-                aria-label={saving ? "Menyimpan" : "Simpan"}
-                className="inline-flex h-7 min-w-[64px] shrink-0 items-center justify-center rounded-full bg-white px-3 text-[13px] font-medium text-[#101010] transition-colors duration-100 hover:bg-[#e5e5e5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-wait"
-                disabled={saving}
-                form="menu-form"
-                type="submit"
-              >
-                {saving ? (
-                  <HugeiconsIcon
-                    aria-hidden="true"
-                    className="size-4 animate-spin"
-                    color="currentColor"
-                    icon={Loading03Icon}
-                    size={16}
-                    strokeWidth={1.5}
-                  />
-                ) : (
-                  "Simpan"
-                )}
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
+      <KapsulSimpan
+        form="menu-form"
+        goyang={saveBarShakeKey}
+        isiSimpan={
+          saving ? (
+            <HugeiconsIcon
+              aria-hidden="true"
+              className="size-4 animate-spin"
+              color="currentColor"
+              icon={Loading03Icon}
+              size={16}
+              strokeWidth={1.5}
+            />
+          ) : (
+            "Simpan"
+          )
+        }
+        onBuang={buangPerubahan}
+        sibuk={saving}
+        tampil={dirty}
+      />
       <div aria-hidden="true" className="h-px -mb-px" ref={stickyHeaderSentinelRef} />
       <div
         className={`sticky top-0 z-40 bg-white pt-8 transition-shadow duration-150 motion-reduce:transition-none sm:pt-3 ${
@@ -1221,10 +1167,10 @@ export function MenuForm({ menuId }: { menuId?: string }) {
             <AnimateDropdownMenu.Portal>
               <AnimateDropdownMenu.Content
                 align="end"
-                className="z-50 w-48 rounded-xl border border-[#e5e5e5] bg-white p-1 text-ink shadow-[0_8px_24px_rgba(0,0,0,0.12)]"
+                className={`z-50 w-48 p-1 ${gayaMelayang}`}
                 sideOffset={4}
               >
-              <AnimateDropdownMenu.Item className="flex h-8 w-full cursor-default items-center gap-2.5 rounded-lg px-2 text-[13px] text-[#202223] outline-none data-[highlighted]:bg-[#f2f2f2]">
+              <AnimateDropdownMenu.Item className="flex h-8 max-md:h-10 w-full cursor-default items-center gap-2.5 rounded-xl px-2 text-[13px] text-[#202223] outline-none data-[highlighted]:bg-[#f2f2f2]">
                 <HugeiconsIcon
                   aria-hidden="true"
                   className="size-4 shrink-0 text-muted"
@@ -1235,7 +1181,7 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                 />
                 Duplikat menu
               </AnimateDropdownMenu.Item>
-              <AnimateDropdownMenu.Item className="flex h-8 w-full cursor-default items-center gap-2.5 rounded-lg px-2 text-[13px] text-[#202223] outline-none data-[highlighted]:bg-[#f2f2f2]">
+              <AnimateDropdownMenu.Item className="flex h-8 max-md:h-10 w-full cursor-default items-center gap-2.5 rounded-xl px-2 text-[13px] text-[#202223] outline-none data-[highlighted]:bg-[#f2f2f2]">
                 <HugeiconsIcon
                   aria-hidden="true"
                   className="size-4 shrink-0 text-muted"
@@ -1246,7 +1192,7 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                 />
                 Lihat aktivitas
               </AnimateDropdownMenu.Item>
-              <AnimateDropdownMenu.Item className="flex h-8 w-full cursor-default items-center gap-2.5 rounded-lg px-2 text-[13px] text-[#202223] outline-none data-[highlighted]:bg-[#f2f2f2]">
+              <AnimateDropdownMenu.Item className="flex h-8 max-md:h-10 w-full cursor-default items-center gap-2.5 rounded-xl px-2 text-[13px] text-[#202223] outline-none data-[highlighted]:bg-[#f2f2f2]">
                 <HugeiconsIcon
                   aria-hidden="true"
                   className="size-4 shrink-0 text-muted"
@@ -1257,7 +1203,7 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                 />
                 Arsipkan menu
               </AnimateDropdownMenu.Item>
-              <AnimateDropdownMenu.Item className="flex h-8 w-full cursor-default items-center gap-2.5 rounded-lg px-2 text-[13px] text-[#d92d20] outline-none data-[highlighted]:bg-[#fff1f0]">
+              <AnimateDropdownMenu.Item className="flex h-8 max-md:h-10 w-full cursor-default items-center gap-2.5 rounded-xl px-2 text-[13px] text-[#d92d20] outline-none data-[highlighted]:bg-[#fff1f0]">
                 <HugeiconsIcon
                   aria-hidden="true"
                   className="size-4 shrink-0"
@@ -1463,7 +1409,7 @@ export function MenuForm({ menuId }: { menuId?: string }) {
               aria-describedby={errors.name ? "menu-name-error" : undefined}
               aria-invalid={Boolean(errors.name)}
               autoComplete="off"
-              className="h-8 w-[calc(100%_+_16px)] -mx-2 rounded-xl border-0 bg-transparent px-2 py-0 text-2xl leading-8 font-medium text-[#101010] outline-none placeholder:text-[#606060] placeholder:opacity-100 transition-[background-color] duration-150 ease-[cubic-bezier(0.25,0.1,0.25,1)] hover:bg-[#f2f2f2] focus:bg-white focus:shadow-[0_2px_3px_-1px_rgba(0,0,0,0.04),0_3px_4px_-1.5px_rgba(0,0,0,0.04),0_4px_5px_-2px_rgba(0,0,0,0.04),0_0_0_1px_rgb(80_131_240),0_0_0_3px_rgba(53,115,246,0.06),0_4px_20px_2px_rgba(53,115,246,0.06),inset_0_0_8px_1px_rgba(53,115,246,0.05)]"
+              className="h-8 max-md:h-10 w-[calc(100%_+_16px)] -mx-2 rounded-xl border-0 bg-transparent px-2 py-0 text-2xl leading-8 font-medium text-[#101010] outline-none placeholder:text-[#606060] placeholder:opacity-100 transition-[background-color] duration-150 ease-[cubic-bezier(0.25,0.1,0.25,1)] hover:bg-[#f2f2f2] focus:bg-white focus:shadow-[0_2px_3px_-1px_rgba(0,0,0,0.04),0_3px_4px_-1.5px_rgba(0,0,0,0.04),0_4px_5px_-2px_rgba(0,0,0,0.04),0_0_0_1px_rgb(80_131_240),0_0_0_3px_rgba(53,115,246,0.06),0_4px_20px_2px_rgba(53,115,246,0.06),inset_0_0_8px_1px_rgba(53,115,246,0.05)]"
               id="menu-field-name"
               maxLength={120}
               onChange={(event) => update("name", event.target.value)}
@@ -1516,7 +1462,7 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                 <AnimatePopover.Portal>
                   <AnimatePopover.Content
                     align="start"
-                    className="z-30 w-[min(380px,calc(100vw-2rem))] rounded-2xl border border-[#dedede] bg-white p-3 shadow-[0_8px_24px_rgba(0,0,0,0.12)]"
+                    className={`z-30 w-[min(380px,calc(100vw-2rem))] p-3 ${gayaMelayang}`}
                     side="bottom"
                     sideOffset={4}
                   >
@@ -1526,7 +1472,7 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                           Cari atau tambahkan opsi
                           <input
                             autoFocus
-                            className="mt-1 h-8 w-full rounded-[10px] border border-line px-2.5 text-sm text-ink outline-none focus-visible:border-[#767d76] focus-visible:ring-2 focus-visible:ring-accent/20 max-md:text-base"
+                            className="mt-1 h-8 max-md:h-10 w-full rounded-[10px] border border-line px-2.5 text-sm text-ink outline-none focus-visible:border-[#767d76] focus-visible:ring-2 focus-visible:ring-accent/20 max-md:text-base"
                             id="menu-option-name-draft"
                             maxLength={80}
                             onChange={(event) => setOptionDraftName(event.target.value)}
@@ -1567,7 +1513,7 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                         <label className="block text-xs text-muted" htmlFor="menu-option-name-draft">
                           Nama opsi
                           <input
-                            className="mt-1 h-8 w-full rounded-[10px] border border-line px-2.5 text-sm text-ink outline-none read-only:bg-[#f5f5f5] focus-visible:border-[#767d76] focus-visible:ring-2 focus-visible:ring-accent/20 max-md:text-base"
+                            className="mt-1 h-8 max-md:h-10 w-full rounded-[10px] border border-line px-2.5 text-sm text-ink outline-none read-only:bg-[#f5f5f5] focus-visible:border-[#767d76] focus-visible:ring-2 focus-visible:ring-accent/20 max-md:text-base"
                             id="menu-option-name-draft"
                             maxLength={80}
                             onChange={(event) => setOptionDraftName(event.target.value)}
@@ -1580,7 +1526,7 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                         </label>
                         <div className="mt-1 flex gap-2">
                           <input
-                            className="h-8 min-w-0 flex-1 rounded-[10px] border border-line px-2.5 text-sm text-ink outline-none focus-visible:border-[#767d76] focus-visible:ring-2 focus-visible:ring-accent/20 max-md:text-base"
+                            className="h-8 max-md:h-10 min-w-0 flex-1 rounded-[10px] border border-line px-2.5 text-sm text-ink outline-none focus-visible:border-[#767d76] focus-visible:ring-2 focus-visible:ring-accent/20 max-md:text-base"
                             id="menu-option-value-draft"
                             maxLength={80}
                             onChange={(event) => setOptionDraftValue(event.target.value)}
@@ -1674,7 +1620,7 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                       <input
                         aria-describedby={errors.price ? "menu-price-error" : undefined}
                         aria-invalid={Boolean(errors.price)}
-                        className="h-8 w-full rounded-[10px] border border-line bg-white py-0 pr-3 pl-9 text-sm text-ink outline-none focus-visible:border-[#767d76] focus-visible:ring-2 focus-visible:ring-accent/20 max-md:text-base"
+                        className="h-8 max-md:h-10 w-full rounded-[10px] border border-line bg-white py-0 pr-3 pl-9 text-sm text-ink outline-none focus-visible:border-[#767d76] focus-visible:ring-2 focus-visible:ring-accent/20 max-md:text-base"
                         id="menu-field-price"
                         inputMode="numeric"
                         onChange={(event) => update("price", parseMoneyInput(event.target.value))}
@@ -1824,7 +1770,7 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                   <AnimatePopover.Portal>
                     <AnimatePopover.Content
                       align="start"
-                      className="z-30 w-[min(300px,calc(100vw-2rem))] rounded-2xl border border-[#dedede] bg-white p-2.5 shadow-[0_8px_24px_rgba(0,0,0,0.14)]"
+                      className={`z-30 w-[min(300px,calc(100vw-2rem))] p-2.5 ${gayaMelayang}`}
                       side="bottom"
                       sideOffset={6}
                     >
@@ -1833,7 +1779,7 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                       <label className="block text-xs font-medium text-ink" htmlFor="menu-field-unitPrice-quantity">
                         Jumlah total
                       </label>
-                      <div className="mt-1 flex h-8 overflow-hidden rounded-[10px] border border-line focus-within:border-[#767d76] focus-within:ring-2 focus-within:ring-accent/20">
+                      <div className="mt-1 flex h-8 max-md:h-10 overflow-hidden rounded-[10px] border border-line focus-within:border-[#767d76] focus-within:ring-2 focus-within:ring-accent/20">
                         <input
                           aria-describedby={errors.unitPrice ? "menu-unit-price-error" : undefined}
                           aria-invalid={Boolean(errors.unitPrice)}
@@ -1849,7 +1795,6 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                           <DashboardSelect
                             appearance="inline-measurement"
                             className="w-[4.5rem] shrink-0"
-                            height={32}
                           id="menu-unit-price-unit"
                           label="Satuan jumlah total"
                           onChange={(unit) => setUnitPriceDraft({ ...unitPriceDraft, unit: unit as MenuUnit })}
@@ -1860,7 +1805,7 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                       <label className="mt-2 block text-xs font-medium text-ink" htmlFor="menu-field-unitPrice-baseQuantity">
                         Ukuran dasar
                       </label>
-                      <div className="mt-1 flex h-8 overflow-hidden rounded-[10px] border border-line focus-within:border-[#767d76] focus-within:ring-2 focus-within:ring-accent/20">
+                      <div className="mt-1 flex h-8 max-md:h-10 overflow-hidden rounded-[10px] border border-line focus-within:border-[#767d76] focus-within:ring-2 focus-within:ring-accent/20">
                         <input
                           aria-describedby={errors.unitPrice ? "menu-unit-price-error" : undefined}
                           aria-invalid={Boolean(errors.unitPrice)}
@@ -1875,7 +1820,6 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                         />
                         <DashboardSelect
                           className="w-[4.5rem] shrink-0"
-                          height={32}
                           id="menu-unit-price-base-unit"
                           label="Satuan ukuran dasar"
                           onChange={(unit) => setUnitPriceDraft({ ...unitPriceDraft, baseUnit: unit as MenuUnit })}
@@ -1946,7 +1890,7 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                     <input
                       aria-describedby={errors.optionName ? "menu-option-name-error" : undefined}
                       aria-invalid={Boolean(errors.optionName)}
-                      className="mt-1 h-8 w-full rounded-[10px] border border-line bg-white px-3 text-sm text-ink outline-none focus-visible:border-[#767d76] focus-visible:ring-2 focus-visible:ring-accent/20 max-md:text-base"
+                      className="mt-1 h-8 max-md:h-10 w-full rounded-[10px] border border-line bg-white px-3 text-sm text-ink outline-none focus-visible:border-[#767d76] focus-visible:ring-2 focus-visible:ring-accent/20 max-md:text-base"
                       id="menu-field-optionName"
                       maxLength={80}
                       onChange={(event) => update("optionName", event.target.value)}
@@ -1963,7 +1907,7 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                         Nilai {index + 1}
                         <input
                           aria-label={`${fields.optionName} ${index + 1}`}
-                          className="mt-1 h-8 w-full rounded-[10px] border border-line bg-white px-2 text-sm text-ink outline-none focus-visible:border-[#767d76] focus-visible:ring-2 focus-visible:ring-accent/20 max-md:text-base"
+                          className="mt-1 h-8 max-md:h-10 w-full rounded-[10px] border border-line bg-white px-2 text-sm text-ink outline-none focus-visible:border-[#767d76] focus-visible:ring-2 focus-visible:ring-accent/20 max-md:text-base"
                           id={`menu-variant-label-${variant.id}`}
                           maxLength={80}
                           onChange={(event) => update("variants", fields.variants.map((item) => item.id === variant.id ? { ...item, label: event.target.value } : item))}
@@ -1978,7 +1922,7 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                           <input
                             aria-describedby={errors.variants ? "menu-variants-error" : undefined}
                             aria-invalid={Boolean(errors.variants)}
-                            className="h-8 w-full rounded-[10px] border border-line bg-white py-0 pr-2 pl-8 text-sm text-ink outline-none focus-visible:border-[#767d76] focus-visible:ring-2 focus-visible:ring-accent/20 max-md:text-base"
+                            className="h-8 max-md:h-10 w-full rounded-[10px] border border-line bg-white py-0 pr-2 pl-8 text-sm text-ink outline-none focus-visible:border-[#767d76] focus-visible:ring-2 focus-visible:ring-accent/20 max-md:text-base"
                             id={`menu-variant-price-${variant.id}`}
                             inputMode="numeric"
                             onChange={(event) => update("variants", fields.variants.map((item) => item.id === variant.id ? { ...item, price: parseMoneyInput(event.target.value) } : item))}
@@ -2029,7 +1973,6 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                       Pilihan menu
                       <DashboardSelect
                         className="mt-1 w-full"
-                        height={32}
                         id="menu-inventory-variant"
                         label="Pilihan menu untuk inventaris"
                         onChange={(event) => {
@@ -2057,7 +2000,7 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                     <AnimatePopover.Trigger asChild>
                       <button
                         aria-label={`Atur stok porsi di ${locations.find((location) => location.id === currentInventoryLocationId)?.name ?? "lokasi"}`}
-                        className="group flex h-8 w-full cursor-pointer items-center gap-2 rounded-[10px] border border-[#d5d5d5] bg-white px-3 text-left text-sm text-ink shadow-[0_1px_2px_rgba(0,0,0,0.05)] transition-colors hover:bg-[#f7f7f7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                        className="group flex h-8 max-md:h-10 w-full cursor-pointer items-center gap-2 rounded-[10px] border border-[#d5d5d5] bg-white px-3 text-left text-sm text-ink shadow-[0_1px_2px_rgba(0,0,0,0.05)] transition-colors hover:bg-[#f7f7f7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                         type="button"
                       >
                       <span className="min-w-0 flex-1 truncate">{activeInventoryQuantity}</span>
@@ -2076,7 +2019,7 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                     <AnimatePopover.Portal>
                       <AnimatePopover.Content
                         align="start"
-                        className="z-30 w-[min(680px,calc(100vw-2rem))] rounded-2xl border border-[#dedede] bg-white p-3 shadow-[0_8px_24px_rgba(0,0,0,0.12)]"
+                        className={`z-30 w-[min(680px,calc(100vw-2rem))] p-3 ${gayaMelayang}`}
                         side="bottom"
                         sideOffset={6}
                       >
@@ -2085,7 +2028,6 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                         Tindakan
                         <DashboardSelect
                           className="mt-1 w-full"
-                          height={32}
                           id="menu-inventory-adjustment-mode"
                           label="Tindakan penyesuaian stok"
                           onChange={(value) => {
@@ -2101,25 +2043,21 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                           value={inventoryAdjustmentMode}
                         />
                       </label>
-                      <label className="text-xs text-muted">
+                      <div className="text-xs text-muted">
                         Jumlah porsi
-                        <input
+                        <PengaturJumlah
                           aria-describedby={inventoryError ? "menu-inventory-error" : undefined}
                           aria-invalid={Boolean(inventoryError)}
-                          className="mt-1 h-8 w-full rounded-[10px] border border-line px-3 text-sm text-ink max-md:text-base"
-                          inputMode="numeric"
-                          min="0"
-                          onChange={(event) => setInventoryQuantityDraft(event.target.value)}
-                          step="1"
-                          type="number"
-                          value={inventoryQuantityDraft}
+                          className="mt-1 flex"
+                          jumlah={Number(inventoryQuantityDraft) || 0}
+                          nama="porsi"
+                          onJumlah={(jumlah) => setInventoryQuantityDraft(String(jumlah))}
                         />
-                      </label>
+                      </div>
                       <label className="text-xs text-muted">
                         Lokasi
                         <DashboardSelect
                           className="mt-1 w-full"
-                          height={32}
                           id="menu-inventory-adjustment-location"
                           label="Lokasi penyesuaian stok"
                           onChange={(nextLocationId) => {
@@ -2150,7 +2088,6 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                         Alasan penyesuaian
                         <DashboardSelect
                           className="mt-1 w-full"
-                          height={32}
                           id="menu-inventory-adjustment-reason"
                           label="Alasan penyesuaian stok"
                           onChange={(value) => setInventoryAdjustmentReason(value as InventoryAdjustmentReason)}
@@ -2238,13 +2175,13 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                       <AnimatePopover.Portal>
                         <AnimatePopover.Content
                           align="start"
-                          className="z-30 w-[min(430px,calc(100vw-2rem))] rounded-2xl border border-[#dedede] bg-white p-3 shadow-[0_8px_24px_rgba(0,0,0,0.12)]"
+                          className={`z-30 w-[min(430px,calc(100vw-2rem))] p-3 ${gayaMelayang}`}
                           side="bottom"
                           sideOffset={4}
                         >
                           <div className="space-y-2">
                             {fields.barcodes.map((barcode, index) => (
-                              <div className="flex h-8 items-center gap-2 rounded-[10px] border border-line px-3 focus-within:border-[#767d76] focus-within:ring-2 focus-within:ring-accent/20" key={barcode.id}>
+                              <div className="flex h-8 max-md:h-10 items-center gap-2 rounded-[10px] border border-line px-3 focus-within:border-[#767d76] focus-within:ring-2 focus-within:ring-accent/20" key={barcode.id}>
                                 <label className="sr-only" htmlFor={`menu-barcode-${barcode.id}`}>Barcode {index + 1}</label>
                                 <input
                                   aria-describedby={errors.barcodes ? "menu-barcode-error" : undefined}
@@ -2260,7 +2197,6 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                                   <DashboardSelect
                                     appearance="inline-measurement"
                                     className="w-full"
-                                    height={32}
                                     id={`menu-barcode-type-${barcode.id}`}
                                     label={`Jenis barcode ${index + 1}`}
                                     onChange={(type) => update("barcodes", fields.barcodes.map((item) => item.id === barcode.id ? { ...item, type: type as BarcodeType } : item))}
@@ -2365,19 +2301,18 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                     <AnimatePopover.Portal>
                       <AnimatePopover.Content
                         align="start"
-                        className="z-30 w-[min(430px,calc(100vw-2rem))] rounded-2xl border border-[#dedede] bg-white p-3 shadow-[0_8px_24px_rgba(0,0,0,0.12)]"
+                        className={`z-30 w-[min(430px,calc(100vw-2rem))] p-3 ${gayaMelayang}`}
                         side="bottom"
                         sideOffset={4}
                       >
                       {fields.barcodes.map((barcode, index) => (
-                        <div className="mb-2 flex h-8 items-center gap-2 rounded-[10px] border border-line px-3" key={barcode.id}>
+                        <div className="mb-2 flex h-8 max-md:h-10 items-center gap-2 rounded-[10px] border border-line px-3" key={barcode.id}>
                           <label className="sr-only" htmlFor={`menu-barcode-off-${barcode.id}`}>Barcode {index + 1}</label>
                           <input aria-describedby={errors.barcodes ? "menu-barcode-off-error" : undefined} aria-invalid={Boolean(errors.barcodes)} className="h-8 min-w-0 flex-1 bg-transparent text-sm text-ink outline-none max-md:text-base" id={`menu-barcode-off-${barcode.id}`} maxLength={80} onChange={(event) => update("barcodes", fields.barcodes.map((item) => item.id === barcode.id ? { ...item, value: event.target.value } : item))} placeholder="Barcode" value={barcode.value} />
                           <div className="h-full w-[5.5rem] shrink-0 border-l border-line">
                             <DashboardSelect
                               appearance="inline-measurement"
                               className="w-full"
-                              height={32}
                               id={`menu-barcode-off-type-${barcode.id}`}
                               label={`Jenis barcode ${index + 1}`}
                               onChange={(type) => update("barcodes", fields.barcodes.map((item) => item.id === barcode.id ? { ...item, type: type as BarcodeType } : item))}
@@ -2430,7 +2365,7 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
                       <label className="block text-xs text-muted" htmlFor="menu-field-weight">Berat produk</label>
-                      <div className="mt-1 flex h-8 overflow-hidden rounded-[10px] border border-line focus-within:border-[#767d76] focus-within:ring-2 focus-within:ring-accent/20">
+                      <div className="mt-1 flex h-8 max-md:h-10 overflow-hidden rounded-[10px] border border-line focus-within:border-[#767d76] focus-within:ring-2 focus-within:ring-accent/20">
                         <input
                           aria-describedby={errors.weight ? "menu-weight-error" : undefined}
                           aria-invalid={Boolean(errors.weight)}
@@ -2447,7 +2382,6 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                           <DashboardSelect
                             appearance="inline-measurement"
                             className="w-[4.5rem] shrink-0"
-                            height={32}
                             id="menu-field-weightUnit"
                             label="Satuan berat"
                             onChange={(unit) => changeWeightUnit(unit as Fields["weightUnit"])}
@@ -2460,7 +2394,7 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                     </div>
                     <div>
                       <label className="block text-xs text-muted">Dimensi setelah dikemas</label>
-                      <div className="mt-1 flex h-8 min-w-0 items-center rounded-[10px] border border-line focus-within:border-[#767d76] focus-within:ring-2 focus-within:ring-accent/20">
+                      <div className="mt-1 flex h-8 max-md:h-10 min-w-0 items-center rounded-[10px] border border-line focus-within:border-[#767d76] focus-within:ring-2 focus-within:ring-accent/20">
                         {(["length", "width", "height"] as const).map((dimension, index) => (
                           <div className="flex min-w-0 flex-1 items-center" key={dimension}>
                             {index > 0 ? <span aria-hidden="true" className="px-1 text-xs text-muted">×</span> : null}
@@ -2488,7 +2422,6 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                           <DashboardSelect
                             appearance="inline-measurement"
                             className="w-[4.5rem] shrink-0"
-                            height={32}
                             id="menu-field-dimensionsUnit"
                             label="Satuan dimensi"
                             onChange={(unit) => changeDimensionsUnit(unit as Fields["dimensionsUnit"])}
@@ -2507,7 +2440,6 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                         Kemasan untuk satu menu
                         <DashboardSelect
                           className="mt-1 w-full"
-                          height={32}
                           id="menu-field-packageName"
                           label="Kemasan untuk satu menu"
                           onChange={(value) => update("packageName", value === noPackageValue ? "" : value)}
@@ -2524,7 +2456,6 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                       <div className="w-[11rem] shrink-0">
                         <DashboardSelect
                           className="w-full"
-                          height={32}
                           id="menu-field-originLocationId"
                           label="Dapur asal"
                           onChange={(value) => update("originLocationId", value)}
@@ -2552,14 +2483,14 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                         <AnimatePopover.Portal>
                           <AnimatePopover.Content
                             align="start"
-                            className="z-30 w-[min(360px,calc(100vw-2rem))] rounded-2xl border border-[#dedede] bg-white p-3 shadow-[0_8px_24px_rgba(0,0,0,0.12)]"
+                            className={`z-30 w-[min(360px,calc(100vw-2rem))] p-3 ${gayaMelayang}`}
                             side="bottom"
                             sideOffset={4}
                           >
                             <label className="block text-xs text-muted" htmlFor="menu-package-name-draft">
                               Nama kemasan
                               <input
-                                className="mt-1 h-8 w-full rounded-[10px] border border-line px-3 text-sm text-ink outline-none focus-visible:border-[#767d76] focus-visible:ring-2 focus-visible:ring-accent/20 max-md:text-base"
+                                className="mt-1 h-8 max-md:h-10 w-full rounded-[10px] border border-line px-3 text-sm text-ink outline-none focus-visible:border-[#767d76] focus-visible:ring-2 focus-visible:ring-accent/20 max-md:text-base"
                                 id="menu-package-name-draft"
                                 maxLength={120}
                                 onChange={(event) => setPackageDraftName(event.target.value)}
@@ -2613,7 +2544,7 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                         <AnimatePopover.Portal>
                           <AnimatePopover.Content
                             align="start"
-                            className="z-30 w-[min(380px,calc(100vw-2rem))] rounded-2xl border border-[#dedede] bg-white p-3 shadow-[0_8px_24px_rgba(0,0,0,0.12)]"
+                            className={`z-30 w-[min(380px,calc(100vw-2rem))] p-3 ${gayaMelayang}`}
                             side="bottom"
                             sideOffset={4}
                           >
@@ -2625,7 +2556,7 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                                 <input
                                   aria-describedby={errors.deliveryAreas ? "menu-area-error" : undefined}
                                   aria-invalid={Boolean(errors.deliveryAreas)}
-                                  className="h-8 min-w-0 flex-1 rounded-[10px] border border-line px-2.5 text-sm text-ink outline-none focus-visible:border-[#767d76] focus-visible:ring-2 focus-visible:ring-accent/20 max-md:text-base"
+                                  className="h-8 max-md:h-10 min-w-0 flex-1 rounded-[10px] border border-line px-2.5 text-sm text-ink outline-none focus-visible:border-[#767d76] focus-visible:ring-2 focus-visible:ring-accent/20 max-md:text-base"
                                   id="menu-field-deliveryArea"
                                   maxLength={80}
                                   onChange={(event) => setDeliveryAreaDraft(event.target.value)}
@@ -2693,7 +2624,7 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                         <AnimatePopover.Portal>
                           <AnimatePopover.Content
                             align="start"
-                            className="z-30 w-[min(280px,calc(100vw-2rem))] rounded-2xl border border-[#dedede] bg-white p-3 shadow-[0_8px_24px_rgba(0,0,0,0.12)]"
+                            className={`z-30 w-[min(280px,calc(100vw-2rem))] p-3 ${gayaMelayang}`}
                             side="bottom"
                             sideOffset={4}
                           >
@@ -2702,7 +2633,7 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                               <input
                                 aria-describedby={errors.hsCode ? "menu-hs-error" : undefined}
                                 aria-invalid={Boolean(errors.hsCode)}
-                                className="mt-1 h-8 w-full rounded-[10px] border border-line px-2.5 text-sm text-ink outline-none focus-visible:border-[#767d76] focus-visible:ring-2 focus-visible:ring-accent/20 max-md:text-base"
+                                className="mt-1 h-8 max-md:h-10 w-full rounded-[10px] border border-line px-2.5 text-sm text-ink outline-none focus-visible:border-[#767d76] focus-visible:ring-2 focus-visible:ring-accent/20 max-md:text-base"
                                 id="menu-field-hsCode"
                                 inputMode="numeric"
                                 maxLength={12}
@@ -2756,7 +2687,7 @@ export function MenuForm({ menuId }: { menuId?: string }) {
               <AnimateDropdownMenu.Portal>
                 <AnimateDropdownMenu.Content
                   align="end"
-                  className="group/status z-50 w-[min(320px,calc(100vw-2rem))] rounded-2xl border border-line bg-white p-1.5 text-ink shadow-[0_12px_28px_rgba(0,0,0,0.14)]"
+                  className={`group/status z-50 w-[min(320px,calc(100vw-2rem))] p-1.5 ${gayaMelayang}`}
                   sideOffset={4}
                 >
                   {menuStatusOptions.map((option) => (
@@ -2859,7 +2790,7 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                       <Combobox.List className="group/options max-h-72 overflow-y-auto p-1">
                         {(optionValue: string, index: number) => (
                           <Combobox.Item
-                            className="flex min-h-9 w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm text-ink outline-none data-[highlighted]:bg-[#f2f2f2] [&:not([data-highlighted])>[data-slot=item-highlight]]:invisible data-[selected]:bg-[#f2f2f2] group-has-data-[highlighted]/options:data-[selected]:not-data-[highlighted]:bg-transparent active:bg-[#e6e6e6]"
+                            className="flex min-h-9 max-md:min-h-10 w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-3 py-2 text-left text-sm text-ink outline-none data-[highlighted]:bg-[#f2f2f2] [&:not([data-highlighted])>[data-slot=item-highlight]]:invisible data-[selected]:bg-[#f2f2f2] group-has-data-[highlighted]/options:data-[selected]:not-data-[highlighted]:bg-transparent active:bg-[#e6e6e6]"
                             index={index}
                             key={optionValue}
                             value={optionValue}
@@ -2995,7 +2926,7 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                           const selected = fields.collections.includes(collection);
                           return (
                             <Combobox.Item
-                              className="flex min-h-10 w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-ink outline-none data-[highlighted]:bg-[#f2f2f2] [&:not([data-highlighted])>[data-slot=item-highlight]]:invisible data-[selected]:bg-[#f2f2f2] group-has-data-[highlighted]/options:data-[selected]:not-data-[highlighted]:bg-transparent active:bg-[#e6e6e6]"
+                              className="flex min-h-10 w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-left text-sm text-ink outline-none data-[highlighted]:bg-[#f2f2f2] [&:not([data-highlighted])>[data-slot=item-highlight]]:invisible data-[selected]:bg-[#f2f2f2] group-has-data-[highlighted]/options:data-[selected]:not-data-[highlighted]:bg-transparent active:bg-[#e6e6e6]"
                               index={index}
                               key={collection}
                               value={collection}
@@ -3030,7 +2961,7 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                             <input
                               aria-label="Nama koleksi baru"
                               autoFocus
-                              className="h-8 min-w-0 flex-1 rounded-[10px] border border-line px-2.5 text-sm outline-none focus-visible:border-[#767d76] focus-visible:ring-2 focus-visible:ring-accent/20 max-md:text-base"
+                              className="h-8 max-md:h-10 min-w-0 flex-1 rounded-[10px] border border-line px-2.5 text-sm outline-none focus-visible:border-[#767d76] focus-visible:ring-2 focus-visible:ring-accent/20 max-md:text-base"
                               maxLength={80}
                               onChange={(event) => setCollectionDraftName(event.target.value)}
                               onKeyDown={(event) => {
@@ -3053,7 +2984,7 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                           </div>
                         ) : (
                           <button
-                            className="flex min-h-10 w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 text-left text-[13px] font-medium text-ink transition-colors duration-100 hover:bg-[#f2f2f2] active:bg-[#e6e6e6] focus-visible:outline-2 focus-visible:outline-accent motion-reduce:transition-none"
+                            className="flex min-h-10 w-full cursor-pointer items-center gap-2 rounded-xl px-2.5 text-left text-[13px] font-medium text-ink transition-colors duration-100 hover:bg-[#f2f2f2] active:bg-[#e6e6e6] focus-visible:outline-2 focus-visible:outline-accent motion-reduce:transition-none"
                             onClick={() => {
                               setCollectionDraftName(collectionSearch.trim());
                               setCollectionSearch("");
@@ -3178,7 +3109,7 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                           <div className="border-t border-line px-3 py-3">
                             <p className="mb-2 text-xs text-muted">0 hasil</p>
                             <button
-                              className="flex min-h-9 w-full cursor-pointer items-center gap-2 rounded-lg px-2 text-left text-[13px] font-medium text-ink transition-colors duration-100 hover:bg-[#f2f2f2] active:bg-[#e6e6e6] focus-visible:outline-2 focus-visible:outline-accent motion-reduce:transition-none"
+                              className="flex min-h-9 max-md:min-h-10 w-full cursor-pointer items-center gap-2 rounded-xl px-2 text-left text-[13px] font-medium text-ink transition-colors duration-100 hover:bg-[#f2f2f2] active:bg-[#e6e6e6] focus-visible:outline-2 focus-visible:outline-accent motion-reduce:transition-none"
                               onClick={addTag}
                               type="button"
                             >
@@ -3198,7 +3129,7 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                       <Combobox.List className="group/options max-h-60 overflow-y-auto p-1">
                         {(tag: string, index: number) => (
                           <Combobox.Item
-                            className="flex min-h-9 w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm text-ink outline-none data-[highlighted]:bg-[#f2f2f2] [&:not([data-highlighted])>[data-slot=item-highlight]]:invisible data-[selected]:bg-[#f2f2f2] group-has-data-[highlighted]/options:data-[selected]:not-data-[highlighted]:bg-transparent active:bg-[#e6e6e6]"
+                            className="flex min-h-9 max-md:min-h-10 w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-3 py-2 text-left text-sm text-ink outline-none data-[highlighted]:bg-[#f2f2f2] [&:not([data-highlighted])>[data-slot=item-highlight]]:invisible data-[selected]:bg-[#f2f2f2] group-has-data-[highlighted]/options:data-[selected]:not-data-[highlighted]:bg-transparent active:bg-[#e6e6e6]"
                             index={index}
                             key={tag}
                             value={tag}
@@ -3259,8 +3190,11 @@ export function MenuForm({ menuId }: { menuId?: string }) {
 
       </form>
 
-      {historyOpen ? (
-        <Dialog buka judul="Riwayat inventaris" onTutup={() => setHistoryOpen(false)}>
+        <PanelSamping
+          buka={historyOpen}
+          judul="Riwayat inventaris"
+          onTutup={() => setHistoryOpen(false)}
+        >
           {menuInventoryHistory.length === 0 ? (
             <p className="py-5 text-sm text-muted">
               Belum ada penyesuaian stok untuk menu ini.
@@ -3290,8 +3224,7 @@ export function MenuForm({ menuId }: { menuId?: string }) {
               ))}
             </ol>
           )}
-        </Dialog>
-      ) : null}
+        </PanelSamping>
 
     </div>
   );

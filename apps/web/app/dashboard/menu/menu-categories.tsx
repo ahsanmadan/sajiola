@@ -23,15 +23,27 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import Image from "next/image";
 import Link from "next/link";
 import { toast } from "sonner";
-import { useEffect, useMemo, useRef, useState, type FormEvent, type RefObject } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { Dialog as AnimateDialog } from "@animate-ui/react/primitives/base-ui/dialog";
-import { Popover as RadixPopover } from "@animate-ui/react/primitives/radix-ui";
-import { Dialog as CategoryBulkDialog } from "@/components/animate-ui/dialog";
 import {
-  PageTransition,
-  PageTransitionShared,
-} from "@/components/animate-ui/components/page-transition";
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type FormEvent,
+  type RefObject,
+} from "react";
+import { flushSync } from "react-dom";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { Popover as RadixPopover } from "@animate-ui/react/primitives/radix-ui";
+import {
+  gayaMelayang,
+  gayaTombolLain,
+  gayaTombolUtama,
+  KonfirmasiDiTempat,
+} from "../components/bagian-formulir";
+import { IsianDiTempat } from "../components/isian-di-tempat";
+import { PanelSamping } from "../components/panel-samping";
+import { gayaIsian } from "../pengaturan/components/potongan";
 import {
   Button as AriaButton,
   Dialog as PopoverDialog,
@@ -169,7 +181,7 @@ function CategoryCombobox({
             <Combobox.List className="max-h-56 overflow-x-hidden overflow-y-auto p-2">
               {(optionValue: string, index: number) => (
                 <Combobox.Item
-                  className="flex min-h-8 w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-1.5 text-left text-sm text-ink outline-none data-[highlighted]:bg-[#f2f2f2] [&:not([data-highlighted])>[data-slot=item-highlight]]:invisible"
+                  className="flex min-h-8 max-md:min-h-10 w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-3 py-1.5 text-left text-sm text-ink outline-none data-[highlighted]:bg-[#f2f2f2] [&:not([data-highlighted])>[data-slot=item-highlight]]:invisible"
                   index={index}
                   key={optionValue}
                   value={optionValue}
@@ -282,7 +294,7 @@ function CategorySortCombobox({
             <Combobox.List className="p-2">
               {(optionValue: string, index: number) => (
                 <BaseCombobox.Item
-                  className="flex min-h-8 w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-1.5 text-left text-sm text-ink outline-none focus-visible:bg-[#f2f2f2] data-[highlighted]:bg-[#f2f2f2] [&:not([data-highlighted])>[data-slot=item-highlight]]:invisible active:bg-[#e6e6e6]"
+                  className="flex min-h-8 max-md:min-h-10 w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-3 py-1.5 text-left text-sm text-ink outline-none focus-visible:bg-[#f2f2f2] data-[highlighted]:bg-[#f2f2f2] [&:not([data-highlighted])>[data-slot=item-highlight]]:invisible active:bg-[#e6e6e6]"
                   index={index}
                   key={optionValue}
                   value={optionValue}
@@ -298,7 +310,7 @@ function CategorySortCombobox({
               {sortDirectionOptions.map((option) => (
                 <button
                   aria-pressed={sort.direction === option.value}
-                  className="flex min-h-8 w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-1.5 text-left text-sm text-ink outline-none transition-colors duration-100 hover:bg-[#f2f2f2] focus-visible:bg-[#f2f2f2] active:bg-[#e6e6e6] motion-reduce:transition-none"
+                  className="flex min-h-8 max-md:min-h-10 w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-3 py-1.5 text-left text-sm text-ink outline-none transition-colors duration-100 hover:bg-[#f2f2f2] focus-visible:bg-[#f2f2f2] active:bg-[#e6e6e6] motion-reduce:transition-none"
                   key={option.value}
                   onClick={() => {
                     onChange({
@@ -337,6 +349,8 @@ export function MenuCategories() {
   const [error, setError] = useState("");
   const [categoryInputOpen, setCategoryInputOpen] = useState(false);
   const [categoryToastPending, setCategoryToastPending] = useState(false);
+  /** Barisnya menyala sebentar supaya terlihat masuk ke mana. */
+  const [kategoriBaru, setKategoriBaru] = useState("");
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<CategoryFilter>("Semua");
   const [sort, setSort] = useState<CategorySort>({ key: "name", direction: "asc" });
@@ -381,32 +395,10 @@ export function MenuCategories() {
     if (!categoryToastPending) return;
     setCategoryToastPending(false);
     if (storageWarning) {
-      toast.warning(storageWarning, { position: "top-center" });
+      toast.warning(storageWarning);
       return;
     }
-    toast.success("Perubahan disimpan", {
-      position: "top-center",
-      duration: 2800,
-      icon: (
-        <span className="grid size-5 place-items-center rounded-full bg-[#4cc93d]">
-          <HugeiconsIcon
-            aria-hidden="true"
-            color="#101010"
-            icon={CheckIcon}
-            size={12}
-            strokeWidth={1.5}
-          />
-        </span>
-      ),
-      style: {
-        backgroundColor: "#101010",
-        border: "0",
-        borderRadius: "9999px",
-        boxShadow: "0 12px 28px rgba(0,0,0,0.24)",
-        color: "#f5f5f5",
-        padding: "12px 18px",
-      },
-    });
+    toast.success("Kategori ditambahkan");
   }, [categoryToastPending, storageWarning]);
 
   const menusByCategory = useMemo(() => {
@@ -609,6 +601,8 @@ export function MenuCategories() {
     setSaveViewName(initialName);
     setSaveViewError("");
     setViewNotice("");
+    // Fokus ditaruh di pemicunya dulu, supaya kembali ke sana setelah isian ditutup.
+    document.getElementById("category-save-trigger")?.focus();
     setDialogMode("saved-view");
     setSaveActionsOpen(false);
   }
@@ -630,6 +624,21 @@ export function MenuCategories() {
     setSaveActionsOpen(false);
   }
 
+  function bukaIsian() {
+    setName("");
+    setError("");
+    setCategoryInputOpen(true);
+  }
+
+  function tutupIsian(fokuskan = false) {
+    flushSync(() => {
+      setCategoryInputOpen(false);
+      setName("");
+      setError("");
+    });
+    if (fokuskan) document.getElementById("tambah-kategori")?.focus();
+  }
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const normalized = name.trim();
@@ -647,9 +656,8 @@ export function MenuCategories() {
     }
     clearNotice();
     setCategoryToastPending(true);
-    setName("");
-    setError("");
-    setCategoryInputOpen(false);
+    setKategoriBaru(normalized);
+    tutupIsian(true);
   }
 
   function submitSavedView(event: FormEvent<HTMLFormElement>) {
@@ -711,12 +719,7 @@ export function MenuCategories() {
   }
 
   return (
-    <AnimateDialog.Root
-      onOpenChange={(open) => {
-        if (!open) closeDialog();
-      }}
-      open={dialogMode === "saved-view"}
-    >
+    <>
       <div className="px-5 py-4 sm:px-6 sm:pb-5">
         <header className="flex min-h-7 flex-wrap items-center justify-between gap-4">
           <DashboardPageHeading
@@ -732,84 +735,81 @@ export function MenuCategories() {
             title="Kategori"
           />
           <div className="flex flex-col items-end">
-            <PageTransition
-              className="flex flex-col items-end"
-              effect="fade"
-              pageKey={categoryInputOpen ? "category-input" : "category-trigger"}
+            {/* Tombolnya sendiri yang melebar menjadi isian nama. */}
+            <motion.div
+              animate={{ width: categoryInputOpen ? 268 : "auto" }}
+              className={`h-7 max-w-full overflow-hidden rounded-full transition-[background-color,box-shadow] duration-300 max-md:h-10 motion-reduce:transition-none ${
+                categoryInputOpen
+                  ? error
+                    ? "bg-white shadow-[inset_0_0_0_1px_#a33535]"
+                    : "bg-white shadow-[inset_0_0_0_1px_#101010]"
+                  : "bg-black"
+              }`}
+              initial={false}
+              transition={{ duration: shouldReduceMotion ? 0 : 0.34, ease: [0.22, 1, 0.36, 1] }}
             >
-              <PageTransitionShared
-                className="inline-flex w-fit rounded-full"
-                name="category-add-control"
-              >
-            {categoryInputOpen ? (
-              <form
-                className="inline-flex h-[28px] min-h-[28px] max-h-[28px] max-w-full items-center gap-1.5 rounded-full border border-[#c9cdd0] bg-white py-0 pl-2.5 pr-px text-xs leading-none text-ink focus-within:border-[#767d76] focus-within:ring-2 focus-within:ring-accent/20"
-                noValidate
-                onBlur={(event) => {
-                  if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-                    setCategoryInputOpen(false);
-                    setName("");
-                    setError("");
-                  }
-                }}
-                onSubmit={submit}
-              >
-                <span className="shrink-0">Tambah kategori</span>
-                <span aria-hidden="true" className="h-4 w-px shrink-0 bg-[#d6d6d6]" />
-                <label className="sr-only" htmlFor="kategori-menu-name">Nama kategori</label>
-                <input
-                  aria-describedby={error ? "kategori-menu-error" : undefined}
-                  aria-invalid={Boolean(error)}
-                  autoComplete="off"
-                  autoFocus
-                  className="h-6 min-w-[6ch] border-0 bg-transparent p-0 text-xs text-ink outline-none focus:outline-none focus-visible:ring-0 max-md:text-base"
-                  id="kategori-menu-name"
-                  maxLength={80}
-                  onChange={(event) => {
-                    setName(event.target.value);
-                    setError("");
+              {categoryInputOpen ? (
+                <form
+                  className="flex h-full w-full items-center gap-0.5 pr-0.5 pl-3"
+                  noValidate
+                  onBlur={(event) => {
+                    // Nama yang sudah diketik tidak dibuang hanya karena klik di luar.
+                    if (!name.trim() && !event.currentTarget.contains(event.relatedTarget as Node | null)) tutupIsian();
                   }}
-                  onKeyDown={(event) => {
-                    if (event.key === "Escape") {
-                      setCategoryInputOpen(false);
-                      setName("");
-                      setError("");
-                    }
-                  }}
-                  value={name}
-                  style={{
-                    width: `${Math.max(7, name.length + 1)}ch`,
-                    maxWidth: "min(32ch, 40vw)",
-                  }}
-                />
-                <button
-                  aria-label="Tambah kategori"
-                  className={`grid size-6 shrink-0 cursor-pointer place-items-center rounded-full bg-black text-white transition-colors hover:bg-[#303030] active:bg-[#1a1a1a] disabled:cursor-not-allowed disabled:opacity-40 ${buttonMotion}`}
-                  disabled={!ready || !name.trim()}
-                  title="Tambah kategori"
-                  type="submit"
+                  onSubmit={submit}
                 >
-                  <HugeiconsIcon aria-hidden="true" color="currentColor" icon={Add01Icon} size={15} strokeWidth={1.5} />
-                </button>
-              </form>
-            ) : (
-              <AriaButton
-                aria-label="Tambah kategori"
-                className={`inline-flex h-[28px] min-h-[28px] max-h-[28px] cursor-pointer items-center gap-1.5 rounded-full border border-black bg-black px-3 text-xs leading-none text-white transition-colors hover:border-[#303030] hover:bg-[#303030] active:border-[#1a1a1a] active:bg-[#1a1a1a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50 ${buttonMotion}`}
-                isDisabled={!ready}
-                onPress={() => {
-                  setName("");
-                  setError("");
-                  setCategoryInputOpen(true);
-                }}
-                type="button"
-              >
-                <HugeiconsIcon aria-hidden="true" color="currentColor" icon={Add01Icon} size={14} strokeWidth={1.5} />
-                Tambah kategori
-              </AriaButton>
-            )}
-              </PageTransitionShared>
-            </PageTransition>
+                  <label className="sr-only" htmlFor="kategori-menu-name">Nama kategori</label>
+                  <motion.input
+                    animate={{ opacity: 1, x: 0 }}
+                    aria-describedby={error ? "kategori-menu-error" : undefined}
+                    aria-invalid={Boolean(error)}
+                    autoComplete="off"
+                    autoFocus
+                    className="h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-[13px] text-ink outline-none placeholder:text-[#6b756d] max-md:text-base"
+                    id="kategori-menu-name"
+                    initial={shouldReduceMotion ? false : { opacity: 0, x: 10 }}
+                    maxLength={80}
+                    onChange={(event) => {
+                      setName(event.target.value);
+                      setError("");
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === "Escape") tutupIsian(true);
+                    }}
+                    placeholder="Nama kategori"
+                    transition={{ duration: 0.3 }}
+                    value={name}
+                  />
+                  <button
+                    aria-label="Batal"
+                    className={`grid size-6 shrink-0 cursor-pointer place-items-center rounded-full text-muted transition-colors hover:bg-[#eee] hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-accent max-md:size-9 ${buttonMotion}`}
+                    onClick={() => tutupIsian(true)}
+                    type="button"
+                  >
+                    <HugeiconsIcon aria-hidden="true" color="currentColor" icon={Cancel01Icon} size={14} strokeWidth={1.5} />
+                  </button>
+                  <button
+                    aria-label="Simpan kategori"
+                    className={`grid size-6 shrink-0 cursor-pointer place-items-center rounded-full bg-black text-white transition-colors hover:bg-[#303030] focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white max-md:size-9 ${buttonMotion}`}
+                    disabled={!ready}
+                    type="submit"
+                  >
+                    <HugeiconsIcon aria-hidden="true" color="currentColor" icon={CheckIcon} size={14} strokeWidth={2} />
+                  </button>
+                </form>
+              ) : (
+                <AriaButton
+                  className={`inline-flex h-full cursor-pointer items-center gap-1.5 rounded-full bg-black px-3 text-xs leading-none font-medium whitespace-nowrap text-white transition-colors hover:bg-[#303030] active:bg-[#1a1a1a] focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-50`}
+                  id="tambah-kategori"
+                  isDisabled={!ready}
+                  onPress={bukaIsian}
+                  type="button"
+                >
+                  <HugeiconsIcon aria-hidden="true" color="currentColor" icon={Add01Icon} size={14} strokeWidth={1.5} />
+                  Tambah kategori
+                </AriaButton>
+              )}
+            </motion.div>
             {error ? (
               <p className="mt-1 max-w-64 text-right text-xs text-[#a33535]" id="kategori-menu-error" role="alert">
                 {error}
@@ -970,6 +970,7 @@ export function MenuCategories() {
                     <RadixPopover.Trigger asChild>
                       <button
                         aria-controls="category-save-actions"
+                        id="category-save-trigger"
                         aria-expanded={saveActionsOpen}
                         className={`flex h-7 cursor-pointer items-center gap-1.5 rounded-full border border-transparent px-3 text-xs leading-4 font-medium text-ink hover:border-[#d4d4d4] hover:bg-[#f2f2f2] active:bg-[#e9e9e9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                           saveActionsOpen ? "bg-[#f2f2f2]" : "bg-white"
@@ -983,8 +984,12 @@ export function MenuCategories() {
                     <RadixPopover.Portal>
                       <RadixPopover.Content
                         align="end"
-                        className="z-30 grid w-[min(360px,calc(100vw-2rem))] gap-1 rounded-xl border border-line bg-white p-1.5 shadow-[0_12px_40px_rgba(0,0,0,0.12)]"
+                        className={`z-30 grid w-[min(360px,calc(100vw-2rem))] gap-1 p-1.5 ${gayaMelayang}`}
                         id="category-save-actions"
+                        onCloseAutoFocus={(event) => {
+                          // Isian nama sudah memegang fokus.
+                          if (document.activeElement?.id === "kategori-view-name") event.preventDefault();
+                        }}
                         side="bottom"
                         sideOffset={4}
                       >
@@ -994,7 +999,7 @@ export function MenuCategories() {
                               ? "Control+S Meta+S"
                               : undefined
                           }
-                          className={`flex h-7 w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 text-left text-xs leading-4 text-ink outline-none hover:bg-[#f2f2f2] focus-visible:bg-[#f2f2f2] active:bg-[#e9e9e9] disabled:cursor-not-allowed disabled:text-muted disabled:hover:bg-white ${popupItemMotion}`}
+                          className={`flex h-7 max-md:h-10 w-full cursor-pointer items-center gap-2 rounded-xl px-2.5 text-left text-xs leading-4 text-ink outline-none hover:bg-[#f2f2f2] focus-visible:bg-[#f2f2f2] active:bg-[#e9e9e9] disabled:cursor-not-allowed disabled:text-muted disabled:hover:bg-white ${popupItemMotion}`}
                           disabled={!activeSavedView}
                           onClick={updateCurrentView}
                           type="button"
@@ -1010,7 +1015,7 @@ export function MenuCategories() {
                         </button>
                         <button
                           aria-keyshortcuts="Control+Shift+S Meta+Shift+S"
-                          className={`flex h-7 w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 text-left text-xs leading-4 text-ink outline-none hover:bg-[#f2f2f2] focus-visible:bg-[#f2f2f2] active:bg-[#e9e9e9] ${popupItemMotion}`}
+                          className={`flex h-7 max-md:h-10 w-full cursor-pointer items-center gap-2 rounded-xl px-2.5 text-left text-xs leading-4 text-ink outline-none hover:bg-[#f2f2f2] focus-visible:bg-[#f2f2f2] active:bg-[#e9e9e9] ${popupItemMotion}`}
                           onClick={() => openSavedViewDialog(currentViewSettings)}
                           type="button"
                         >
@@ -1046,7 +1051,7 @@ export function MenuCategories() {
               />
             </AriaButton>
             <AnimatePopover
-              className="z-30 w-[min(288px,calc(100vw-2rem))] rounded-xl border border-line bg-white p-3 shadow-lg"
+              className={`z-30 w-[min(288px,calc(100vw-2rem))] p-3 ${gayaMelayang}`}
               offset={8}
               placement="bottom end"
             >
@@ -1098,6 +1103,50 @@ export function MenuCategories() {
           </DialogTrigger>
         </div>
 
+        <form
+          className="relative z-20 mt-2 overflow-hidden rounded-xl"
+          noValidate
+          onSubmit={submitSavedView}
+        >
+          <IsianDiTempat
+            buka={dialogMode === "saved-view"}
+            footer={
+              <>
+                <button className={gayaTombolLain} onClick={closeDialog} type="button">
+                  Batal
+                </button>
+                <button className={gayaTombolUtama} disabled={!saveViewName.trim()} type="submit">
+                  Simpan tampilan
+                </button>
+              </>
+            }
+            judul="Simpan tampilan"
+            onTutup={closeDialog}
+          >
+            <label className="block text-[13px] font-medium text-ink" htmlFor="kategori-view-name">
+              Nama tampilan
+            </label>
+            <input
+              aria-describedby={saveViewError ? "kategori-view-error" : undefined}
+              aria-invalid={Boolean(saveViewError)}
+              autoComplete="off"
+              className={`${gayaIsian} mt-1.5 md:max-w-80`}
+              id="kategori-view-name"
+              maxLength={80}
+              onChange={(event) => {
+                setSaveViewName(event.target.value);
+                setSaveViewError("");
+              }}
+              value={saveViewName}
+            />
+            {saveViewError ? (
+              <p className="mt-2 text-xs text-[#a33535]" id="kategori-view-error" role="alert">
+                {saveViewError}
+              </p>
+            ) : null}
+          </IsianDiTempat>
+        </form>
+
         {savedViewsWarning ? (
           <p className="mt-2 text-xs text-[#795b08]" role="status">{savedViewsWarning}</p>
         ) : null}
@@ -1106,105 +1155,121 @@ export function MenuCategories() {
         ) : null}
 
         <div className="relative z-10">
-        <AnimatePresence>
+        <AnimatePresence onExitComplete={() => setBulkDialog(null)}>
           {selectedCategories.length > 0 ? (
             <motion.div
               aria-label="Pilihan kategori"
               animate={shouldReduceMotion ? { opacity: 1 } : { clipPath: "inset(0 0 0% 0)", y: 0 }}
-              className="absolute inset-x-0 -top-5 z-10 flex h-[84px] items-center gap-2 overflow-x-auto whitespace-nowrap rounded-b-[20px] border border-t-0 border-line bg-[#f8f9f8] pt-8 pr-3 pl-14 text-xs"
+              className={`absolute inset-x-0 -top-5 z-10 flex items-center gap-2 rounded-b-[20px] border border-t-0 border-line bg-[#f8f9f8] pt-8 pr-3 text-xs ${
+                bulkDialog === "delete" ? "min-h-[84px] pl-4" : "h-[84px] overflow-x-auto pl-14 whitespace-nowrap"
+              }`}
               exit={shouldReduceMotion ? { opacity: 0 } : { clipPath: "inset(0 0 100% 0)", y: -12 }}
               initial={shouldReduceMotion ? { opacity: 0 } : { clipPath: "inset(0 0 100% 0)", y: -12 }}
               role="group"
               transition={{ duration: 0.22, ease: [0.2, 0.8, 0, 1] }}
               key="category-selection-toolbar"
             >
-              <RadixPopover.Root open={selectionCountOpen} onOpenChange={setSelectionCountOpen}>
-                <RadixPopover.Trigger asChild>
+              {bulkDialog === "delete" ? (
+                <KonfirmasiDiTempat
+                  idPemicu="tindakan-kategori-massal"
+                  judul={`Hapus ${selectedCategories.length} kategori?`}
+                  keterangan="Masih pratinjau. Kategori dan menunya belum berubah."
+                  label="Hapus kategori"
+                  onBatal={() => setBulkDialog(null)}
+                  onSetuju={() => notifyCategoryAction("Hapus kategori")}
+                />
+              ) : (
+                <>
+                  <RadixPopover.Root open={selectionCountOpen} onOpenChange={setSelectionCountOpen}>
+                    <RadixPopover.Trigger asChild>
+                      <button
+                        aria-expanded={selectionCountOpen}
+                        className={`flex h-7 cursor-pointer items-center gap-1 rounded-full bg-[#f0f0f0] px-2.5 text-xs leading-4 font-medium text-ink hover:bg-[#e8e8e8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${buttonMotion}`}
+                        type="button"
+                      >
+                        {showSelectedOnly
+                          ? `Menampilkan ${selectedCategories.length} yang dipilih`
+                          : `${selectedCategories.length} dipilih`}
+                        <HugeiconsIcon aria-hidden="true" color="currentColor" icon={ChevronDownIcon} size={14} strokeWidth={1.5} />
+                      </button>
+                    </RadixPopover.Trigger>
+                    <RadixPopover.Portal>
+                      <RadixPopover.Content
+                        align="start"
+                        className={`z-30 min-w-44 p-1.5 ${gayaMelayang}`}
+                        side="bottom"
+                        sideOffset={4}
+                      >
+                        <button
+                          className={`flex h-7 max-md:h-10 w-full items-center rounded-xl px-2.5 text-left text-xs leading-4 text-ink hover:bg-[#f2f2f2] focus-visible:outline-2 focus-visible:outline-accent ${popupItemMotion}`}
+                          onClick={() => {
+                            clearSelection();
+                            setSelectionCountOpen(false);
+                          }}
+                          type="button"
+                        >
+                          Batal pilih semua
+                        </button>
+                      </RadixPopover.Content>
+                    </RadixPopover.Portal>
+                  </RadixPopover.Root>
                   <button
-                    aria-expanded={selectionCountOpen}
-                    className={`flex h-7 cursor-pointer items-center gap-1 rounded-full bg-[#f0f0f0] px-2.5 text-xs leading-4 font-medium text-ink hover:bg-[#e8e8e8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${buttonMotion}`}
+                    className={`inline-flex h-7 items-center rounded-full bg-[#f0f0f0] px-3 font-medium text-ink hover:bg-[#e8e8e8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${buttonMotion}`}
+                    onClick={() => setBulkDialog("edit")}
                     type="button"
                   >
-                    {showSelectedOnly
-                      ? `Menampilkan ${selectedCategories.length} yang dipilih`
-                      : `${selectedCategories.length} dipilih`}
-                    <HugeiconsIcon aria-hidden="true" color="currentColor" icon={ChevronDownIcon} size={14} strokeWidth={1.5} />
+                    Edit massal
                   </button>
-                </RadixPopover.Trigger>
-                <RadixPopover.Portal>
-                  <RadixPopover.Content
-                    align="start"
-                    className="z-30 min-w-44 rounded-xl border border-line bg-white p-1.5 shadow-lg"
-                    side="bottom"
-                    sideOffset={4}
-                  >
-                    <button
-                      className={`flex h-7 w-full items-center rounded-lg px-2.5 text-left text-xs leading-4 text-ink hover:bg-[#f2f2f2] focus-visible:outline-2 focus-visible:outline-accent ${popupItemMotion}`}
-                      onClick={() => {
-                        clearSelection();
-                        setSelectionCountOpen(false);
-                      }}
-                      type="button"
-                    >
-                      Batal pilih semua
-                    </button>
-                  </RadixPopover.Content>
-                </RadixPopover.Portal>
-              </RadixPopover.Root>
-              <button
-                className={`inline-flex h-7 items-center rounded-full bg-[#f0f0f0] px-3 font-medium text-ink hover:bg-[#e8e8e8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${buttonMotion}`}
-                onClick={() => setBulkDialog("edit")}
-                type="button"
-              >
-                Edit massal
-              </button>
-              <RadixPopover.Root open={bulkActionsOpen} onOpenChange={setBulkActionsOpen}>
-                <RadixPopover.Trigger asChild>
-                  <button
-                    aria-expanded={bulkActionsOpen}
-                    aria-label="Tindakan lainnya"
-                    className={`grid size-7 cursor-pointer place-items-center rounded-full bg-[#f0f0f0] text-ink hover:bg-[#e8e8e8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${buttonMotion}`}
-                    title="Tindakan lainnya"
-                    type="button"
-                  >
-                    <HugeiconsIcon aria-hidden="true" color="currentColor" icon={MoreHorizontalIcon} size={16} strokeWidth={1.5} />
-                  </button>
-                </RadixPopover.Trigger>
-                <RadixPopover.Portal>
-                  <RadixPopover.Content
-                    align="end"
-                    className="z-30 min-w-48 rounded-xl border border-line bg-white p-1.5 shadow-lg"
-                    side="bottom"
-                    sideOffset={4}
-                  >
-                    <button
-                      className={`flex h-7 w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 text-left text-xs leading-4 text-[#c0392b] hover:bg-[#fff2f0] focus-visible:outline-2 focus-visible:outline-accent ${popupItemMotion}`}
-                      onClick={() => {
-                        setBulkActionsOpen(false);
-                        setBulkDialog("delete");
-                      }}
-                      type="button"
-                    >
-                      <HugeiconsIcon aria-hidden="true" color="currentColor" icon={Delete01Icon} size={14} strokeWidth={1.5} />
-                      Hapus kategori
-                    </button>
-                  </RadixPopover.Content>
-                </RadixPopover.Portal>
-              </RadixPopover.Root>
-              <label className="ml-auto flex cursor-pointer select-none items-center gap-2 rounded-full px-2 py-1 text-xs text-ink hover:bg-white active:bg-[#eef0ee]">
-                <input
-                  checked={showSelectedOnly}
-                  className="peer sr-only"
-                  onChange={(event) => setShowSelectedOnly(event.target.checked)}
-                  role="switch"
-                  type="checkbox"
-                />
-                <span
-                  aria-hidden="true"
-                  className="relative h-5 w-9 rounded-full bg-[#d7d7d7] transition-colors after:absolute after:left-0.5 after:top-0.5 after:size-4 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:bg-black peer-checked:after:translate-x-4 peer-focus-visible:ring-2 peer-focus-visible:ring-accent/40 motion-reduce:transition-none motion-reduce:after:transition-none"
-                />
-                <span>Tampilkan semua yang dipilih</span>
-              </label>
+                  <RadixPopover.Root open={bulkActionsOpen} onOpenChange={setBulkActionsOpen}>
+                    <RadixPopover.Trigger asChild>
+                      <button
+                        aria-expanded={bulkActionsOpen}
+                        id="tindakan-kategori-massal"
+                        aria-label="Tindakan lainnya"
+                        className={`grid size-7 cursor-pointer place-items-center rounded-full bg-[#f0f0f0] text-ink hover:bg-[#e8e8e8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${buttonMotion}`}
+                        title="Tindakan lainnya"
+                        type="button"
+                      >
+                        <HugeiconsIcon aria-hidden="true" color="currentColor" icon={MoreHorizontalIcon} size={16} strokeWidth={1.5} />
+                      </button>
+                    </RadixPopover.Trigger>
+                    <RadixPopover.Portal>
+                      <RadixPopover.Content
+                        align="end"
+                        className={`z-30 min-w-48 p-1.5 ${gayaMelayang}`}
+                        side="bottom"
+                        sideOffset={4}
+                      >
+                        <button
+                          className={`flex h-7 max-md:h-10 w-full cursor-pointer items-center gap-2 rounded-xl px-2.5 text-left text-xs leading-4 text-[#c0392b] hover:bg-[#fff2f0] focus-visible:outline-2 focus-visible:outline-accent ${popupItemMotion}`}
+                          onClick={() => {
+                            setBulkActionsOpen(false);
+                            setBulkDialog("delete");
+                          }}
+                          type="button"
+                        >
+                          <HugeiconsIcon aria-hidden="true" color="currentColor" icon={Delete01Icon} size={14} strokeWidth={1.5} />
+                          Hapus kategori
+                        </button>
+                      </RadixPopover.Content>
+                    </RadixPopover.Portal>
+                  </RadixPopover.Root>
+                  <label className="ml-auto flex cursor-pointer select-none items-center gap-2 rounded-full px-2 py-1 text-xs text-ink hover:bg-white active:bg-[#eef0ee]">
+                    <input
+                      checked={showSelectedOnly}
+                      className="peer sr-only"
+                      onChange={(event) => setShowSelectedOnly(event.target.checked)}
+                      role="switch"
+                      type="checkbox"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="relative h-5 w-9 rounded-full bg-[#d7d7d7] transition-colors after:absolute after:left-0.5 after:top-0.5 after:size-4 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:bg-black peer-checked:after:translate-x-4 peer-focus-visible:ring-2 peer-focus-visible:ring-accent/40 motion-reduce:transition-none motion-reduce:after:transition-none"
+                    />
+                    <span>Tampilkan semua yang dipilih</span>
+                  </label>
+                </>
+              )}
             </motion.div>
           ) : null}
         </AnimatePresence>
@@ -1216,7 +1281,7 @@ export function MenuCategories() {
               <thead>
                 <tr className="bg-[#f3f4f3] text-muted">
                   <th className="w-10 rounded-l-lg px-3 py-2.5" scope="col">
-                    <span className="group relative z-20 grid size-8 shrink-0 grid-cols-1 grid-rows-1 place-items-center rounded-lg transition-colors hover:bg-[#f2f2f2] motion-reduce:transition-none">
+                    <span className={`group relative z-20 grid size-8 shrink-0 grid-cols-1 grid-rows-1 place-items-center rounded-lg transition-colors hover:bg-[#f2f2f2] motion-reduce:transition-none ${bulkDialog === "delete" ? "invisible" : ""}`}>
                       <input
                         aria-checked={sebagianTerpilih ? "mixed" : semuaTerpilih}
                         aria-label={`Pilih semua ${displayedCategories.length} kategori yang ditampilkan`}
@@ -1332,7 +1397,9 @@ export function MenuCategories() {
                     const high = Math.max(...prices);
                     return (
                     <tr
-                      className={`transition-colors motion-reduce:transition-none ${
+                      className={`tumpuk-baris transition-colors motion-reduce:transition-none ${
+                        category.name === kategoriBaru ? "baris-baru" : ""
+                      } ${
                         selectedIds.includes(category.id)
                           ? "bg-[#f1f2f1] hover:bg-[#ebedeb]"
                           : "hover:bg-[#fafbfa]"
@@ -1366,12 +1433,12 @@ export function MenuCategories() {
                       </td>
                       <th className="border-b border-line px-3 py-3 font-medium text-ink" scope="row">
                         <span className="flex items-center gap-3">
-                          <span aria-hidden="true" className="flex w-24 shrink-0 -space-x-3">
+                          <span aria-hidden="true" className="tumpuk relative h-11 w-28 shrink-0">
                             {(items.length ? items.slice(0, 3) : [null]).map((menu, index) =>
                               menu?.imageDataUrl ? (
-                                <Image alt="" className="size-10 rounded-lg border-2 border-white bg-[#f5f6f5] object-cover" height={40} key={menu.id} src={menu.imageDataUrl} unoptimized width={40} />
+                                <Image alt="" className="tumpuk-isi bg-[#f5f6f5] object-cover" height={44} key={menu.id} src={menu.imageDataUrl} style={{ "--i": index } as CSSProperties} unoptimized width={44} />
                               ) : (
-                                <span className={`grid size-10 place-items-center rounded-lg border-2 border-white text-muted ${menu ? "bg-[#f0f1f0]" : "bg-[#fafbfa]"}`} key={menu?.id ?? index}>
+                                <span className={`tumpuk-isi grid place-items-center text-muted ${menu ? "bg-[#e9ece9]" : "bg-[#f3f4f3]"}`} key={menu?.id ?? index} style={{ "--i": index } as CSSProperties}>
                                   <HugeiconsIcon color="currentColor" icon={RiceBowl01Icon} size={18} strokeWidth={1.5} />
                                 </span>
                               ),
@@ -1415,7 +1482,7 @@ export function MenuCategories() {
         </div>
         {ready && categories.length === 0 ? (
           <DaftarKosong
-            aksi={{ label: "Tambah kategori", onClick: () => setCategoryInputOpen(true) }}
+            aksi={{ label: "Tambah kategori", onClick: bukaIsian }}
             gambar="/assets/sajiola-empty-kategori.svg"
             judul="Belum ada kategori"
             keterangan="Tambahkan kategori untuk mengelompokkan menu."
@@ -1423,84 +1490,19 @@ export function MenuCategories() {
         ) : null}
         </section>
       </div>
-      <AnimateDialog.Portal>
-        <AnimateDialog.Backdrop className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px]" />
-        <AnimateDialog.Popup
-          className="fixed top-1/2 left-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[min(620px,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-[20px] border-0 bg-white p-5 shadow-[0_16px_48px_rgba(0,0,0,0.24)] focus:outline-none"
-          from="top"
-        >
-          <div className="flex items-start justify-between gap-4">
-            <AnimateDialog.Title className="text-[16px] leading-6 font-semibold text-[#101010]">
-              Simpan sebagai tampilan baru
-            </AnimateDialog.Title>
-            <AnimateDialog.Close
-              aria-label="Tutup"
-              className={`-mt-1 -mr-1 grid size-8 shrink-0 place-items-center rounded-full text-[#4a4a4a] hover:bg-[#f2f2f2] hover:text-[#101010] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#101010] ${buttonMotion}`}
-              type="button"
-            >
-              <HugeiconsIcon aria-hidden="true" color="currentColor" icon={Cancel01Icon} size={16} strokeWidth={1.5} />
-            </AnimateDialog.Close>
-          </div>
-          <AnimateDialog.Description className="sr-only">
-            Beri nama untuk tampilan kategori yang akan disimpan.
-          </AnimateDialog.Description>
-          <div className="mt-4">
-            <form id="menu-category-view-save-form" noValidate onSubmit={submitSavedView}>
-              <label className="block text-[13px] font-medium text-ink" htmlFor="kategori-view-name">
-                Nama tampilan
-                <input
-                  aria-describedby={saveViewError ? "kategori-view-error" : undefined}
-                  aria-invalid={Boolean(saveViewError)}
-                  autoComplete="off"
-                  autoFocus
-                  className="mt-1.5 h-9 w-full rounded-lg border border-line px-3 text-sm font-normal text-ink outline-none focus-visible:border-[#767d76] focus-visible:ring-2 focus-visible:ring-accent/20 max-md:text-base"
-                  id="kategori-view-name"
-                  maxLength={80}
-                  onChange={(event) => {
-                    setSaveViewName(event.target.value);
-                    setSaveViewError("");
-                  }}
-                  value={saveViewName}
-                />
-              </label>
-              {saveViewError ? (
-                <p className="mt-2 text-xs text-[#a33535]" id="kategori-view-error" role="alert">
-                  {saveViewError}
-                </p>
-              ) : null}
-            </form>
-          </div>
-          <div className="mt-5 flex justify-end gap-2">
-            <AnimateDialog.Close
-              className={`inline-flex h-8 items-center justify-center rounded-full border border-line bg-white px-3 text-sm font-medium text-ink hover:bg-[#f5f7f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${buttonMotion}`}
-              type="button"
-            >
-              Batal
-            </AnimateDialog.Close>
-            <button
-              className={`inline-flex h-8 items-center justify-center rounded-full bg-black px-3 text-sm font-medium text-white hover:bg-[#303030] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${buttonMotion}`}
-              disabled={!saveViewName.trim()}
-              form="menu-category-view-save-form"
-              type="submit"
-            >
-              Simpan tampilan
-            </button>
-          </div>
-        </AnimateDialog.Popup>
-      </AnimateDialog.Portal>
-      <CategoryBulkDialog
+      <PanelSamping
         buka={bulkDialog === "edit"}
         footer={
           <>
             <button
-              className={`inline-flex h-8 items-center justify-center rounded-full border border-line bg-white px-3 text-sm font-medium text-ink hover:bg-[#f5f7f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${buttonMotion}`}
+              className={gayaTombolLain}
               onClick={() => setBulkDialog(null)}
               type="button"
             >
               Batal
             </button>
             <button
-              className={`inline-flex h-8 items-center justify-center rounded-full bg-black px-3 text-sm font-medium text-white hover:bg-[#303030] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${buttonMotion}`}
+              className={gayaTombolUtama}
               onClick={() => notifyCategoryAction("Edit massal kategori")}
               type="button"
             >
@@ -1530,34 +1532,7 @@ export function MenuCategories() {
             </tbody>
           </table>
         </div>
-      </CategoryBulkDialog>
-      <CategoryBulkDialog
-        buka={bulkDialog === "delete"}
-        footer={
-          <>
-            <button
-              className={`inline-flex h-8 items-center justify-center rounded-full border border-line bg-white px-3 text-sm font-medium text-ink hover:bg-[#f5f7f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${buttonMotion}`}
-              onClick={() => setBulkDialog(null)}
-              type="button"
-            >
-              Batal
-            </button>
-            <button
-              className={`inline-flex h-8 items-center justify-center rounded-full bg-[#b42318] px-3 text-sm font-medium text-white hover:bg-[#982018] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${buttonMotion}`}
-              onClick={() => notifyCategoryAction("Hapus kategori")}
-              type="button"
-            >
-              Hapus kategori
-            </button>
-          </>
-        }
-        judul={`Hapus ${selectedCategories.length} kategori?`}
-        onTutup={() => setBulkDialog(null)}
-      >
-        <p className="text-sm text-muted">
-          Konfirmasi tampil sebagai preview. Penghapusan kategori dan penyesuaian menu belum mengubah data sampai backend dihubungkan.
-        </p>
-      </CategoryBulkDialog>
-    </AnimateDialog.Root>
+      </PanelSamping>
+    </>
   );
 }
