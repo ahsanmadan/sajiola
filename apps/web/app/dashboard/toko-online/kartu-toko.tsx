@@ -11,6 +11,7 @@ import {
 import Link from "next/link";
 import { toast } from "sonner";
 import { LIHAT_SAJA } from "@/app/_pelanggan/simpanan-halaman";
+import { alamatPublik } from "../../_usaha/pengaturan-usaha";
 import { alamatEditor, gerak } from "./gaya";
 import { Pratinjau } from "./pratinjau";
 
@@ -67,7 +68,7 @@ export function KartuToko({
           />
           <div className="min-w-0 basis-full">
             <h2 className="text-[18px] leading-6 font-semibold tracking-[-0.01em] wrap-anywhere @3xl:text-[20px] @3xl:leading-7">
-              sajiola.id{alamat}
+              {alamatPublik(alamat)}
             </h2>
             <p className="text-[13px] leading-5 text-white/90">{keterangan}</p>
           </div>
@@ -114,7 +115,7 @@ export function KartuToko({
                     </Menu.Item>
                     <Menu.LinkItem
                       className={isiMenu}
-                      render={<Link href="/dashboard/pengaturan" />}
+                      render={<Link href="/dashboard/pengaturan/domain" />}
                     >
                       <LinkSimple aria-hidden="true" size={16} />
                       Ubah alamat toko

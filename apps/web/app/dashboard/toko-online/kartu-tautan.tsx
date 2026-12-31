@@ -1,3 +1,4 @@
+import { alamatPublik } from "../../_usaha/pengaturan-usaha";
 import { GambarToko } from "@/app/_pelanggan/gambar";
 
 /** Perkiraan kartu yang muncul saat tautan dikirim di aplikasi chat. */
@@ -35,7 +36,7 @@ export function KartuTautan({
           {keterangan ? (
             <p className="line-clamp-2 text-[#4a4a4a]">{keterangan}</p>
           ) : null}
-          <p className="truncate text-[12px] text-[#616161]">sajiola.id{alamat}</p>
+          <p className="truncate text-[12px] text-[#616161]">{alamatPublik(alamat)}</p>
         </div>
       </div>
     </div>

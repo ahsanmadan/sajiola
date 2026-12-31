@@ -27,6 +27,11 @@ import {
   TombolPil,
 } from "../components/potongan";
 import { SubHalaman } from "../components/sub-halaman";
+import {
+  domainGratis,
+  muatPengaturanUsaha,
+  pengaturanAwal,
+} from "../../../_usaha/pengaturan-usaha";
 
 const daftarKebijakan = [
   {
@@ -70,7 +75,7 @@ export default function PengaturanKebijakan() {
   async function salinTautan() {
     try {
       await navigator.clipboard.writeText(
-        "sajiola.id/usaha/aisyah-food-healthy#kebijakan",
+        `https://${domainGratis((muatPengaturanUsaha() ?? pengaturanAwal).slug)}#kebijakan`,
       );
     } catch {
       // Clipboard bisa diblokir browser; umpan balik tetap ditampilkan.

@@ -24,6 +24,7 @@ import {
 import {
   ID_USAHA,
   muatPengaturanUsaha,
+  alamatPublik,
   pengaturanAwal,
 } from "../../../_usaha/pengaturan-usaha";
 import {
@@ -341,7 +342,7 @@ function PratinjauTautan({
         {keterangan ? (
           <p className="line-clamp-2 text-[#4a4a4a]">{keterangan}</p>
         ) : null}
-        <p className="truncate text-xs text-[#616161]">sajiola.id{alamat}</p>
+        <p className="truncate text-xs text-[#616161]">{alamatPublik(alamat)}</p>
       </div>
     </div>
   );

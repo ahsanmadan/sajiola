@@ -27,8 +27,9 @@ import {
   gayaIsian,
 } from "../components/potongan";
 import { SubHalaman } from "../components/sub-halaman";
+import { domainGratis, pengaturanAwal } from "../../../_usaha/pengaturan-usaha";
+import { useUsaha } from "../components/use-draf";
 
-const alamatAkun = "sajiola.id/usaha/aisyah-food-healthy/akun";
 
 export default function PengaturanPelanggan() {
   const [tampilan, setTampilan] = useState<"utama" | "autentikasi">("utama");
@@ -36,6 +37,7 @@ export default function PengaturanPelanggan() {
     "sesuaikan" | "tindakan" | null
   >(null);
   const [tersalin, setTersalin] = useState(false);
+  const alamatAkun = `${domainGratis(useUsaha()?.slug ?? pengaturanAwal.slug)}/akun`;
 
   async function salinAlamat() {
     try {
