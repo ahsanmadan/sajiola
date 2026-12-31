@@ -1,5 +1,7 @@
 "use client";
 
+import { Tick02Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
 import {
   useEffect,
@@ -15,12 +17,20 @@ import {
   ALASAN_MAKSIMAL,
   kodePesanan,
   pajakPesanan,
+  kelompokDari,
   perluKeputusan,
+  punyaAcara,
   putuskanPesanan,
   subtotalPesanan,
+  tahapBerikut,
+  tahapKini,
+  tahapPesanan,
+  tandaiTahap,
   totalPesanan,
+  urungkanTahap,
   type KeputusanPesanan,
   type Pesanan,
+  type Tahap,
 } from "../../_usaha/pesanan";
 import {
   angkaSaja,
@@ -39,19 +49,30 @@ export const formatWaktu = (nilai: string, opsi: Intl.DateTimeFormatOptions) =>
 export const jadwalKirim = (p: Pesanan) =>
   `${formatWaktu(`${p.tanggal}T00:00`, { dateStyle: "medium" })}, ${p.jam}`;
 
-export const labelStatus = (status: Pesanan["status"]) => (
+const warnaKelompok: Record<ReturnType<typeof kelompokDari>, string> = {
+  "Menunggu konfirmasi": "bg-[#fdf0d5] text-[#6b4700]",
+  Diterima: "bg-[#e3f3e6] text-[#14532d]",
+  Diproses: "bg-[#e6eef8] text-[#1e3f66]",
+  Selesai: "bg-[#eceeec] text-[#3d443f]",
+  Ditolak: "bg-[#fbe9e9] text-[#8e1f1f]",
+};
+
+export const labelStatus = (p: Pesanan) => (
   <span
-    className={`inline-flex whitespace-nowrap rounded-md px-2 py-1 text-xs font-medium ${
-      status === "Diterima"
-        ? "bg-[#e3f3e6] text-[#14532d]"
-        : status === "Ditolak"
-          ? "bg-[#fbe9e9] text-[#8e1f1f]"
-          : "bg-[#fdf0d5] text-[#6b4700]"
-    }`}
+    className={`inline-flex whitespace-nowrap rounded-md px-2 py-1 text-xs font-medium ${warnaKelompok[kelompokDari(p)]}`}
   >
-    {status}
+    {tahapKini(p) ?? p.status}
   </span>
 );
+
+const tombolTahap: Record<Tahap, string> = {
+  Dimasak: "Mulai masak",
+  "Siap dikirim": "Tandai siap dikirim",
+  "Dalam pengiriman": "Mulai kirim",
+  Terkirim: "Tandai terkirim",
+  "Siap diambil": "Tandai siap diambil",
+  Diambil: "Tandai diambil",
+};
 
 const isian =
   "mt-1 w-full rounded-[10px] border border-[#d8d8d8] bg-white px-3 py-2 text-sm text-ink outline-none focus:border-[#111] focus:ring-2 focus:ring-[#111]/10 aria-invalid:border-[#8e1f1f] max-md:text-base";
@@ -99,6 +120,8 @@ export function OrderDetail({
   const otomatis = menunggu && pesanan.status === "Diterima";
   const kurang = pesanan.ongkir === null ? "ongkir" : "DP";
   const labelTerima = otomatis ? `Isi ${kurang}` : "Terima pesanan";
+  const berikut = tahapBerikut(pesanan);
+  const kini = tahapKini(pesanan);
   const statusRef = useRef<HTMLDivElement>(null);
   const terimaRef = useRef<HTMLButtonElement>(null);
   const tolakRef = useRef<HTMLButtonElement>(null);
@@ -149,11 +172,45 @@ export function OrderDetail({
     }
   }
 
+  function ubahTahap(hasil: { galat: string | null }, kabar: string) {
+    setGalat(hasil.galat);
+    onBerubah();
+    kabarkanPerubahan();
+    if (!hasil.galat) toast.success(kabar);
+  }
+
+  function maju(tahap: Tahap) {
+    ubahTahap(
+      tandaiTahap(ID_USAHA, pesanan.id, tahap),
+      `Pesanan ${kodePesanan(pesanan)} ${tahap.toLowerCase()}.`,
+    );
+    // Tombolnya hilang setelah tahap terakhir.
+    if (tahap === tahapPesanan(pesanan).at(-1)) statusRef.current?.focus();
+  }
+
+  function urungkan(tahap: Tahap) {
+    ubahTahap(
+      urungkanTahap(ID_USAHA, pesanan.id, tahap),
+      `Tahap ${tahap.toLowerCase()} dibatalkan.`,
+    );
+    statusRef.current?.focus();
+  }
+
   return (
     <PanelSamping
       buka
       footer={
-        !menunggu ? null : aksi ? (
+        berikut ? (
+          <button
+            className={gayaTombolUtama}
+            key="tahap"
+            // Klik kedua dari klik ganda tidak boleh melewati satu tahap lagi.
+            onClick={(e) => (e.detail > 1 ? undefined : maju(berikut))}
+            type="button"
+          >
+            {tombolTahap[berikut]}
+          </button>
+        ) : !menunggu ? null : aksi ? (
           <>
             <button className={gayaTombolLain} onClick={batal} type="button">
               Batal
@@ -202,7 +259,7 @@ export function OrderDetail({
         ref={statusRef}
         tabIndex={-1}
       >
-        {labelStatus(pesanan.status)}
+        {labelStatus(pesanan)}
         <span>Belum dibayar</span>
         <span>
           Dipesan{" "}
@@ -212,6 +269,59 @@ export function OrderDetail({
           })}
         </span>
       </div>
+
+      {pesanan.status === "Diterima" && !menunggu && punyaAcara(pesanan) ? (
+        <Bagian judul="Progres">
+          <ol className="grid">
+            {tahapPesanan(pesanan).map((tahap, i, semua) => {
+              const waktu = pesanan.tahap?.[i];
+              return (
+                <li
+                  aria-current={tahap === kini ? "step" : undefined}
+                  className="relative flex min-h-9 gap-3 pb-2 last:min-h-0 last:pb-0"
+                  key={tahap}
+                >
+                  {i < semua.length - 1 ? (
+                    <span
+                      aria-hidden="true"
+                      className={`absolute top-3 bottom-[-4px] left-[7px] w-0.5 transition-colors duration-300 motion-reduce:transition-none ${pesanan.tahap?.[i + 1] ? "bg-accent" : "bg-line"}`}
+                    />
+                  ) : null}
+                  <span
+                    aria-hidden="true"
+                    className={`relative mt-0.5 grid size-4 shrink-0 place-items-center rounded-full border-2 transition-colors duration-300 motion-reduce:transition-none ${waktu ? "border-accent bg-accent text-white" : "border-[#c4cad3] bg-white text-transparent"}`}
+                  >
+                    <HugeiconsIcon icon={Tick02Icon} size={10} strokeWidth={3} />
+                  </span>
+                  <span className={waktu ? "" : "text-muted"}>
+                    {tahap}
+                    <span className="sr-only">{waktu ? ", sudah ditandai" : ", belum"}</span>
+                  </span>
+                  {waktu ? (
+                    <span className="ml-auto whitespace-nowrap text-muted">
+                      {formatWaktu(waktu, { dateStyle: "medium", timeStyle: "short" })}
+                    </span>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ol>
+          {kini ? (
+            <button
+              className={`${gayaTombolLain} mt-2`}
+              onClick={() => urungkan(kini)}
+              type="button"
+            >
+              Urungkan {kini.toLowerCase()}
+            </button>
+          ) : (
+            <p className="mt-2 text-muted">
+              Pembayaran belum tersedia, jadi pesanan bisa dimasak tanpa menunggu
+              pelunasan.
+            </p>
+          )}
+        </Bagian>
+      ) : null}
 
       <Bagian judul="Pemesan">
         <p>{pemesan.nama}</p>

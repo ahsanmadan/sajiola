@@ -12,7 +12,8 @@ import { useCallback, useEffect, useState } from "react";
 import { ID_USAHA } from "../../_usaha/pengaturan-usaha";
 import {
   muatPesanan,
-  statusPesanan,
+  kelompokDari,
+  kelompokPesanan,
   kodePesanan,
   totalPesanan,
   type Pesanan,
@@ -28,7 +29,7 @@ import {
 } from "./order-detail";
 import { PesananNavigation } from "./pesanan-navigation";
 
-const tampilanPesanan = ["Semua", ...statusPesanan] as const;
+const tampilanPesanan = ["Semua", ...kelompokPesanan] as const;
 
 type TampilanPesanan = (typeof tampilanPesanan)[number];
 
@@ -63,7 +64,7 @@ export function OrdersView() {
   const kunci = pencarian.trim().toLocaleLowerCase("id-ID");
   const tampil = (pesanan ?? []).filter(
     (p) =>
-      (tampilan === "Semua" || p.status === tampilan) &&
+      (tampilan === "Semua" || kelompokDari(p) === tampilan) &&
       [kodePesanan(p), p.pemesan.nama, ...p.paket.map((i) => i.nama)].some(
         (teks) => teks.toLocaleLowerCase("id-ID").includes(kunci),
       ),
@@ -186,13 +187,13 @@ export function OrdersView() {
                   <td>
                     <button
                       aria-label={`Rincian pesanan ${kodePesanan(p)}`}
-                      className="cursor-pointer rounded font-medium hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+                      className="cursor-pointer whitespace-nowrap rounded font-medium hover:underline focus-visible:outline-2 focus-visible:outline-accent"
                       type="button"
                     >
                       {kodePesanan(p)}
                     </button>
                   </td>
-                  <td>{labelStatus(p.status)}</td>
+                  <td>{labelStatus(p)}</td>
                   <td className="whitespace-nowrap">
                     {formatWaktu(p.dibuat, { dateStyle: "medium" })}
                   </td>
