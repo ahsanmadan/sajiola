@@ -6,6 +6,7 @@ import { useEffect, useRef } from "react";
 import { fokusTerang, judul, tepi } from "../../_pelanggan/gaya";
 import { JudulNaik } from "../../_pelanggan/gerak";
 import { kategoriDari } from "../bagian/kategori";
+import { nomorWa, tautanEmail, tautanTelepon } from "../bagian/kontak-toko";
 import { useEtalase } from "../bagian/konteks";
 
 const tautan = `inline-flex min-h-11 min-w-11 cursor-pointer items-center bg-[linear-gradient(currentColor,currentColor)] bg-[length:0%_2px] bg-[position:0_76%] bg-no-repeat text-left text-inherit no-underline transition-[background-size] duration-400 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:bg-[length:100%_2px] ${fokusTerang}`;
@@ -52,6 +53,21 @@ function NamaPenuh({ nama }: { nama: string }) {
 /** Kaki toko: tautan yang benar-benar ada, lalu nama toko selebar layar. */
 export function KakiEtalase({ nama, catatan }: { nama: string; catatan: string }) {
   const { toko, tersedia, saring, halamanLain } = useEtalase();
+  const { kontak, merek } = toko.aturan;
+  const wa = nomorWa(merek.whatsapp);
+  const hubungi = [
+    { label: kontak.telepon, href: tautanTelepon(kontak.telepon) },
+    { label: kontak.email, href: tautanEmail(kontak.email) },
+    { label: "WhatsApp", href: wa && `https://wa.me/${wa}` },
+    {
+      label: "Instagram",
+      href: merek.instagram && `https://www.instagram.com/${merek.instagram}`,
+    },
+    {
+      label: "TikTok",
+      href: merek.tiktok && `https://www.tiktok.com/@${merek.tiktok}`,
+    },
+  ].filter((h): h is { label: string; href: string } => Boolean(h.href));
   const kolom = [
     {
       judul: "Kategori",
@@ -114,7 +130,37 @@ export function KakiEtalase({ nama, catatan }: { nama: string; catatan: string }
             </li>
           </ul>
         </div>
+        {hubungi.length > 0 || kontak.alamat ? (
+          <div className="min-w-0">
+            <h2 className={`${judul} text-[1.25rem]`}>Hubungi kami</h2>
+            {kontak.alamat ? (
+              <p className="mt-3 max-w-[32ch] leading-relaxed whitespace-pre-line wrap-anywhere">
+                {kontak.alamat}
+              </p>
+            ) : null}
+            <ul className="mt-2 grid list-none justify-items-start p-0">
+              {hubungi.map((h) => (
+                <li className="max-w-full min-w-0" key={h.label}>
+                  <a
+                    className={`${tautan} wrap-anywhere`}
+                    href={h.href}
+                    {...(h.href.startsWith("https")
+                      ? { target: "_blank", rel: "noreferrer" }
+                      : {})}
+                  >
+                    {h.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
         <div className="max-sm:col-span-2 lg:justify-self-end">
+          {merek.slogan ? (
+            <p className={`${judul} mb-4 max-w-[20ch] text-[1.5rem] leading-tight`}>
+              {merek.slogan}
+            </p>
+          ) : null}
           <p className="max-w-[44ch] leading-relaxed">{catatan}</p>
           <p className="mt-5 flex items-center gap-2.5">
             Toko ini memakai

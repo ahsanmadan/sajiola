@@ -145,6 +145,18 @@ export function Etalase({
     return () => penjaga.disconnect();
   }, [judulTab, terkunci]);
 
+  // Alamat yang pernah dipakai toko ini diteruskan ke alamatnya sekarang.
+  const pindah =
+    siap && toko.slug !== slug && toko.aturan.slugLama.includes(slug)
+      ? slugHalaman
+        ? alamatHalaman(toko.slug, slugHalaman)
+        : alamatToko(toko.slug)
+      : null;
+  useEffect(() => {
+    if (pindah) window.location.replace(pindah);
+  }, [pindah]);
+
+  if (pindah) return <div className="min-h-dvh bg-white" />;
   if (siap && toko.slug !== slug) return <TokoTidakAda />;
   // Pemilik tetap bisa melihat dan mengatur tokonya selama toko privat.
   if (siap && (pratinjau ? pratinjau.kunci : terkunci)) {
