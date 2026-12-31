@@ -1,6 +1,3 @@
-// Contoh pilihan jam. Jam kirim yang sebenarnya diatur tiap usaha.
-export const opsiJamKirim = ["08:00", "09:30", "11:30", "14:00", "17:00"];
-
 /**
  * Pesan kesalahan jadwal kirim, atau `null` bila waktunya masih di depan.
  * shortcut: memakai jam perangkat pelanggan, ganti dengan zona waktu dan batas
