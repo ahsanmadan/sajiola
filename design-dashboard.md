@@ -27,7 +27,16 @@ Before creating a UI primitive, search these implementations and reuse the close
 | Empty list (no data yet) | `DaftarKosong` | `apps/web/app/dashboard/components/daftar-kosong.tsx` |
 | Static single-value select | `DashboardSelect` | `../components/dashboard-select`; wrapper at `apps/web/app/dashboard/components/dashboard-select.tsx` |
 | Searchable or multi-select combobox | Animate UI Base UI `Combobox` | `@animate-ui/react/primitives/base-ui/combobox`; examples in `menu-categories.tsx` and `menu-form.tsx` |
-| Dialog | Sajiola `Dialog` wrapper | `@/components/animate-ui/dialog` |
+| One or two short fields | `IsianDiTempat` | `components/isian-di-tempat.tsx`; opens directly below its trigger |
+| Long form or details | `PanelSamping` | `components/panel-samping.tsx`; right-side panel, full screen on phones |
+| Choosing menus | `PilihMenu` + `useLayarPenuh` | `menu/pilih-menu/pilih-menu.tsx`; full screen, modes `jumlah`, `banyak`, `satu` |
+| Permanent delete confirmation | `KonfirmasiDiTempat` | `components/bagian-formulir.tsx`; replaces the row or toolbar content |
+| Quantity | `PengaturJumlah` | `components/bagian-formulir.tsx`; minus, typed number, plus |
+| Rupiah amount | `IsianRupiah` | `components/bagian-formulir.tsx`; thousands separators while typing |
+| Date and time | `PilihTanggal`, `PilihJam` | `components/pilih-tanggal.tsx`, `components/pilih-jam.tsx` |
+| On/off switch | `Sakelar` | `pengaturan/components/potongan.tsx` |
+| Text field class | `gayaIsian`, `gayaTeksPanjang` | `pengaturan/components/potongan.tsx` |
+| Button and floating menu classes | `gayaTombolUtama`, `gayaTombolLain`, `gayaTombolHapus`, `gayaMelayang` | `components/bagian-formulir.tsx` |
 | Rich-text description | `MenuDescriptionEditor` | Dynamic import from `./menu-description-editor`; styles in `menu-description-editor.css` |
 | Page/shared-element transition | `PageTransition`, `PageTransitionShared` | `@/components/animate-ui/components/page-transition` |
 | Toast host | Existing dashboard `Toaster` | Mounted once by `apps/web/app/dashboard/layout.tsx`; do not add another page-level toaster |
@@ -41,7 +50,7 @@ The existing `DashboardShell` (`apps/web/app/dashboard/components/dashboard-shel
 
 - Use `DashboardSelect` for ordinary single-value choices. It wraps the authored Animate UI Select (`apps/web/components/animate-ui/select.tsx`).
 - Its actual variants are:
-  - default: 32px high, 10px radius;
+  - default: 32px high, 40px on phones, 10px radius. Do not pass `height`;
   - `appearance="menu-metadata"`: 28px high, pill-shaped, transparent until hover/open;
   - `appearance="inline-measurement"`: borderless, square, transparent.
 - For searchable, custom-rendered, or multi-value selection, use the Animate UI Base UI `Combobox` pattern from the approved files. Do not replace it with a native select or a different combobox library.
@@ -49,7 +58,14 @@ The existing `DashboardShell` (`apps/web/app/dashboard/components/dashboard-shel
 - In the Category **Opsi tampilan** popover, its sort and usage-filter combobox menus appear below the trigger (`side="bottom"`) with a 4px gap. Flip above when there is insufficient space below, and keep the popup above its parent overlay.
 - Every dashboard popover or floating action menu uses an existing Animate UI primitive (`Popover`, `DropdownMenu`, `Combobox`, or `DashboardSelect`); do not use raw `<details>` or hand-positioned panels. Popovers dismiss on outside pointer/focus and Escape; controlled popovers use `open`/`onOpenChange`, and actions that complete a task close their popover explicitly.
 - Keep one-line popup actions compact: 28px high (`h-7`), 12px text (`text-xs leading-4`), and `px-2.5` horizontal padding. Use `p-1.5`/`p-2.5`/`p-3` panel padding; reserve taller rows for controls that need a larger touch target, not simple menu actions.
-- Use the Sajiola `Dialog` API: `buka`, `onTutup`, `judul`, `children`, optional `footer`, optional `lebar`. Its default width is `min(620px, calc(100vw - 2rem))`; `lebar` uses `min(980px, calc(100vw - 2rem))`.
+- Do not open a centered modal. Pick the surface by content:
+  - one or two fields (note, discount, shipping, tags, reason): `IsianDiTempat`, right below the trigger. The trigger gets `aria-expanded`, and a second click closes it;
+  - long forms and details (new customer, address, order details, CSV import, bulk edit): `PanelSamping`;
+  - choosing menus: `PilihMenu`. The browser Back button closes only the picker, and the page keeps its values.
+- `PanelSamping` takes `buka`, `onTutup`, `judul`, `children`, optional `footer`, optional `lebar` (760px instead of 440px). Pass `buka={condition}` instead of mounting it conditionally, so the closing motion runs.
+- "Batal" discards the change. Keep a draft value while a field is open.
+- Deleting data that can be restored happens at once, with an "Urungkan" toast. Permanent deletion asks first with `KonfirmasiDiTempat`. Actions that are still previews must say so.
+- All floating menus use `gayaMelayang`: 16px radius, line border, one shadow. Their rows use a 12px radius and are at least 40px high on phones.
 - `AnimatePopover` and `AnimateDropdownMenu` are already used in the approved menu form. Prefer those established primitives over hand-built overlays when the same interaction is needed.
 
 `DashboardSelect` currently uses a 4px positioner offset and does not expose `alignItemWithTrigger`. The wrapper underneath defaults that option to `true`, which uses a special overlap alignment and can ignore side/alignment placement until it falls back. Keep the shared default unchanged, but set `alignItemWithTrigger={false}` for controls that need normal collision-aware placement so the popup can flip above the trigger near the viewport edge. Extend `DashboardSelect` to pass this existing option through; do not add a second select implementation.
@@ -59,7 +75,7 @@ Examples from the approved source:
 ```tsx
 import { DashboardSelect } from "../components/dashboard-select";
 import { Combobox } from "@animate-ui/react/primitives/base-ui/combobox";
-import { Dialog } from "@/components/animate-ui/dialog";
+import { PanelSamping } from "../components/panel-samping";
 
 <DashboardSelect
   appearance="menu-metadata"
@@ -71,14 +87,14 @@ import { Dialog } from "@/components/animate-ui/dialog";
   value={value}
 />
 
-<Dialog buka={open} onTutup={close} judul="Pilih menu" footer={footer}>
+<PanelSamping buka={open} onTutup={close} judul="Alamat" footer={footer}>
   {children}
-</Dialog>
+</PanelSamping>
 ```
 
 ### Components that are not shared yet
 
-- The approved pages do **not** expose a shared Button, Breadcrumb, Table, or unsaved-changes SaveBar component.
+- The approved pages do **not** expose a shared Breadcrumb, Table, or unsaved-changes SaveBar component.
 - Reuse their exact class recipes and interaction patterns rather than inventing a new visual variant. Do not claim a local pattern is a shared component.
 - The inline category combobox helper is page-local; use it as a reference, or use `DashboardSelect` / Animate UI `Combobox` as appropriate. Do not add another library.
 
@@ -99,7 +115,7 @@ Global tokens are defined in `apps/web/app/globals.css`:
 Approved screens also use Shopify-inspired neutrals locally (`#101010`, `#202223`, `#4a4a4a`, `#f2f2f2`, `#e5e5e5`). Keep those scoped to the matching component; do not create a new global palette.
 
 - `DashboardPageHeading` is the shared h1: `text-base`, `leading-[1.2]`, semibold, `tracking-[-0.025em]`.
-- Most dense table and form labels use 13px; ordinary body and dialog controls use 14px (`text-sm`); helper/error text uses 12px (`text-xs`).
+- Most dense table and form labels use 13px; ordinary body text uses 14px (`text-sm`); helper/error text uses 12px (`text-xs`).
 - The menu name field is intentionally large: 24px (`text-2xl`) with a 32px line-height.
 - A compact 28px button (`h-7`) uses 12px text (`text-xs`) with `leading-4`; use 14px icons for icon+label actions and 14–16px for icon-only actions. A 32px button (`h-8`) normally uses 14px text. The unsaved SaveBar is an observed exception: its text/buttons use 13px.
 - Give controls the padding already used by the approved recipes: compact text actions use `px-2.5` or `px-3`; icon-only controls are at least `size-7` with a 14–16px icon. Do not squeeze a label against the button edge.
@@ -114,7 +130,7 @@ Approved screens also use Shopify-inspired neutrals locally (`#101010`, `#202223
 
 - **List page heading:** the h1 starts 24px from the top of the window on desktop. Use `px-5 py-4 sm:px-6 sm:pb-5` with a `flex min-h-7 items-center` header, so the h1 lines up with the 28px buttons and stays put when there are none, or `bilahAtas` from `toko-online/gaya.ts` for the sticky Toko online bars. Pengaturan pages use their own frame, with the h1 at 44px; its sub-pages put a back button above the h1.
 - **Header buttons:** 28px (`h-7`).
-- **Page fields and selects:** 32px, 10px radius. Dialog fields stay 40px. Search boxes and the 24px name field keep their own size.
+- **Fields and selects:** 32px, 40px on phones, 10px radius, everywhere including panels. Search boxes and the 24px name field keep their own size.
 - **Create and edit pages:** breadcrumb only, no large title. The last breadcrumb item is the page h1.
 - **Empty list:** `DaftarKosong` with a 226px image, 16px semibold title, one 13px sentence, one 28px button. A search or filter without results stays plain text without an add button.
 - **Wording:** buttons that create data say "Tambah ...", never "Tambahkan ...". Create buttons in a page header carry a 14px plus icon. Sentences may still use "Tambahkan".
@@ -126,11 +142,10 @@ These are observed variants, not a new universal component scale:
 | --- | --- |
 | Compact list/header action | 28px high (`h-7`), pill-shaped; e.g. `menu-list.tsx` header actions |
 | Menu/category add action | 28px high, black pill; `menu-categories.tsx` add control |
-| Draft form primary/secondary actions | 32px high (`h-8`), rounded-full; constants in `draft-order-form.tsx` |
+| Form and panel actions | 32px high (`h-8`), 40px on phones, rounded-full; `gayaTombolUtama`, `gayaTombolLain` |
 | Small icon action | Usually 28px (`size-7`); some form header actions are 32px (`size-8`) |
 | `DashboardSelect` | 32px default; 28px for `menu-metadata` |
-| Form field and select on a page | 32px (`h-8`), 10px radius |
-| Field inside a dialog | 40px (`modalFieldClassName` in `draft-order-form.tsx`) |
+| Form field and select | 32px (`h-8`), 40px on phones, 10px radius |
 | Icon | Usually 14–16px for controls; 18–20px for page/title marks |
 
 Use the page’s existing container geometry:
@@ -144,15 +159,7 @@ Surfaces are page-specific. The draft order uses the Shopify container-radius CS
 
 ## Buttons and fields
 
-Draft order primary/secondary recipes are the concrete shared styling reference:
-
-```tsx
-const secondaryButtonClassName =
-  "inline-flex h-8 cursor-pointer items-center justify-center rounded-full border border-line bg-white px-3 text-sm font-medium text-ink transition-colors hover:bg-[#f5f5f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none";
-
-const primaryButtonClassName =
-  "inline-flex h-8 cursor-pointer items-center justify-center rounded-full bg-[#101010] px-3.5 text-sm font-medium text-white transition-colors hover:bg-[#303030] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:bg-[#d8d8d8] disabled:text-[#777] motion-reduce:transition-none";
-```
+Use `gayaTombolUtama`, `gayaTombolLain`, and `gayaTombolHapus` from `components/bagian-formulir.tsx` for form and panel actions: 32px high, 40px on phones, 13px text. List and page header actions stay 28px.
 
 - Keep visible labels associated with fields. When validation fails, use `aria-invalid`, connect the message with `aria-describedby`, and focus the first invalid field, as `menu-form.tsx` does.
 - Disabled buttons use `disabled:cursor-not-allowed` and visibly muted styles; do not communicate disabled state by color alone.
@@ -216,11 +223,26 @@ Use this exact shell/classes from `menu-form.tsx` rather than making a second sa
 </div>
 ```
 
+### Laporan (charts)
+
+- One bordered panel holds the four metric buttons and one chart. The pressed metric drives the chart; the sliding 2px `#2f7d4f` bar marks it. A `Tabel` toggle shows the same numbers as a table.
+- Charts are own SVG (`laporan/grafik.tsx`), no chart library. Current period is a 2px `#2f7d4f` line with a light area, the previous period is a flat `#e3e8e4` area behind it, and an unfinished last point is dotted. One y axis, hairline grid, 11px muted labels.
+- The plot is one tab stop (`role="slider"`): arrow keys move the crosshair. Tooltips are `#101010` with white text.
+- Two series use `#2f7d4f` and `#d9822b`, always with a legend and a visible total. `#b42318` is for failure only.
+- Ranked lists use a `#e3efe6` proportion bar behind each row. Values stay in ink, right-aligned, tabular.
+- Payment does not exist, so amounts are "nilai pesanan", never income. Sample data (`?contoh=1`) lives in memory only and always shows the `Data contoh` banner.
+
+### Notifikasi (inbox)
+
+- Rows come from `_usaha/notifikasi.ts`; only read ids are stored. Order: read toggle, 36px round type icon, title and one line of detail, action pill, time.
+- Unread is a green dot plus a semibold title. The whole row is one link; the dot is a separate button. Handled items show a check and never count as unread.
+- The sidebar badge counts unread items and stops at `9+`. After a change in the same tab, call `kabarkanPerubahan()`.
+
 ### Agentik
 
 - Centered `max-w-[1090px]` grid: main column plus a 280px rail that lists sources. The readiness headline is 26px; setup cards are one bordered carousel, at least 244px tall, with a transparent PNG from `public/assets/agentik/` bleeding past the top, right, and bottom edges.
 - The assistant is a sticky bottom bar (`assistant-bar.tsx`), max 640px wide, that expands into the conversation. Below 768px it is a button that opens a bottom drawer.
-- Use Animate UI Base UI primitives through `agentik-ui.tsx`: `DetailPanel` (popover on desktop, drawer on mobile) and `Picker` (combobox; pass `container` inside dialogs). Switch also comes from Animate UI.
+- Use Animate UI Base UI primitives through `agentik-ui.tsx`: `DetailPanel` (popover on desktop, drawer on mobile) and `Picker` (combobox). Switch also comes from Animate UI.
 - Below 640px the card art becomes a top banner, and the card responds to horizontal touch swipes.
 - Knowledge base lives on its own route with category sections and add-suggestion chips.
 - Do not list external channels until a real connector exists. Token Harbor is the model provider, not a channel connector.
@@ -255,12 +277,11 @@ Canonical menu-header structure:
 </div>
 ```
 
-## Toasts and dialogs
+## Toasts
 
 - The dashboard mounts one `Toaster` at `apps/web/app/dashboard/layout.tsx`; page code imports `toast` from `sonner`.
 - Successful local save pattern in `menu-form.tsx` and `menu-categories.tsx`: `toast.success("Perubahan disimpan", { position: "top-center", duration: 2800, ... })`, with the 20px green check badge and dark pill style from those files.
 - Storage problems use `toast.warning(storageWarning, { position: "top-center" })`. Unimplemented actions use a short top-center warning; never claim an unimplemented action succeeded.
-- Use `@/components/animate-ui/dialog` for shared dialog chrome. The wrapper supplies the backdrop, focus target, close button, 20px radius, shadow, and 200ms enter/exit. Put page-specific content and footer actions in its props.
 
 ## Agent checklist
 
