@@ -22,7 +22,7 @@ export function DashboardSelect({
   options,
   onChange,
   className = "w-full",
-  height = 32,
+  height,
   appearance = "default",
   disabled = false,
   alignItemWithTrigger = true,
@@ -64,12 +64,9 @@ export function DashboardSelect({
           id={id}
           style={{
             height: menuMetadata ? 28 : height,
-            borderRadius: menuMetadata ? 9999 : inlineMeasurement ? 0 : 10,
-            ...(menuMetadata || inlineMeasurement ? {} : { backgroundColor: "#fff" }),
             minWidth: 0,
             paddingLeft: menuMetadata || inlineMeasurement ? 8 : 10,
             paddingRight: inlineMeasurement ? 4 : menuMetadata ? 8 : 10,
-            fontSize: 13,
           }}
         >
           <Value
@@ -81,16 +78,10 @@ export function DashboardSelect({
           alignItemWithTrigger={alignItemWithTrigger}
           align="start"
           data-appearance={menuMetadata ? appearance : undefined}
-          className={
-            menuMetadata
-              ? "data-[appearance=menu-metadata]:rounded-2xl transition-[opacity,scale] duration-150 ease-out data-[starting-style]:opacity-0 data-[starting-style]:scale-[0.98] data-[ending-style]:opacity-0 data-[ending-style]:scale-[0.98] motion-reduce:transition-none"
-              : undefined
-          }
         >
           <Group>
             {items.map((option) => (
               <Item
-                className={menuMetadata ? "data-[appearance=menu-metadata]:rounded-lg" : undefined}
                 data-appearance={menuMetadata ? appearance : undefined}
                 key={option.value}
                 value={option.value}

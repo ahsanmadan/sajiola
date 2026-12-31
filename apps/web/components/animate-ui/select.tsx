@@ -54,7 +54,7 @@ function SelectTrigger({
       data-slot="select-trigger"
       data-size={size}
       className={cn(
-        "flex items-center justify-between gap-1.5 rounded-lg border border-[#d9d9d9] bg-[#f7f7f7] py-0 pr-2 pl-3 text-[13px] text-[#101010] select-none focus-visible:border-[#101010] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 data-[size=default]:h-8 data-[size=sm]:h-7 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 *:data-[slot=select-value]:line-clamp-1 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+        "flex items-center justify-between gap-1.5 rounded-[10px] border border-[#d8d8d8] bg-white py-0 pr-2.5 pl-3 text-[13px] text-[#101010] select-none hover:border-[#b5b5b5] focus-visible:border-[#111] focus-visible:ring-2 focus-visible:ring-[#111]/10 focus-visible:outline-none data-popup-open:border-[#111] disabled:cursor-not-allowed disabled:opacity-50 data-[size=default]:h-8 max-md:data-[size=default]:h-10 data-[size=sm]:h-7 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 *:data-[slot=select-value]:line-clamp-1 [&_svg]:pointer-events-none [&_svg]:shrink-0",
         "data-[appearance=inline-measurement]:rounded-none data-[appearance=inline-measurement]:border-0 data-[appearance=inline-measurement]:bg-transparent data-[appearance=inline-measurement]:px-1 data-[appearance=inline-measurement]:shadow-none data-[appearance=inline-measurement]:hover:bg-[#f2f2f2]",
         "data-[appearance=menu-metadata]:h-7 data-[appearance=menu-metadata]:rounded-full data-[appearance=menu-metadata]:border-transparent data-[appearance=menu-metadata]:bg-transparent data-[appearance=menu-metadata]:px-2 data-[appearance=menu-metadata]:hover:bg-[#f2f2f2] data-[appearance=menu-metadata]:aria-expanded:bg-[#f2f2f2] data-[appearance=menu-metadata]:focus-visible:ring-2 data-[appearance=menu-metadata]:focus-visible:ring-accent/40",
         menuMetadata
@@ -100,13 +100,13 @@ function SelectContent({
         align={align}
         alignOffset={alignOffset}
         alignItemWithTrigger={alignItemWithTrigger}
-        className="isolate z-50"
+        className="isolate z-[60]"
       >
         <SelectPrimitive.Popup
           data-slot="select-content"
           data-align-trigger={alignItemWithTrigger}
           className={cn(
-            "relative isolate z-50 max-h-(--available-height) w-(--anchor-width) min-w-36 origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-lg border border-[#e3e3e3] bg-white text-[13px] text-[#101010] shadow-md",
+            "relative isolate z-50 max-h-(--available-height) w-(--anchor-width) min-w-36 origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-2xl border border-line bg-white text-[13px] text-[#101010] shadow-[0_8px_32px_rgba(0,0,0,0.12)] transition-[opacity,scale] duration-150 ease-out data-[starting-style]:scale-[0.98] data-[starting-style]:opacity-0 data-[ending-style]:scale-[0.98] data-[ending-style]:opacity-0 motion-reduce:transition-none",
             className
           )}
           {...props}
@@ -135,7 +135,7 @@ function SelectItem({ className, children, ...props }: SelectPrimitive.Item.Prop
     <SelectPrimitive.Item
       data-slot="select-item"
       className={cn(
-        "relative flex w-full cursor-default items-center gap-1.5 rounded-md py-1 pr-8 pl-1.5 text-[13px] text-[#101010] outline-hidden select-none focus:bg-[#f2f2f2] data-highlighted:bg-[#f2f2f2] [&:not([data-highlighted])>[data-slot=item-highlight]]:invisible data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+        "relative flex w-full cursor-pointer items-center gap-1.5 rounded-xl py-1.5 pr-8 pl-2.5 max-md:min-h-10 text-[13px] text-[#101010] outline-hidden select-none focus:bg-[#f2f2f2] data-highlighted:bg-[#f2f2f2] [&:not([data-highlighted])>[data-slot=item-highlight]]:invisible data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0",
         className
       )}
       {...props}

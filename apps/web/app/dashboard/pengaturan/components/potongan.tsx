@@ -13,7 +13,11 @@ export const kartu =
   "rounded-[20px] shadow-[0_0_2px_rgba(0,0,0,0.24),0_2px_12px_rgba(0,0,0,0.02),0_4px_16px_rgba(0,0,0,0.02),0_4px_48px_rgba(0,0,0,0.02)]";
 
 export const gayaIsian =
-  "h-8 w-full rounded-[10px] border border-[#d9d9d9] bg-white px-3 text-[13px] leading-5 text-[#101010] placeholder:text-[#8a8a8a] focus-visible:border-[#101010] focus-visible:outline-none";
+  "h-8 w-full rounded-[10px] border border-[#d8d8d8] bg-white px-3 text-[13px] leading-5 text-[#101010] outline-none transition-colors placeholder:text-[#606060] hover:border-[#b5b5b5] focus:border-[#111] focus:ring-2 focus:ring-[#111]/10 aria-invalid:border-[#a33535] max-md:h-10 max-md:text-base motion-reduce:transition-none";
+
+/** Tinggi awalnya ditentukan pemakai lewat `min-h-*`. */
+export const gayaTeksPanjang =
+  "w-full resize-y rounded-[10px] border border-[#d8d8d8] bg-white px-3 py-2 text-[13px] leading-5 text-[#101010] outline-none transition-colors placeholder:text-[#606060] hover:border-[#b5b5b5] focus:border-[#111] focus:ring-2 focus:ring-[#111]/10 aria-invalid:border-[#a33535] max-md:text-base motion-reduce:transition-none";
 
 type Ikon = ComponentType<{ className?: string; size?: number }>;
 
@@ -79,6 +83,7 @@ export function Baris({
   kanan,
   panah = false,
   bawah,
+  buka,
   onClick,
 }: {
   ikon: Ikon;
@@ -87,6 +92,8 @@ export function Baris({
   kanan?: ReactNode;
   panah?: boolean;
   bawah?: ReactNode;
+  /** Diisi bila baris ini membuka isian di bawahnya. Panahnya ikut berputar. */
+  buka?: boolean;
   onClick?: () => void;
 }) {
   const isi = (
@@ -109,7 +116,9 @@ export function Baris({
         {panah ? (
           <CaretRight
             aria-hidden="true"
-            className="mt-0.5 shrink-0 text-[#4a4a4a]"
+            className={`mt-0.5 shrink-0 text-[#4a4a4a] transition-transform duration-200 motion-reduce:transition-none ${
+              buka === undefined ? "" : buka ? "-rotate-90" : "rotate-90"
+            }`}
             size={16}
           />
         ) : null}
@@ -121,7 +130,8 @@ export function Baris({
   if (onClick) {
     return (
       <button
-        className="block w-full px-4 py-[10px] text-left transition-colors hover:bg-[#fafafa] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#101010]"
+        aria-expanded={buka}
+        className="block w-full cursor-pointer px-4 py-[10px] text-left transition-colors hover:bg-[#fafafa] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#101010]"
         onClick={onClick}
         type="button"
       >
@@ -167,7 +177,7 @@ export const TombolPil = forwardRef<
   return (
     <button
       {...props}
-      className={`inline-flex h-7 items-center gap-1 rounded-full px-3 text-[13px] leading-5 font-semibold whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#101010] disabled:cursor-not-allowed disabled:border-transparent disabled:bg-[#e3e3e3] disabled:text-[#8a8a8a] ${
+      className={`inline-flex h-7 cursor-pointer items-center justify-center gap-1 rounded-full px-3 max-md:h-10 max-md:px-4 text-[13px] leading-5 font-semibold whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#101010] disabled:cursor-not-allowed disabled:border-transparent disabled:bg-[#e3e3e3] disabled:text-[#8a8a8a] ${
         gelap
           ? "bg-[#1a1a1a] text-white hover:bg-[#2e2e2e]"
           : garis

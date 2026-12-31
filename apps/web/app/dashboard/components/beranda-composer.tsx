@@ -87,7 +87,7 @@ function MenuTambahan({
       <AnimatePopover.Portal>
         <AnimatePopover.Content
           align="end"
-          className="z-20 w-64 rounded-xl border border-line bg-white p-2 shadow-[0_4px_16px_rgba(0,0,0,0.12)]"
+          className="z-20 w-64 rounded-2xl border border-line bg-white p-2 shadow-[0_8px_32px_rgba(0,0,0,0.12)]"
           side="top"
           sideOffset={8}
         >
