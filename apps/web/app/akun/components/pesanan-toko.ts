@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import {
   muatPesanan,
   kodePesanan,
+  punyaAcara,
+  tahapKini,
   totalPesanan,
   type Pesanan,
 } from "../../_usaha/pesanan";
@@ -22,9 +24,42 @@ const hariSingkat = new Intl.DateTimeFormat("id-ID", {
 
 const dua = (angka: number) => String(angka).padStart(2, "0");
 
+const tulisWaktu = (nilai: string) => {
+  const waktu = new Date(nilai);
+  return `${hariSingkat.format(waktu)}, ${dua(waktu.getHours())}:${dua(waktu.getMinutes())}`;
+};
+
+/** Dimasak lalu diantar atau diambil, mengikuti tahap yang ditandai pemilik. */
+function langkahDapur(p: Pesanan, kirim: string): LangkahTimeline[] {
+  const [masak, siap] = p.tahap ?? [];
+  const kini = tahapKini(p);
+  const sampai = kini === "Terkirim" || kini === "Diambil";
+  return [
+    {
+      judul: "Dimasak",
+      waktu: masak ? tulisWaktu(masak) : "Belum dimulai",
+      selesai: siap !== undefined,
+      aktif: kini === "Dimasak",
+    },
+    {
+      judul: p.ambil ? "Diambil" : "Diantar",
+      waktu: sampai
+        ? tulisWaktu(p.tahap!.at(-1)!)
+        : kini === "Siap diambil"
+          ? `Siap di ${p.ambil}`
+          : kini === "Siap dikirim"
+            ? `Siap dikirim, ${kirim}`
+            : kini === "Dalam pengiriman"
+              ? "Dalam perjalanan"
+              : kirim,
+      selesai: sampai,
+      aktif: siap !== undefined && !sampai,
+    },
+  ];
+}
+
 function kePesananRiwayat(p: Pesanan, idToko: string): RiwayatPesanan {
   const [pertama] = p.paket;
-  const dibuat = new Date(p.dibuat);
   const kirim = hariSingkat.format(new Date(`${p.tanggal}T00:00:00`));
   const judul =
     p.paket.length > 1
@@ -48,7 +83,7 @@ function kePesananRiwayat(p: Pesanan, idToko: string): RiwayatPesanan {
 
   const dipesan: LangkahTimeline = {
     judul: "Dipesan",
-    waktu: `${hariSingkat.format(dibuat)}, ${dua(dibuat.getHours())}:${dua(dibuat.getMinutes())}`,
+    waktu: tulisWaktu(p.dibuat),
     selesai: true,
   };
   const diantar: LangkahTimeline = {
@@ -82,9 +117,9 @@ function kePesananRiwayat(p: Pesanan, idToko: string): RiwayatPesanan {
         judul: "Dibayar",
         waktu: "Pembayaran belum tersedia",
         selesai: false,
-        aktif: true,
+        aktif: !p.tahap?.length,
       },
-      diantar,
+      ...(punyaAcara(p) ? langkahDapur(p, kirim) : [diantar]),
     );
   } else {
     timeline.push({
@@ -99,7 +134,7 @@ function kePesananRiwayat(p: Pesanan, idToko: string): RiwayatPesanan {
     kode: kodePesanan(p),
     toko: idToko,
     judul,
-    jenis: p.paket.some((i) => i.layanan !== "Langganan")
+    jenis: punyaAcara(p)
       ? "Katering Acara"
       : "Langganan",
     tanggalKirim: p.tanggal,
