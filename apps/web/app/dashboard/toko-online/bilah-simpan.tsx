@@ -1,6 +1,7 @@
 "use client";
 
-import { Check } from "@phosphor-icons/react";
+import { CheckIcon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import {
   AnimatePresence,
   motion,
@@ -9,9 +10,11 @@ import {
 } from "motion/react";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { fokus } from "./gaya";
-
-const tombol = `inline-flex h-8 cursor-pointer items-center rounded-full px-3.5 text-[13px] leading-5 font-semibold transition-colors max-md:h-11 ${fokus} focus-visible:outline-white`;
+import {
+  gayaKapsul,
+  gayaKapsulLain,
+  gayaKapsulUtama,
+} from "../components/kapsul-simpan";
 
 /**
  * Muncul saat ada perubahan. Selama belum disimpan, tautan ke halaman lain
@@ -70,40 +73,40 @@ export function BilahSimpan({
   }, [berubah, diam, gerakkan, kotak]);
 
   return createPortal(
-    <div className="pointer-events-none fixed inset-x-0 top-3 z-40 flex justify-center px-3">
+    <div className="pointer-events-none fixed inset-x-0 top-2 z-50 flex justify-center px-3">
       <AnimatePresence>
         {berubah || tersimpan ? (
           <motion.div
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: -80, opacity: 0 }}
-            initial={{ y: -80, opacity: 0 }}
+            animate={{ y: 0, scale: 1, opacity: 1 }}
+            exit={{ y: -60, scale: 0.75, opacity: 0, transition: { duration: diam ? 0 : 0.25 } }}
+            initial={{ y: -60, scale: 0.75, opacity: 0 }}
             transition={
               diam
                 ? { duration: 0 }
-                : { type: "spring", stiffness: 420, damping: 32 }
+                : { duration: 0.45, ease: [0.19, 0.91, 0.38, 1] }
             }
           >
             <div
               aria-label="Perubahan halaman"
-              className="pointer-events-auto flex min-h-12 flex-wrap items-center justify-center gap-2 rounded-full bg-[#1a1a1a] py-1.5 pr-2 pl-4 text-white shadow-[0_8px_32px_rgba(0,0,0,0.28)] focus:outline-2 focus:outline-offset-2 focus:outline-[#1a1a1a]"
+              className={`${gayaKapsul} pointer-events-auto focus:outline-2 focus:outline-offset-2 focus:outline-[#101010]`}
               ref={kotak}
               role="region"
               tabIndex={-1}
             >
               {berubah ? (
                 <>
-                  <p className="mr-2 text-[13px] leading-5">
-                    Perubahan belum disimpan
+                  <p className="mr-1.5 min-w-0 truncate text-[13px] font-medium">
+                    Perubahan yang belum disimpan
                   </p>
                   <button
-                    className={`${tombol} bg-white/15 hover:bg-white/25`}
+                    className={gayaKapsulLain}
                     onClick={onBuang}
                     type="button"
                   >
                     Buang
                   </button>
                   <button
-                    className={`${tombol} bg-white text-[#101010] hover:bg-[#e6e6e6]`}
+                    className={gayaKapsulUtama}
                     onClick={() => {
                       if (onSimpan()) setTersimpan(true);
                     }}
@@ -114,11 +117,13 @@ export function BilahSimpan({
                 </>
               ) : (
                 <p
-                  className="flex items-center gap-2 py-1.5 pr-2 text-[13px] leading-5"
+                  className="-ml-2 flex h-7 items-center gap-2 pr-3 text-[13px] font-medium"
                   role="status"
                 >
-                  <Check aria-hidden="true" size={16} weight="bold" />
-                  Tersimpan
+                  <span className="grid size-6 place-items-center rounded-full bg-[#5ed14c] text-[#101010]">
+                    <HugeiconsIcon aria-hidden="true" icon={CheckIcon} size={14} strokeWidth={2.2} />
+                  </span>
+                  Perubahan disimpan
                 </p>
               )}
             </div>

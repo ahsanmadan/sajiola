@@ -13,7 +13,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Dialog } from "@/components/animate-ui/dialog";
 import {
   Select,
   SelectContent,
@@ -47,14 +46,16 @@ import {
 } from "../../../_usaha/preferensi-toko";
 import { DaftarKosong } from "../../components/daftar-kosong";
 import { DashboardPageHeading } from "../../components/dashboard-page-heading";
+import { PanelSamping } from "../../components/panel-samping";
 import { alamatEditor, bilahAtas, fokus, gerak, pilAbu, pilHitam } from "../gaya";
 import { Status } from "./status";
+import { ikonHapus } from "@/components/ui/sonner";
 
 const saringan = ["Semua", "Terlihat", "Tersembunyi", "Draf"] as const;
 const urutan = ["Terbaru diubah", "Judul"] as const;
 const isiMenu =
-  "flex min-h-8 cursor-pointer items-center rounded-lg px-2 text-[13px] leading-5 text-[#101010] no-underline outline-none data-highlighted:bg-[#f2f2f2] max-md:min-h-11";
-const centang = "size-4 cursor-pointer accent-[#1a1a1a]";
+  "flex min-h-8 cursor-pointer items-center rounded-xl px-2.5 text-[13px] leading-5 text-[#101010] no-underline outline-none data-highlighted:bg-[#f2f2f2] max-md:min-h-11";
+const centang = "size-4";
 /** Bidang klik 44 px di ponsel untuk kotak centang. */
 const bidangCentang =
   "relative z-10 grid size-11 cursor-pointer place-items-center md:size-8";
@@ -170,6 +171,7 @@ export function DaftarHalaman() {
     // Menunggu barisnya selesai keluar, karena menu sempat mengembalikan fokus ke sana.
     window.setTimeout(() => tombolTambah.current?.focus(), 400);
     toast.success(`${dihapus.length} halaman dihapus`, {
+      icon: ikonHapus,
       action: {
         label: "Urungkan",
         onClick: () => {
@@ -462,7 +464,7 @@ export function DaftarHalaman() {
                                     className="z-50"
                                     sideOffset={6}
                                   >
-                                    <Menu.Popup className="min-w-44 rounded-xl border border-[#e3e3e3] bg-white p-1 shadow-[0_8px_24px_rgba(0,0,0,0.14)] outline-none">
+                                    <Menu.Popup className="min-w-44 rounded-2xl border border-line bg-white p-1 shadow-[0_8px_32px_rgba(0,0,0,0.12)] outline-none">
                                       <Menu.LinkItem
                                         className={`${isiMenu} md:hidden`}
                                         render={<Link href={editor} />}
@@ -542,7 +544,7 @@ export function DaftarHalaman() {
         )}
       </div>
 
-      <Dialog
+      <PanelSamping
         buka={tambah}
         judul="Tambah halaman"
         lebar
@@ -573,7 +575,7 @@ export function DaftarHalaman() {
             </li>
           ))}
         </ul>
-      </Dialog>
+      </PanelSamping>
     </MotionConfig>
   );
 }

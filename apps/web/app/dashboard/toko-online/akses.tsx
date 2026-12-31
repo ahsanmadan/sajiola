@@ -52,7 +52,7 @@ export function Akses({
           collisionPadding={16}
           sideOffset={6}
         >
-          <Popover.Popup className="w-[min(342px,calc(100vw-2rem))] rounded-[20px] border border-[#e3e3e3] bg-white p-3.5 text-[#101010] shadow-[0_8px_32px_rgba(0,0,0,0.16)] outline-none">
+          <Popover.Popup className="w-[min(342px,calc(100vw-2rem))] rounded-[20px] border border-line bg-white p-3.5 text-[#101010] shadow-[0_8px_32px_rgba(0,0,0,0.12)] outline-none">
             <Popover.Title className="sr-only">Akses toko</Popover.Title>
             <Isi akses={akses} alamat={alamat} onUbah={onUbah} />
           </Popover.Popup>

@@ -98,7 +98,7 @@ export function KartuToko({
               </Menu.Trigger>
               <Menu.Portal>
                 <Menu.Positioner align="end" className="z-50" sideOffset={6}>
-                  <Menu.Popup className="min-w-48 rounded-xl border border-[#e3e3e3] bg-white p-1 shadow-[0_8px_24px_rgba(0,0,0,0.14)] outline-none">
+                  <Menu.Popup className="min-w-48 rounded-2xl border border-line bg-white p-1 shadow-[0_8px_32px_rgba(0,0,0,0.12)] outline-none">
                     <Menu.LinkItem
                       className={isiMenu}
                       href={alamat}

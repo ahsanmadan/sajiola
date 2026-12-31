@@ -10,7 +10,7 @@ import {
 } from "@/app/(editor)/dashboard/toko-online/atur/bingkai";
 import type { Halaman } from "@/app/_pelanggan/halaman";
 import { gantiTema, temaAwal } from "@/app/_pelanggan/tema-awal";
-import { Dialog } from "@/components/animate-ui/dialog";
+import { PanelSamping } from "../components/panel-samping";
 import { alamatEditor, fokus, gerak, pilAbu } from "./gaya";
 
 type Tema = (typeof temaAwal)[number];
@@ -108,7 +108,7 @@ export function PilihTema({
         </li>
       </ul>
 
-      <Dialog
+      <PanelSamping
         buka={buka}
         footer={
           dibuka ? (
@@ -125,7 +125,7 @@ export function PilihTema({
         onTutup={() => setBuka(false)}
       >
         {dibuka ? (
-          <>
+          <div className="flex h-full min-h-80 flex-col">
             <div className="mb-3 max-w-60 max-md:hidden">
               <PilihanJajar
                 label="Ukuran layar"
@@ -140,7 +140,7 @@ export function PilihTema({
                 ]}
               />
             </div>
-            <div className="h-[min(60dvh,560px)] overflow-hidden rounded-xl border border-[#e3e3e3] bg-[#ebebeb]">
+            <div className="min-h-0 flex-1 overflow-hidden rounded-xl border border-[#e3e3e3] bg-[#ebebeb]">
               <Bingkai
                 alamat={alamat}
                 halaman={dibuka.halaman}
@@ -152,9 +152,9 @@ export function PilihTema({
                 pilihan={null}
               />
             </div>
-          </>
+          </div>
         ) : null}
-      </Dialog>
+      </PanelSamping>
     </section>
   );
 }

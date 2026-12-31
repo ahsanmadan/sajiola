@@ -1,4 +1,5 @@
-import { gayaIsian } from "../pengaturan/components/potongan";
+import { PilihTanggal } from "../components/pilih-tanggal";
+import { gayaIsian, gayaTeksPanjang } from "../pengaturan/components/potongan";
 
 /** Isian berlabel dengan penghitung dan pesan kesalahan di bawahnya. */
 export function Isian({
@@ -36,7 +37,6 @@ export function Isian({
     placeholder,
     value: nilai,
   };
-  const gaya = `${gayaIsian} max-md:h-11 max-md:text-[16px]`;
 
   return (
     <div>
@@ -53,8 +53,17 @@ export function Isian({
       {panjang ? (
         <textarea
           {...sifat}
-          className={`${gaya} min-h-20 resize-y py-1.5 max-md:h-24`}
+          className={`${gayaTeksPanjang} min-h-20`}
           onChange={(e) => onUbah(e.target.value)}
+        />
+      ) : type === "date" ? (
+        <PilihTanggal
+          describedBy={`${id}-bawah`}
+          id={id}
+          invalid={Boolean(galat)}
+          min={min}
+          nilai={nilai}
+          onUbah={onUbah}
         />
       ) : (
         <div className="flex items-center gap-1.5">
@@ -65,10 +74,9 @@ export function Isian({
           ) : null}
           <input
             {...sifat}
-            className={`${gaya} min-w-0 flex-1`}
-            min={min}
+            className={`${gayaIsian} min-w-0 flex-1`}
             onChange={(e) => onUbah(e.target.value)}
-            type={type}
+            type="text"
           />
         </div>
       )}

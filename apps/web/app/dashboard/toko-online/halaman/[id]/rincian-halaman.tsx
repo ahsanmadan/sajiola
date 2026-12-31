@@ -34,6 +34,7 @@ import { Isian } from "../../isian";
 import { KartuTautan } from "../../kartu-tautan";
 import { Pratinjau } from "../../pratinjau";
 import { Status } from "../status";
+import { ikonHapus } from "@/components/ui/sonner";
 
 const daftar = "/dashboard/toko-online/halaman";
 
@@ -135,6 +136,7 @@ export function RincianHalaman({ id }: { id: string }) {
     const dihapus = hapusHalamanLain(ID_USAHA, [id]);
     if (!dihapus) return penuhAtauDiblokir();
     toast.success("Halaman dihapus", {
+      icon: ikonHapus,
       action: {
         label: "Urungkan",
         onClick: () => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { Dialog } from "@/components/animate-ui/dialog";
+import { PanelSamping } from "@/app/dashboard/components/panel-samping";
 import {
   bisaTambah,
   definisiBagian,
@@ -24,9 +24,9 @@ export function TambahBagian({
   onPilih: (jenis: JenisBagian) => void;
 }) {
   return (
-    <Dialog buka={buka} judul="Tambah bagian" lebar onTutup={onTutup}>
+    <PanelSamping buka={buka} judul="Tambah bagian" lebar onTutup={onTutup}>
       <ul
-        className="m-0 grid list-none grid-cols-1 gap-3 p-0 min-[480px]:grid-cols-2 lg:grid-cols-4"
+        className="m-0 grid list-none grid-cols-1 gap-3 p-0 min-[480px]:grid-cols-2 md:grid-cols-3"
         style={variabelWarna(halaman.tema.warna)}
       >
         {jenisUntuk(halaman).map((j) => {
@@ -57,6 +57,6 @@ export function TambahBagian({
           );
         })}
       </ul>
-    </Dialog>
+    </PanelSamping>
   );
 }

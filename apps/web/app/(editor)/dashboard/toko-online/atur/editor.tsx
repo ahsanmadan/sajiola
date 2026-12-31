@@ -15,7 +15,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useReducer, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Dialog } from "@/components/animate-ui/dialog";
+import { IsianDiTempat } from "@/app/dashboard/components/isian-di-tempat";
 import { Toaster } from "@/components/ui/sonner";
 import {
   definisiBagian,
@@ -341,7 +341,7 @@ export function Editor() {
           <TombolIkon
             label={lain ? "Kembali ke rincian halaman" : "Kembali ke Toko online"}
             onClick={() =>
-              belumSimpan ? setKeluar(true) : router.push(kembali)
+              belumSimpan ? setKeluar(!keluar) : router.push(kembali)
             }
           >
             <ArrowLeft aria-hidden="true" size={18} />
@@ -471,6 +471,41 @@ export function Editor() {
           </button>
         </div>
       </header>
+      <IsianDiTempat
+        buka={keluar}
+        className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-[#d9d9d9] bg-white! px-4! py-3!"
+        judul="Simpan perubahan dulu?"
+        onTutup={() => setKeluar(false)}
+      >
+        <p className="min-w-0 flex-1 basis-64">
+          <span className="block font-semibold">Simpan perubahan dulu?</span>
+          Kalau keluar sekarang, perubahan yang belum disimpan hilang.
+        </p>
+        <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:*:flex-1">
+          <button
+            className={`${tombolPil} bg-[#1a1a1a] text-white hover:bg-[#2e2e2e] ${fokus}`}
+            onClick={() => {
+              if (simpanDraf()) router.push(kembali);
+            }}
+            type="button"
+          >
+            Simpan draf dan keluar
+          </button>
+          <Link
+            className={`${tombolPil} border border-[#8a8a8a] bg-white text-[#101010] no-underline hover:bg-[#f7f7f7] ${fokus}`}
+            href={kembali}
+          >
+            Keluar tanpa menyimpan
+          </Link>
+          <button
+            className={`${tombolPil} text-[#101010] hover:bg-[#f2f2f2] ${fokus}`}
+            onClick={() => setKeluar(false)}
+            type="button"
+          >
+            Batal
+          </button>
+        </div>
+      </IsianDiTempat>
 
       <main
         className={`grid min-h-0 flex-1 gap-0 p-0 lg:grid-cols-[20rem_minmax(0,1fr)] ${adaPanel ? "xl:grid-cols-[18.5rem_minmax(0,1fr)_20rem]" : ""}`}
@@ -612,35 +647,6 @@ export function Editor() {
         }}
         onTutup={() => setTambah(false)}
       />
-      <Dialog
-        buka={keluar}
-        footer={
-          <>
-            <Link
-              className={`${tombolPil} border border-[#8a8a8a] bg-white text-[#101010] no-underline hover:bg-[#f7f7f7] ${fokus}`}
-              href={kembali}
-            >
-              Keluar tanpa menyimpan
-            </Link>
-            <button
-              className={`${tombolPil} bg-[#1a1a1a] text-white hover:bg-[#2e2e2e] ${fokus}`}
-              onClick={() => {
-                if (simpanDraf()) router.push(kembali);
-              }}
-              type="button"
-            >
-              Simpan draf dan keluar
-            </button>
-          </>
-        }
-        judul="Simpan perubahan dulu?"
-        onTutup={() => setKeluar(false)}
-      >
-        <p>
-          Ada perubahan yang belum disimpan. Kalau keluar sekarang, perubahan
-          itu hilang.
-        </p>
-      </Dialog>
     </div>
   );
 }
