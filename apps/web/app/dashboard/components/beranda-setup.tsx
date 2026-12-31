@@ -160,7 +160,9 @@ const langkah: Langkah[] = [
   },
   {
     judul: "Pantau laporan usaha",
-    keterangan: "Lihat pesanan, langganan, dan pendapatan dari satu halaman.",
+    keterangan: "Lihat nilai pesanan, porsi, dan menu terlaris dari satu halaman.",
+    aksi: "Buka laporan",
+    href: "/dashboard/laporan",
     ilustrasi: [
       {
         src: "/assets/beranda-v2/report-kaca.png",
