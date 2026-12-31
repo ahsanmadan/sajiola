@@ -171,7 +171,8 @@ type MenuCatalogContextValue = Catalog & {
     previousTitle: string | undefined,
     selectedMenuIds: string[],
   ) => boolean;
-  addLocation: (name: string, isPrimary: boolean) => boolean;
+  /** Mengganti daftar lokasi. Lokasi lama tidak boleh hilang, stok merujuk ke sana. */
+  saveLocations: (locations: MenuLocation[]) => boolean;
   addMenu: (menu: Omit<MenuRecord, "id">, adjustments?: StockAdjustment[]) => MenuRecord;
   updateMenu: (id: string, menu: Omit<MenuRecord, "id">, adjustments?: StockAdjustment[]) => boolean;
   updateStocks: (
@@ -888,16 +889,19 @@ export function MenuCatalogProvider({ children }: { children: ReactNode }) {
     setReady(true);
   }, []);
 
+  /** Salah bila perubahannya tidak masuk ke simpanan browser. */
   function commit(next: Catalog, message = "") {
     setCatalog(next);
     setNotice(message);
-    if (!canWrite) return;
-    if (!writeCatalog(next)) {
+    if (!canWrite) return false;
+    const written = writeCatalog(next);
+    if (!written) {
       setCanWrite(false);
       setStorageWarning(
         "Penyimpanan browser penuh atau tidak tersedia. Perubahan hanya tersimpan selama halaman terbuka.",
       );
     }
+    return written;
   }
 
   function addCategory(name: string) {
@@ -1005,31 +1009,18 @@ export function MenuCatalogProvider({ children }: { children: ReactNode }) {
     return true;
   }
 
-  function addLocation(name: string, isPrimary: boolean) {
-    const normalized = name.trim();
+  function saveLocations(locations: MenuLocation[]) {
+    const read = locations.map(readLocation);
+    const names = new Set(read.map((item) => item?.name.toLocaleLowerCase("id-ID")));
     if (
-      !normalized ||
-      catalog.locations.some(
-        (location) => location.name.toLocaleLowerCase("id-ID") === normalized.toLocaleLowerCase("id-ID"),
-      )
+      read.some((item) => item === null) ||
+      names.size !== read.length ||
+      read.filter((item) => item?.isPrimary).length !== 1 ||
+      catalog.locations.some((old) => !read.some((item) => item?.id === old.id))
     ) {
       return false;
     }
-    const location = { id: createId(), name: normalized, isPrimary };
-    commit(
-      {
-        ...catalog,
-        locations: [
-          ...catalog.locations.map((current) => ({
-            ...current,
-            isPrimary: isPrimary ? false : current.isPrimary,
-          })),
-          location,
-        ],
-      },
-      "Lokasi ditambahkan.",
-    );
-    return true;
+    return commit({ ...catalog, locations: read as MenuLocation[] });
   }
 
   function addMenu(menu: Omit<MenuRecord, "id">, adjustments: StockAdjustment[] = []) {
@@ -1226,7 +1217,7 @@ export function MenuCatalogProvider({ children }: { children: ReactNode }) {
         addCategory,
         addCollection,
         saveCollection,
-        addLocation,
+        saveLocations,
         addMenu,
         updateMenu,
         updateStocks,

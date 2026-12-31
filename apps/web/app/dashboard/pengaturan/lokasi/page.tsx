@@ -1,710 +1,399 @@
 "use client";
 
 import {
-  CalendarCheck,
-  CaretUpDown,
-  Clock,
-  Columns,
-  MagnifyingGlass,
-  MapPin,
-  Plus,
-  Storefront,
-  Trash,
-} from "@phosphor-icons/react";
-import { Location01Icon } from "@hugeicons/core-free-icons";
+  Calendar03Icon,
+  Delete02Icon,
+  Location01Icon,
+  PlusSignIcon,
+  Store01Icon,
+} from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { useEffect, useState } from "react";
-import { toast } from "sonner";
-import { IsianDiTempat } from "../../components/isian-di-tempat";
+import { AnimatePresence, motion } from "motion/react";
+import { useState } from "react";
+import {
+  batasAturan,
+  muatAturan,
+  simpanAturan,
+  type HariLibur,
+  type LokasiUsaha,
+} from "../../../_usaha/aturan-usaha";
+import { tanggalIso } from "../../../_usaha/langganan";
+import { ID_USAHA } from "../../../_usaha/pengaturan-usaha";
+import { gayaTombolIkon } from "../../components/bagian-formulir";
 import { PilihJam } from "../../components/pilih-jam";
 import { PilihTanggal } from "../../components/pilih-tanggal";
-import { BidangPilih } from "../components/bidang-pilih";
-import { HalamanPengaturan } from "../components/halaman-pengaturan";
-import { MenuPilihan } from "../components/menu-pilihan";
+import { useMenuCatalog, type MenuLocation } from "../../menu/menu-catalog";
+import { BilahSimpan } from "../../toko-online/bilah-simpan";
+import { BarisUbah } from "../components/baris-ubah";
+import { HalamanPengaturan } from "../components/kerangka";
 import {
   Bagian,
-  Baris,
   Catatan,
   gayaIsian,
   gayaTeksPanjang,
   Kartu,
-  Lencana,
-  Pemisah,
   Sakelar,
   TombolPil,
 } from "../components/potongan";
-import { SubHalaman } from "../components/sub-halaman";
-import { useMenuCatalog } from "../../menu/menu-catalog";
-import { ikonHapus } from "@/components/ui/sonner";
+import { useDraf } from "../components/use-draf";
 
-type Lokasi = {
-  nama: string;
-  negara: string;
-  status: string;
-  utama: boolean;
-  alamat: string;
-};
+type Lokasi = LokasiUsaha & { utama: boolean };
 
-const lokasiAwal: Lokasi[] = [
-  {
-    nama: "Dapur utama",
-    negara: "Indonesia",
-    status: "Aktif",
-    utama: true,
-    alamat: "Belum diisi",
-  },
-];
-
+const NAMA_MAKSIMAL = 100;
+const halus = { duration: 0.32, ease: [0.22, 1, 0.36, 1] } as const;
+const jamTeks = (jam: string) => jam.replace(":", ".");
 const tulisTanggal = (tanggal: string) =>
   new Intl.DateTimeFormat("id-ID", { dateStyle: "full" }).format(
     new Date(`${tanggal}T12:00`),
   );
 
+function muatLokasi(daftar: MenuLocation[]) {
+  const { lokasi, libur } = muatAturan(ID_USAHA);
+  return {
+    lokasi: daftar.map(({ id, name, isPrimary }): Lokasi => {
+      const rincian = lokasi.find((l) => l.id === id);
+      return {
+        alamat: "",
+        ambil: false,
+        buka: "08:00",
+        tutup: "17:00",
+        ...rincian,
+        id,
+        nama: name,
+        utama: isPrimary,
+      };
+    }),
+    libur,
+  };
+}
+
+function periksa(l: Lokasi, semua: Lokasi[]): string | null {
+  const nama = l.nama.trim().toLocaleLowerCase("id-ID");
+  if (!nama) return "Isi nama lokasi.";
+  if (semua.some((x) => x.id !== l.id && x.nama.trim().toLocaleLowerCase("id-ID") === nama))
+    return "Nama lokasi ini sudah dipakai.";
+  if (!l.ambil) return null;
+  if (!l.alamat.trim()) return "Isi alamat, supaya pelanggan tahu ke mana mengambil.";
+  if (!l.buka || !l.tutup || l.buka >= l.tutup)
+    return "Jam tutup harus setelah jam buka.";
+  return null;
+}
+
+const tulis = (l: Lokasi) =>
+  [
+    l.alamat.trim() || "Alamat belum diisi",
+    l.ambil ? `bisa diambil sendiri pukul ${jamTeks(l.buka)} sampai ${jamTeks(l.tutup)}` : "",
+  ]
+    .filter(Boolean)
+    .join(", ");
+
 export default function PengaturanLokasi() {
-  const { addLocation, locations, ready } = useMenuCatalog();
-  const [daftar, setDaftar] = useState(lokasiAwal);
-  const [filter, setFilter] = useState("Semua");
-  const [cari, setCari] = useState("");
-  const [tampilan, setTampilan] = useState<"utama" | "tambah" | "detail">(
-    "utama",
+  const { locations, ready } = useMenuCatalog();
+  return (
+    <HalamanPengaturan ikon={Location01Icon} judul="Lokasi" sempit siap={ready}>
+      <IsiLokasi tersimpan={locations} />
+    </HalamanPengaturan>
   );
-  const [terpilih, setTerpilih] = useState<Lokasi>(lokasiAwal[0]);
-  const [dialog, setDialog] = useState<
-    "area" | "jam" | "alamat" | "hariLibur" | null
-  >(null);
-  const [daftarLibur, setDaftarLibur] = useState<
-    { tanggal: string; nama: string }[]
-  >([]);
-  const [tanggalLibur, setTanggalLibur] = useState("");
-  const [namaLibur, setNamaLibur] = useState("");
-  const [alamatDraf, setAlamatDraf] = useState("");
-  const [jamKerja, setJamKerja] = useState({ buka: "08:00", tutup: "17:00" });
-  const [jamDraf, setJamDraf] = useState(jamKerja);
-  const [namaBaru, setNamaBaru] = useState("");
-  const [alamatBaru, setAlamatBaru] = useState("");
-  const [dapurFisikBaru, setDapurFisikBaru] = useState(true);
-  const [utamaBaru, setUtamaBaru] = useState(false);
-  const [errorLokasi, setErrorLokasi] = useState("");
+}
 
-  useEffect(() => {
-    if (!ready) return;
-    const tersimpan: Lokasi[] = locations.map((lokasi) => ({
-      nama: lokasi.name,
-      negara: "Indonesia",
-      status: "Aktif",
-      utama: lokasi.isPrimary,
-      alamat: "Belum diisi",
-    }));
-    setDaftar(tersimpan);
-    setTerpilih(tersimpan.find((lokasi) => lokasi.utama) ?? tersimpan[0]);
-  }, [locations, ready]);
+function IsiLokasi({ tersimpan }: { tersimpan: MenuLocation[] }) {
+  const { saveLocations } = useMenuCatalog();
+  const { isi, ubah, berubah, buang, selesai } = useDraf(() => muatLokasi(tersimpan));
+  /** Lokasi yang sedang diubah, beserta daftar sebelum dibuka. */
+  const [buka, setBuka] = useState<{ id: string; lama: Lokasi[] } | null>(null);
+  const [galat, setGalat] = useState<string | null>(null);
+  const [baru, setBaru] = useState<string | null>(null);
 
-  const tampil = daftar.filter((item) => {
-    const cocokFilter = filter === "Semua" || item.status === filter;
-    const cocokCari = item.nama.toLowerCase().includes(cari.toLowerCase());
-    return cocokFilter && cocokCari;
-  });
+  if (!isi) return null;
+  const { lokasi, libur } = isi;
+  const pasang = (id: string, sebagian: Partial<Lokasi>) => {
+    setGalat(null);
+    ubah({ lokasi: lokasi.map((l) => (l.id === id ? { ...l, ...sebagian } : l)) });
+  };
 
-  function perbaruiTerpilih(nilai: Partial<Lokasi>) {
-    setTerpilih((lama) => ({ ...lama, ...nilai }));
-    setDaftar((semua) =>
-      semua.map((item) =>
-        item.nama === terpilih.nama ? { ...item, ...nilai } : item,
-      ),
-    );
+  /** Salah bila lokasi yang terbuka belum benar, jadi tetap terbuka. */
+  function tutup(): boolean {
+    const kini = buka && lokasi.find((l) => l.id === buka.id);
+    if (!kini) return true;
+    const pesan = periksa(kini, lokasi);
+    setGalat(pesan);
+    if (pesan) return false;
+    const lama = buka.lama.find((l) => l.id === kini.id);
+    setBaru(JSON.stringify(lama) === JSON.stringify(kini) ? null : kini.id);
+    setBuka(null);
+    return true;
   }
 
-  function alih(tujuan: NonNullable<typeof dialog>) {
-    setDialog((kini) => (kini === tujuan ? null : tujuan));
+  function batal() {
+    if (buka) ubah({ lokasi: buka.lama });
+    setGalat(null);
+    setBuka(null);
   }
 
-  function hapusLibur(urutan: number) {
-    const dihapus = daftarLibur[urutan];
-    setDaftarLibur((daftar) => daftar.filter((_, i) => i !== urutan));
-    toast(`${dihapus.nama} dihapus`, {
-      icon: ikonHapus,
-      action: {
-        label: "Urungkan",
-        onClick: () =>
-          setDaftarLibur((daftar) => daftar.toSpliced(urutan, 0, dihapus)),
-      },
+  function tambah() {
+    if (!tutup()) return;
+    const id = crypto.randomUUID();
+    setBuka({ id, lama: lokasi });
+    ubah({
+      lokasi: [
+        ...lokasi,
+        { id, nama: "", alamat: "", ambil: false, buka: "08:00", tutup: "17:00", utama: false },
+      ],
     });
   }
 
-  if (tampilan === "tambah") {
-    return (
-      <SubHalaman
-        induk="Lokasi"
-        judul="Tambah lokasi"
-        onKembali={() => setTampilan("utama")}
-      >
-        <Bagian judul="Detail lokasi">
-          <Kartu>
-            <div className="px-4 py-3">
-              <label
-                className="block text-[13px] leading-5 font-medium text-[#101010]"
-                htmlFor="nama-lokasi"
-              >
-                Nama lokasi
-              </label>
-              <input
-                className={`mt-1.5 ${gayaIsian}`}
-                id="nama-lokasi"
-                onChange={(e) => setNamaBaru(e.target.value)}
-                placeholder="Contoh: Dapur cabang"
-                type="text"
-                value={namaBaru}
-              />
-            </div>
-            <Pemisah />
-            <div className="px-4 py-3">
-              <label
-                className="block text-[13px] leading-5 font-medium text-[#101010]"
-                htmlFor="alamat-lokasi"
-              >
-                Alamat
-              </label>
-              <textarea
-                className={`mt-1.5 min-h-20 ${gayaTeksPanjang}`}
-                id="alamat-lokasi"
-                onChange={(e) => setAlamatBaru(e.target.value)}
-                placeholder="Belum diisi"
-                value={alamatBaru}
-              />
-            </div>
-          </Kartu>
-        </Bagian>
-
-        <Bagian judul="Dapur fisik">
-          <Kartu>
-            <Baris
-              ikon={Storefront}
-              judul="Dapur fisik"
-              keterangan="Tampilkan lokasi dapur ini di katalog publik dan saat checkout"
-              kanan={
-                <Sakelar
-                  checked={dapurFisikBaru}
-                  label="Dapur fisik"
-                  onChange={setDapurFisikBaru}
-                />
-              }
-            />
-            <Pemisah />
-            <Baris
-              ikon={Storefront}
-              judul="Gunakan sebagai dapur utama"
-              keterangan="Pesanan online diproses dari lokasi ini"
-              kanan={
-                <Sakelar
-                  checked={utamaBaru}
-                  label="Gunakan sebagai dapur utama"
-                  onChange={setUtamaBaru}
-                />
-              }
-            />
-          </Kartu>
-        </Bagian>
-
-        <div className="mt-6 flex justify-end gap-2">
-          <TombolPil garis onClick={() => setTampilan("utama")}>
-            Batal
-          </TombolPil>
-          <TombolPil
-            disabled={!namaBaru.trim()}
-            gelap
-            onClick={() => {
-              if (!namaBaru.trim()) return;
-              if (!addLocation(namaBaru, utamaBaru)) {
-                setErrorLokasi("Nama lokasi ini sudah digunakan.");
-                return;
-              }
-              setDaftar((semua) => [
-                ...semua.map((item) => ({
-                  ...item,
-                  utama: utamaBaru ? false : item.utama,
-                })),
-                {
-                  nama: namaBaru.trim(),
-                  negara: "Indonesia",
-                  status: "Aktif",
-                  utama: utamaBaru,
-                  alamat: alamatBaru.trim() || "Belum diisi",
-                },
-              ]);
-              setNamaBaru("");
-              setAlamatBaru("");
-              setUtamaBaru(false);
-              setErrorLokasi("");
-              setTampilan("utama");
-            }}
-          >
-            Simpan
-          </TombolPil>
-        </div>
-        {errorLokasi ? (
-          <p className="mt-2 text-[13px] text-red-700" role="alert">
-            {errorLokasi}
-          </p>
-        ) : null}
-      </SubHalaman>
-    );
-  }
-
-  if (tampilan === "detail") {
-    return (
-      <SubHalaman
-        aksi={
-          <>
-            <Lencana hijau>{terpilih.status}</Lencana>
-            {terpilih.utama ? <Lencana>Default</Lencana> : null}
-          </>
-        }
-        induk="Lokasi"
-        judul={terpilih.nama}
-        onKembali={() => {
-          setDialog(null);
-          setTampilan("utama");
-        }}
-      >
-        <Bagian judul="Alamat">
-          <Kartu>
-            <Baris
-              ikon={MapPin}
-              judul="Alamat"
-              keterangan={terpilih.alamat}
-              kanan={
-                <TombolPil
-                  aria-expanded={dialog === "alamat"}
-                  onClick={() => {
-                    setAlamatDraf(terpilih.alamat === "Belum diisi" ? "" : terpilih.alamat);
-                    alih("alamat");
-                  }}
-                >
-                  Ubah
-                </TombolPil>
-              }
-            />
-            <IsianDiTempat
-              buka={dialog === "alamat"}
-              judul="Ubah alamat"
-              onTutup={() => setDialog(null)}
-              footer={
-                <>
-                  <TombolPil garis onClick={() => setDialog(null)}>
-                    Batal
-                  </TombolPil>
-                  <TombolPil
-                    gelap
-                    onClick={() => {
-                      perbaruiTerpilih({ alamat: alamatDraf.trim() || "Belum diisi" });
-                      setDialog(null);
-                    }}
-                  >
-                    Simpan
-                  </TombolPil>
-                </>
-              }
-            >
-              <label
-                className="block text-[13px] leading-5 font-medium text-[#101010]"
-                htmlFor="ubah-alamat"
-              >
-                Alamat lengkap
-              </label>
-              <textarea
-                className={`mt-1.5 min-h-24 ${gayaTeksPanjang}`}
-                id="ubah-alamat"
-                onChange={(e) => setAlamatDraf(e.target.value)}
-                placeholder="Belum diisi"
-                value={alamatDraf}
-              />
-              <Catatan>Penyimpanan alamat belum tersedia (TBD).</Catatan>
-            </IsianDiTempat>
-          </Kartu>
-        </Bagian>
-
-        <Bagian judul="Dapur fisik">
-          <Kartu>
-            <Baris
-              ikon={Storefront}
-              judul="Tampilkan lokasi dapur fisik ini"
-              keterangan="Tampilkan di katalog publik dan saat checkout"
-              kanan={<Sakelar label="Tampilkan lokasi dapur fisik ini" />}
-            />
-          </Kartu>
-          {terpilih.utama ? (
-            <Catatan className="mt-3">
-              Ini adalah lokasi default Anda. Untuk mengubah dapur utama, pilih
-              lokasi utama lain terlebih dahulu.
-            </Catatan>
-          ) : null}
-        </Bagian>
-
-        <Bagian judul="Metode penyerahan">
-          <Kartu>
-            <Baris
-              ikon={MapPin}
-              judul="Pengantaran"
-              kanan={<Lencana hijau>Aktif</Lencana>}
-            />
-            <Pemisah />
-            <Baris
-              ikon={Storefront}
-              judul="Ambil sendiri"
-              kanan={<Lencana>Nonaktif</Lencana>}
-            />
-            <Pemisah />
-            <Baris
-              ikon={MapPin}
-              judul="Kurir eksternal"
-              kanan={<Lencana>Nonaktif</Lencana>}
-            />
-          </Kartu>
-        </Bagian>
-
-        <Bagian judul="Jam operasional">
-          <Kartu>
-            <Baris
-              ikon={Clock}
-              judul="Jam operasional"
-              keterangan={`${jamKerja.buka || "Belum diisi"} sampai ${jamKerja.tutup || "belum diisi"}. Dipakai untuk jadwal pengantaran dan pengambilan`}
-              kanan={
-                <TombolPil
-                  aria-expanded={dialog === "jam"}
-                  onClick={() => {
-                    setJamDraf(jamKerja);
-                    alih("jam");
-                  }}
-                >
-                  Atur
-                </TombolPil>
-              }
-            />
-            <IsianDiTempat
-              buka={dialog === "jam"}
-              judul="Jam operasional"
-              onTutup={() => setDialog(null)}
-              footer={
-                <>
-                  <TombolPil garis onClick={() => setDialog(null)}>
-                    Batal
-                  </TombolPil>
-                  <TombolPil
-                    gelap
-                    onClick={() => {
-                      setJamKerja(jamDraf);
-                      setDialog(null);
-                    }}
-                  >
-                    Simpan
-                  </TombolPil>
-                </>
-              }
-            >
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <label
-                    className="block text-[13px] leading-5 font-medium text-[#101010]"
-                    htmlFor="jam-buka"
-                  >
-                    Jam buka
-                  </label>
-                  <PilihJam
-                    className="mt-1.5"
-                    id="jam-buka"
-                    nilai={jamDraf.buka}
-                    onUbah={(jam) => setJamDraf((nilai) => ({ ...nilai, buka: jam }))}
-                  />
-                </div>
-                <div>
-                  <label
-                    className="block text-[13px] leading-5 font-medium text-[#101010]"
-                    htmlFor="jam-tutup"
-                  >
-                    Jam tutup
-                  </label>
-                  <PilihJam
-                    className="mt-1.5"
-                    id="jam-tutup"
-                    nilai={jamDraf.tutup}
-                    onUbah={(jam) => setJamDraf((nilai) => ({ ...nilai, tutup: jam }))}
-                  />
-                </div>
-              </div>
-              <Catatan>Jadwal per hari belum ditetapkan (TBD).</Catatan>
-            </IsianDiTempat>
-          </Kartu>
-        </Bagian>
-
-      </SubHalaman>
-    );
+  function simpan() {
+    if (!tutup()) return false;
+    const berhasil =
+      saveLocations(
+        lokasi.map((l) => ({ id: l.id, name: l.nama.trim(), isPrimary: l.utama })),
+      ) && simpanAturan(ID_USAHA, { lokasi, libur });
+    if (berhasil) setBaru(null);
+    return selesai(berhasil);
   }
 
   return (
-    <HalamanPengaturan
-      ikon={
-        <HugeiconsIcon
-          aria-hidden="true"
-          color="currentColor"
-          icon={Location01Icon}
-          size={20}
-          strokeWidth={1.5}
-        />
-      }
-      judul="Lokasi"
-    >
+    <>
       <Bagian
-        judul="Semua lokasi"
-        keterangan="Menggunakan 1 dari 2 lokasi aktif yang tersedia"
         aksi={
-          <TombolPil onClick={() => setTampilan("tambah")}>
-            <Plus aria-hidden="true" size={14} weight="bold" />
+          <TombolPil onClick={tambah}>
+            <HugeiconsIcon aria-hidden="true" icon={PlusSignIcon} size={14} strokeWidth={2} />
             Tambah lokasi
           </TombolPil>
         }
+        judul="Dapur dan tempat ambil"
+        keterangan="Stok menu dicatat per lokasi. Lokasi yang bisa didatangi pelanggan tampil di checkout."
       >
         <Kartu>
-          <div className="flex items-center gap-3 px-3 py-2">
-            <MenuPilihan
-              pilihan={["Semua", "Aktif", "Nonaktif"].map((opsi) => ({
-                label: opsi,
-                onPilih: () => setFilter(opsi),
-              }))}
-              pemicu={(props) => (
-                <button
-                  {...props}
-                  className="inline-flex items-center gap-1 rounded-lg px-1 py-0.5 text-[13px] leading-5 font-medium text-[#101010] hover:bg-[#f7f7f7] focus-visible:outline-2 focus-visible:outline-[#101010]"
-                  type="button"
-                >
-                  {filter}
-                  <CaretUpDown aria-hidden="true" size={14} />
-                </button>
-              )}
-            />
-            <div className="flex min-w-0 flex-1 items-center gap-1.5 text-[13px] leading-5 text-[#4a4a4a]">
-              <MagnifyingGlass aria-hidden="true" size={16} />
-              <input
-                aria-label="Cari dan filter lokasi"
-                className="min-w-0 flex-1 bg-transparent text-[13px] leading-5 text-[#101010] outline-none placeholder:text-[#4a4a4a]"
-                onChange={(e) => setCari(e.target.value)}
-                placeholder="Cari dan filter"
-                type="search"
-                value={cari}
-              />
-            </div>
-            <Columns
-              aria-hidden="true"
-              className="shrink-0 text-[#4a4a4a]"
-              size={18}
-            />
-          </div>
-
-          <div className="px-1 pb-1">
-            <div className="grid grid-cols-[minmax(0,1fr)_120px] items-center gap-3 rounded-lg bg-[#f7f7f7] px-3 py-2 text-[13px] leading-5 font-medium text-[#4a4a4a]">
-              <span className="flex items-center gap-1">
-                Lokasi
-                <span aria-hidden="true">↑</span>
-              </span>
-              <span>Status</span>
-            </div>
-            {tampil.length === 0 ? (
-              <p className="px-3 py-3 text-[13px] leading-5 text-[#4a4a4a]">
-                Tidak ada lokasi yang cocok.
-              </p>
-            ) : (
-              tampil.map((item) => (
-                <button
-                  className="grid w-full grid-cols-[minmax(0,1fr)_120px] items-center gap-3 rounded-lg px-3 py-3 text-left transition-colors hover:bg-[#fafafa] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#101010]"
-                  key={item.nama}
-                  onClick={() => {
-                    setDialog(null);
-                    setTerpilih(item);
-                    setTampilan("detail");
-                  }}
-                  type="button"
-                >
-                  <span className="min-w-0">
-                    <span className="block truncate text-[13px] leading-5 text-[#101010]">
-                      {item.nama}
-                    </span>
-                    <span className="block text-[13px] leading-5 text-[#4a4a4a]">
-                      {item.negara}
-                    </span>
-                  </span>
-                  <span>
-                    <Lencana hijau={item.status === "Aktif"}>
-                      {item.status}
-                    </Lencana>
-                  </span>
-                </button>
-              ))
-            )}
-          </div>
-        </Kartu>
-      </Bagian>
-
-      <Bagian
-        judul="Area pengantaran"
-        keterangan="Atur wilayah yang dilayani kurir dari dapur Anda"
-        info
-      >
-        <Kartu>
-          <Baris
-            ikon={MapPin}
-            judul="Area pengantaran"
-            keterangan="Belum diatur"
-            kanan={
-              <TombolPil aria-expanded={dialog === "area"} onClick={() => alih("area")}>
-                Atur
-              </TombolPil>
-            }
-          />
-          <IsianDiTempat
-            buka={dialog === "area"}
-            judul="Area pengantaran"
-            onTutup={() => setDialog(null)}
-            footer={
-              <>
-                <TombolPil garis onClick={() => setDialog(null)}>
-                  Batal
-                </TombolPil>
-                <TombolPil gelap onClick={() => setDialog(null)}>
-                  Simpan
-                </TombolPil>
-              </>
-            }
-          >
-            <BidangPilih
-              id="area-cakupan"
-              keterangan="Wilayah yang dilayani kurir dari dapur utama."
-              label="Cakupan layanan"
-              nilai="Radius dari dapur"
-              pilihan={["Radius dari dapur", "Kecamatan", "Kode pos"]}
-            />
-            <Catatan>Batas wilayah belum ditetapkan (TBD).</Catatan>
-          </IsianDiTempat>
-        </Kartu>
-      </Bagian>
-
-      <Bagian
-        judul="Kalender dan hari libur"
-        keterangan="Hari libur dan pengecualian kalender tenant dipakai saat validasi jadwal langganan dan pengantaran."
-      >
-        <Kartu>
-          <Baris
-            ikon={CalendarCheck}
-            judul="Hari libur dan pengecualian"
-            keterangan={
-              daftarLibur.length === 0
-                ? "Belum diatur"
-                : `${daftarLibur.length} hari libur tercatat`
-            }
-            kanan={
-              <TombolPil
-                aria-expanded={dialog === "hariLibur"}
-                onClick={() => alih("hariLibur")}
-              >
-                Atur
-              </TombolPil>
-            }
-          />
-          <IsianDiTempat
-            buka={dialog === "hariLibur"}
-            judul="Hari libur dan pengecualian"
-            onTutup={() => setDialog(null)}
-            footer={
-              <TombolPil gelap onClick={() => setDialog(null)}>
-                Tutup
-              </TombolPil>
-            }
-          >
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label
-                  className="block text-[13px] leading-5 font-medium text-[#101010]"
-                  htmlFor="tanggal-libur"
-                >
-                  Tanggal
-                </label>
-                <PilihTanggal
-                  className="mt-1.5"
-                  id="tanggal-libur"
-                  nilai={tanggalLibur}
-                  onUbah={setTanggalLibur}
-                />
-              </div>
-              <div>
-                <label
-                  className="block text-[13px] leading-5 font-medium text-[#101010]"
-                  htmlFor="nama-libur"
-                >
-                  Keterangan
-                </label>
-                <input
-                  className={`mt-1.5 ${gayaIsian}`}
-                  id="nama-libur"
-                  onChange={(e) => setNamaLibur(e.target.value)}
-                  placeholder="Contoh: Libur nasional"
-                  type="text"
-                  value={namaLibur}
-                />
-              </div>
-            </div>
-            <div className="mt-3">
-              <TombolPil
-                disabled={!tanggalLibur}
-                onClick={() => {
-                  if (!tanggalLibur) return;
-                  setDaftarLibur((daftar) => [
-                    ...daftar,
-                    {
-                      tanggal: tanggalLibur,
-                      nama: namaLibur.trim() || "Hari libur",
-                    },
-                  ]);
-                  setTanggalLibur("");
-                  setNamaLibur("");
+          {lokasi.map((l) => {
+            const id = (bagian: string) => `lokasi-${l.id}-${bagian}`;
+            return (
+              <BarisUbah
+                baru={baru === l.id}
+                buka={buka?.id === l.id}
+                galat={galat}
+                ikon={Store01Icon}
+                key={l.id}
+                label={`${l.nama.trim() || "Lokasi baru"}${l.utama && lokasi.length > 1 ? ", lokasi utama" : ""}`}
+                nilai={tulis(l)}
+                onBatal={batal}
+                onBuka={() => {
+                  if (tutup()) setBuka({ id: l.id, lama: lokasi });
                 }}
+                onSelesai={tutup}
+                redup={buka !== null && buka.id !== l.id}
               >
-                <Plus aria-hidden="true" size={14} weight="bold" />
-                Tambah
-              </TombolPil>
-            </div>
-            {daftarLibur.length > 0 ? (
-              <ul className="mt-3 overflow-hidden rounded-xl border border-line bg-white">
-                {daftarLibur.map((item, urutan) => (
-                  <li
-                    className={`flex items-center gap-3 px-3 py-2 text-[13px] leading-5 ${
-                      urutan > 0 ? "border-t border-[#f2f2f2]" : ""
-                    }`}
-                    key={`${item.tanggal}-${urutan}`}
-                  >
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-[#101010]">{item.nama}</span>
-                      <span className="block text-[#4a4a4a]">
-                        {tulisTanggal(item.tanggal)}
-                      </span>
-                    </span>
-                    <button
-                      aria-label={`Hapus ${item.nama}`}
-                      className="grid size-7 shrink-0 cursor-pointer place-items-center rounded-full max-md:size-10 text-[#4a4a4a] hover:bg-[#f2f2f2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#101010]"
-                      onClick={() => hapusLibur(urutan)}
-                      type="button"
-                    >
-                      <Trash aria-hidden="true" size={16} />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-            <Catatan>
-              Aturan kalender libur, pengecualian, dan horizon penjadwalan belum
-              ditetapkan (TBD). Data ini belum disimpan ke mana pun.
-            </Catatan>
-          </IsianDiTempat>
+                <div className="grid gap-3 text-[13px] leading-5 text-[#101010]">
+                  <label className="grid gap-1.5">
+                    Nama lokasi
+                    <input
+                      autoComplete="off"
+                      className={gayaIsian}
+                      maxLength={NAMA_MAKSIMAL}
+                      onChange={(e) => pasang(l.id, { nama: e.target.value })}
+                      placeholder="Contoh: Dapur cabang"
+                      value={l.nama}
+                    />
+                  </label>
+                  <label className="grid gap-1.5">
+                    Alamat
+                    <textarea
+                      className={`${gayaTeksPanjang} min-h-20`}
+                      maxLength={batasAturan.alamat}
+                      onChange={(e) => pasang(l.id, { alamat: e.target.value })}
+                      placeholder="Jalan, kelurahan, kota"
+                      value={l.alamat}
+                    />
+                  </label>
+                  <div className="flex items-center justify-between gap-4">
+                    <span>Pelanggan boleh mengambil pesanan di sini</span>
+                    <Sakelar
+                      checked={l.ambil}
+                      label={`Ambil sendiri di ${l.nama || "lokasi baru"}`}
+                      onChange={(ambil) => pasang(l.id, { ambil })}
+                    />
+                  </div>
+                  <AnimatePresence initial={false}>
+                    {l.ambil ? (
+                      <motion.div
+                        animate={{ height: "auto", opacity: 1 }}
+                        className="-mx-1 overflow-hidden px-1"
+                        exit={{ height: 0, opacity: 0 }}
+                        initial={{ height: 0, opacity: 0 }}
+                        transition={halus}
+                      >
+                        <div className="grid grid-cols-2 gap-3 pb-1">
+                          <div>
+                            <label htmlFor={id("buka")}>Mulai jam</label>
+                            <PilihJam
+                              className="mt-1.5"
+                              id={id("buka")}
+                              nilai={l.buka}
+                              onUbah={(jam) => pasang(l.id, { buka: jam })}
+                            />
+                          </div>
+                          <div>
+                            <label htmlFor={id("tutup")}>Sampai jam</label>
+                            <PilihJam
+                              className="mt-1.5"
+                              id={id("tutup")}
+                              nilai={l.tutup}
+                              onUbah={(jam) => pasang(l.id, { tutup: jam })}
+                            />
+                          </div>
+                        </div>
+                      </motion.div>
+                    ) : null}
+                  </AnimatePresence>
+                  {l.utama ? null : (
+                    <div>
+                      <TombolPil
+                        onClick={() => {
+                          setGalat(null);
+                          ubah({ lokasi: lokasi.map((x) => ({ ...x, utama: x.id === l.id })) });
+                        }}
+                      >
+                        Jadikan lokasi utama
+                      </TombolPil>
+                      <Catatan>Menu baru memakai stok lokasi utama lebih dulu.</Catatan>
+                    </div>
+                  )}
+                </div>
+              </BarisUbah>
+            );
+          })}
         </Kartu>
       </Bagian>
 
-    </HalamanPengaturan>
+      <Bagian
+        judul="Hari libur"
+        keterangan="Checkout menolak tanggal ini, untuk pengiriman dan ambil sendiri."
+      >
+        <DaftarLibur libur={libur} onUbah={(l) => ubah({ libur: l })} />
+        <Catatan>
+          Jadwal langganan yang sudah berjalan belum ikut bergeser. Atur di halaman Langganan.
+        </Catatan>
+      </Bagian>
+
+      <BilahSimpan
+        berubah={berubah}
+        onBuang={() => {
+          setBuka(null);
+          setGalat(null);
+          setBaru(null);
+          buang();
+        }}
+        onSimpan={simpan}
+      />
+    </>
+  );
+}
+
+function DaftarLibur({
+  libur,
+  onUbah,
+}: {
+  libur: HariLibur[];
+  onUbah: (libur: HariLibur[]) => void;
+}) {
+  const [tanggal, setTanggal] = useState("");
+  const [nama, setNama] = useState("");
+  const [galat, setGalat] = useState<string | null>(null);
+
+  function tambah() {
+    const pesan = !tanggal
+      ? "Pilih tanggal libur."
+      : libur.some((l) => l.tanggal === tanggal)
+        ? "Tanggal ini sudah ada di daftar."
+        : null;
+    setGalat(pesan);
+    if (pesan) return;
+    onUbah(
+      [...libur, { tanggal, nama: nama.trim() }].sort((a, b) =>
+        a.tanggal.localeCompare(b.tanggal),
+      ),
+    );
+    setTanggal("");
+    setNama("");
+  }
+
+  return (
+    <Kartu>
+      <AnimatePresence initial={false}>
+        {libur.map((l) => (
+          <motion.div
+            animate={{ height: "auto", opacity: 1 }}
+            className="overflow-hidden"
+            exit={{ height: 0, opacity: 0 }}
+            initial={{ height: 0, opacity: 0 }}
+            key={l.tanggal}
+            transition={halus}
+          >
+            <div className="flex items-center gap-3.5 border-b border-[#f0f0f0] px-4 py-3">
+              <HugeiconsIcon
+                aria-hidden="true"
+                className="shrink-0 text-[#4a4a4a]"
+                icon={Calendar03Icon}
+                size={20}
+                strokeWidth={1.5}
+              />
+              <div className="min-w-0 flex-1 text-[13px] leading-5">
+                <p className="text-[#101010]">{tulisTanggal(l.tanggal)}</p>
+                {l.nama ? <p className="text-[#616161] wrap-anywhere">{l.nama}</p> : null}
+              </div>
+              <button
+                aria-label={`Hapus libur ${tulisTanggal(l.tanggal)}`}
+                className={gayaTombolIkon}
+                onClick={() => onUbah(libur.filter((x) => x !== l))}
+                type="button"
+              >
+                <HugeiconsIcon aria-hidden="true" icon={Delete02Icon} size={17} strokeWidth={1.5} />
+              </button>
+            </div>
+          </motion.div>
+        ))}
+      </AnimatePresence>
+      <div className="flex flex-wrap items-end gap-3 px-4 py-3 text-[13px] leading-5 text-[#101010]">
+        <div className="min-w-44 flex-1">
+          <label htmlFor="tanggal-libur">Tanggal</label>
+          <PilihTanggal
+            className="mt-1.5"
+            describedBy={galat ? "galat-libur" : undefined}
+            id="tanggal-libur"
+            invalid={galat !== null}
+            min={tanggalIso(new Date())}
+            nilai={tanggal}
+            onUbah={(t) => {
+              setTanggal(t);
+              setGalat(null);
+            }}
+          />
+        </div>
+        <label className="grid min-w-44 flex-1 gap-1.5">
+          Keterangan
+          <input
+            autoComplete="off"
+            className={gayaIsian}
+            maxLength={batasAturan.nama}
+            onChange={(e) => setNama(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== "Enter") return;
+              e.preventDefault();
+              tambah();
+            }}
+            placeholder="Boleh kosong"
+            value={nama}
+          />
+        </label>
+        <TombolPil className="mb-0.5" onClick={tambah}>
+          Tambah libur
+        </TombolPil>
+        {galat ? (
+          <p className="basis-full text-[12px] leading-[18px] text-[#8e1f0b]" id="galat-libur" role="alert">
+            {galat}
+          </p>
+        ) : null}
+      </div>
+    </Kartu>
   );
 }
