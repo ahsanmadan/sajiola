@@ -13,7 +13,11 @@ import {
 import { gayaLatar, tepi } from "../../_pelanggan/gaya";
 import { ID_KERANJANG, KepalaEtalase } from "./kepala-etalase";
 import { KakiEtalase } from "./kaki-etalase";
-import type { Halaman, JenisBagian } from "../../_pelanggan/halaman";
+import {
+  buatBagian,
+  type Halaman,
+  type JenisBagian,
+} from "../../_pelanggan/halaman";
 import {
   alamatHalaman,
   halamanTampil,
@@ -22,6 +26,7 @@ import {
   type HalamanLain,
 } from "../../_pelanggan/halaman-lain";
 import { Tema } from "../../_pelanggan/tema";
+import { alamatKebijakan, kebijakanTampil } from "../../_usaha/aturan-usaha";
 import { TeksBerjalan } from "../bagian/berjalan";
 import { CaraPesan } from "../bagian/cara";
 import { TeksFoto } from "../bagian/foto";
@@ -94,10 +99,13 @@ export function Etalase({
   contoh,
   slug,
   slugHalaman,
+  idKebijakan,
 }: {
   contoh: Toko;
   slug: string;
   slugHalaman?: string;
+  /** Diisi untuk halaman satu kebijakan toko. */
+  idKebijakan?: string;
 }) {
   const { toko, halaman: beranda, lain, terkunci, siap, buka } = useToko(contoh);
   const pratinjau = usePratinjau();
@@ -106,21 +114,44 @@ export function Etalase({
     ? lain.find((h) => h.slug === slugHalaman)
     : undefined;
   // Pemilik melihat draf terakhirnya, pelanggan hanya yang sudah terbit.
-  const isiLain = halamanLain
-    ? diEditor
-      ? (halamanLain.draf ?? halamanLain.terbit)
-      : statusHalaman(halamanLain) === "Terlihat"
-        ? halamanLain.terbit
-        : null
-    : null;
+  const kebijakan = kebijakanTampil(toko.aturan).find((k) => k.id === idKebijakan);
+  const isiKebijakan = useMemo(
+    () =>
+      kebijakan
+        ? [
+            buatBagian(
+              "tulisan",
+              {
+                atur: { judul: kebijakan.label },
+                blok: [["paragraf", { judul: "", teks: kebijakan.isi }]],
+              },
+              "kebijakan",
+            ),
+          ]
+        : null,
+    // Aturan dibaca ulang setiap kali toko dimuat, jadi dibandingkan isinya.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [kebijakan?.id, kebijakan?.isi],
+  );
+  const bukanBeranda = slugHalaman ?? idKebijakan;
+  const judulLain = kebijakan?.label ?? halamanLain?.judul;
+  const isiLain = idKebijakan
+    ? isiKebijakan
+    : halamanLain
+      ? diEditor
+        ? (halamanLain.draf ?? halamanLain.terbit)
+        : statusHalaman(halamanLain) === "Terlihat"
+          ? halamanLain.terbit
+          : null
+      : null;
   const terbit = useMemo(
     () => (isiLain ? susunHalaman(beranda, isiLain) : beranda),
     [beranda, isiLain],
   );
 
   const nama = beranda.kepala.atur.nama?.trim() || "Toko tanpa nama";
-  const judulTab = slugHalaman
-    ? isiLain && `${halamanLain!.judul} | ${nama}`
+  const judulTab = bukanBeranda
+    ? isiLain && `${judulLain} | ${nama}`
     : toko.preferensi.judulBagikan;
   useEffect(() => {
     if (!judulTab || terkunci) return;
@@ -150,7 +181,9 @@ export function Etalase({
     siap && toko.slug !== slug && toko.aturan.slugLama.includes(slug)
       ? slugHalaman
         ? alamatHalaman(toko.slug, slugHalaman)
-        : alamatToko(toko.slug)
+        : idKebijakan
+          ? alamatKebijakan(toko.slug, idKebijakan)
+          : alamatToko(toko.slug)
       : null;
   useEffect(() => {
     if (pindah) window.location.replace(pindah);
@@ -169,7 +202,7 @@ export function Etalase({
       />
     );
   }
-  if (siap && slugHalaman && !isiLain) {
+  if (siap && bukanBeranda && !isiLain) {
     return <TokoTidakAda rumah={alamatToko(slug)} />;
   }
   return (
@@ -178,7 +211,7 @@ export function Etalase({
     <div className={siap ? undefined : "invisible"}>
       <IsiToko
         halaman={pratinjau?.draf ?? terbit}
-        judul={halamanLain?.judul}
+        judul={judulLain}
         key={siap ? "siap" : "muat"}
         lain={lain}
         pratinjau={pratinjau}

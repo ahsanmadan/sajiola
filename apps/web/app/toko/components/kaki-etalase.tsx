@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
+import { alamatKebijakan, kebijakanTampil } from "../../_usaha/aturan-usaha";
 import { fokusTerang, judul, tepi } from "../../_pelanggan/gaya";
 import { JudulNaik } from "../../_pelanggan/gerak";
 import { kategoriDari } from "../bagian/kategori";
@@ -55,6 +56,21 @@ export function KakiEtalase({ nama, catatan }: { nama: string; catatan: string }
   const { toko, tersedia, saring, halamanLain } = useEtalase();
   const { kontak, merek } = toko.aturan;
   const wa = nomorWa(merek.whatsapp);
+  const tautanLain = [
+    {
+      id: "kaki-informasi",
+      judul: "Informasi",
+      isi: halamanLain.map((h) => ({ label: h.judul, alamat: h.alamat })),
+    },
+    {
+      id: "kaki-kebijakan",
+      judul: "Kebijakan",
+      isi: kebijakanTampil(toko.aturan).map((k) => ({
+        label: k.label,
+        alamat: alamatKebijakan(toko.slug, k.id),
+      })),
+    },
+  ].filter((t) => t.isi.length > 0);
   const hubungi = [
     { label: kontak.telepon, href: tautanTelepon(kontak.telepon) },
     { label: kontak.email, href: tautanEmail(kontak.email) },
@@ -104,22 +120,22 @@ export function KakiEtalase({ nama, catatan }: { nama: string; catatan: string }
             </ul>
           </div>
         ))}
-        {halamanLain.length > 0 ? (
-          <nav aria-labelledby="kaki-informasi">
-            <h2 className={`${judul} text-[1.25rem]`} id="kaki-informasi">
-              Informasi
+        {tautanLain.map((t) => (
+          <nav aria-labelledby={t.id} key={t.id}>
+            <h2 className={`${judul} text-[1.25rem]`} id={t.id}>
+              {t.judul}
             </h2>
             <ul className="mt-2 grid list-none justify-items-start p-0">
-              {halamanLain.map((h) => (
+              {t.isi.map((h) => (
                 <li className="min-w-0 max-w-full" key={h.alamat}>
                   <Link className={`${tautan} break-words`} href={h.alamat}>
-                    {h.judul}
+                    {h.label}
                   </Link>
                 </li>
               ))}
             </ul>
           </nav>
-        ) : null}
+        ))}
         <div>
           <h2 className={`${judul} text-[1.25rem]`}>Pesanan Anda</h2>
           <ul className="mt-2 grid list-none justify-items-start p-0">
