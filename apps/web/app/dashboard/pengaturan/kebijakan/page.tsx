@@ -1,320 +1,199 @@
 "use client";
 
 import {
-  ArrowUUpLeft,
-  EnvelopeSimple,
-  FileText,
-  LockKey,
-  Scales,
-  Truck,
-} from "@phosphor-icons/react";
-import { FileSecurityIcon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
+  FileSecurityIcon,
+  JusticeScale01Icon,
+  LicenseIcon,
+  LockIcon,
+  MoneySendSquareIcon,
+  TruckDeliveryIcon,
+} from "@hugeicons/core-free-icons";
+import type { IconSvgElement } from "@hugeicons/react";
+import Link from "next/link";
 import { useState } from "react";
-import { PanelSamping } from "../../components/panel-samping";
-import { BidangPilih } from "../components/bidang-pilih";
-import { HalamanPengaturan } from "../components/halaman-pengaturan";
 import {
-  Bagian,
-  Baris,
-  Catatan,
-  gayaIsian,
-  gayaTeksPanjang,
-  Kartu,
-  Lencana,
-  Pemisah,
-  Sakelar,
-  TombolPil,
-} from "../components/potongan";
-import { SubHalaman } from "../components/sub-halaman";
-import {
-  domainGratis,
-  muatPengaturanUsaha,
-  pengaturanAwal,
-} from "../../../_usaha/pengaturan-usaha";
+  alamatKebijakan,
+  batasAturan,
+  belumLengkap,
+  jenisKebijakan,
+  muatAturan,
+  simpanAturan,
+  type AturanUsaha,
+  type IdKebijakan,
+} from "../../../_usaha/aturan-usaha";
+import { ID_USAHA } from "../../../_usaha/pengaturan-usaha";
+import { BilahSimpan } from "../../toko-online/bilah-simpan";
+import { BarisUbah } from "../components/baris-ubah";
+import { HalamanPengaturan, Keping } from "../components/kerangka";
+import { Bagian, Catatan, gayaTeksPanjang, Kartu, TombolPil } from "../components/potongan";
+import { useDraf, useUsaha } from "../components/use-draf";
+import { contohKebijakan } from "./contoh-kebijakan";
 
-const daftarKebijakan = [
-  {
-    nama: "Kebijakan pembatalan dan pengembalian dana",
-    ikon: ArrowUUpLeft,
-  },
-  { nama: "Kebijakan privasi", ikon: LockKey },
-  { nama: "Ketentuan layanan", ikon: FileText },
-  { nama: "Kebijakan pengantaran", ikon: Truck },
-  { nama: "Informasi kontak", ikon: EnvelopeSimple },
-  { nama: "Pemberitahuan hukum", ikon: Scales },
-];
+type Kebijakan = AturanUsaha["kebijakan"][IdKebijakan];
 
-type StatusKebijakan = Record<string, string>;
-
-const statusAwal: StatusKebijakan = {
-  "Kebijakan pembatalan dan pengembalian dana": "Belum ada kebijakan",
-  "Kebijakan privasi": "Diterbitkan",
-  "Ketentuan layanan": "Belum ada kebijakan",
-  "Kebijakan pengantaran": "Belum ada kebijakan",
-  "Informasi kontak": "Belum ada kebijakan",
-  "Pemberitahuan hukum": "Belum ada kebijakan",
+const ikon: Record<IdKebijakan, IconSvgElement> = {
+  pembatalan: MoneySendSquareIcon,
+  pengiriman: TruckDeliveryIcon,
+  layanan: LicenseIcon,
+  privasi: LockIcon,
+  hukum: JusticeScale01Icon,
 };
 
-export default function PengaturanKebijakan() {
-  const [dialogAturan, setDialogAturan] = useState(false);
-  const [jenisAturan, setJenisAturan] = useState("Pengembalian dana");
-  const [batasAturan, setBatasAturan] = useState("3 hari");
-  const [biayaAturan, setBiayaAturan] = useState("");
-  const [formulaAturan, setFormulaAturan] = useState("");
-  const [aturan, setAturan] = useState<{
-    jenis: string;
-    batas: string;
-    biaya: string;
-    formula: string;
-  } | null>(null);
-  const [kebijakanDiedit, setKebijakanDiedit] = useState<string | null>(null);
-  const [status, setStatus] = useState<StatusKebijakan>(statusAwal);
-  const [tersalin, setTersalin] = useState(false);
+const muatKebijakan = () => muatAturan(ID_USAHA).kebijakan;
 
-  async function salinTautan() {
-    try {
-      await navigator.clipboard.writeText(
-        `https://${domainGratis((muatPengaturanUsaha() ?? pengaturanAwal).slug)}#kebijakan`,
-      );
-    } catch {
-      // Clipboard bisa diblokir browser; umpan balik tetap ditampilkan.
-    }
-    setTersalin(true);
-    window.setTimeout(() => setTersalin(false), 2000);
+function periksa({ isi, tampil }: Kebijakan): string | null {
+  if (!tampil) return null;
+  if (!isi.trim()) return "Tulis isinya dulu, atau simpan sebagai draf.";
+  return belumLengkap(isi)
+    ? "Ganti semua bagian dalam kurung siku, misalnya [lama waktu], atau simpan sebagai draf."
+    : null;
+}
+
+const tulis = ({ isi, tampil }: Kebijakan) =>
+  !isi.trim() ? "Belum ditulis" : tampil ? "Tampil di toko" : "Draf, belum tampil";
+
+export default function PengaturanKebijakan() {
+  const { isi, ubah, berubah, buang, selesai } = useDraf(muatKebijakan);
+  const usaha = useUsaha();
+  const [tersimpan, setTersimpan] = useState(0);
+  const [buka, setBuka] = useState<{ id: IdKebijakan; lama: Kebijakan } | null>(null);
+  const [galat, setGalat] = useState<string | null>(null);
+  const [baru, setBaru] = useState<IdKebijakan | null>(null);
+
+  function pasang(id: IdKebijakan, sebagian: Partial<Kebijakan>) {
+    if (!isi) return;
+    setGalat(null);
+    ubah({ [id]: { ...isi[id], ...sebagian } });
   }
 
-  if (kebijakanDiedit) {
-    return (
-      <SubHalaman
-        induk="Kebijakan"
-        judul={kebijakanDiedit}
-        keterangan="Secara default, kebijakan ditampilkan di footer katalog publik dan saat checkout"
-        onKembali={() => setKebijakanDiedit(null)}
-      >
-        <Bagian judul="Konten kebijakan">
-          <Kartu>
-            <div className="p-3">
-              <label
-                className="block text-[13px] leading-5 font-medium text-[#101010]"
-                htmlFor="konten-kebijakan"
-              >
-                Isi kebijakan
-              </label>
-              <textarea
-                className={`mt-1.5 min-h-56 ${gayaTeksPanjang}`}
-                id="konten-kebijakan"
-                placeholder="Tulis isi kebijakan di sini"
-              />
-            </div>
-          </Kartu>
-          <Catatan>Penyimpanan konten kebijakan belum tersedia (TBD).</Catatan>
-        </Bagian>
+  /** Salah bila kebijakan yang terbuka belum benar, jadi tetap terbuka. */
+  function tutup(): boolean {
+    if (!buka || !isi) return true;
+    const kini = isi[buka.id];
+    const pesan = periksa(kini);
+    setGalat(pesan);
+    if (pesan) return false;
+    setBaru(kini === buka.lama ? null : buka.id);
+    setBuka(null);
+    return true;
+  }
 
-        <Bagian judul="Tampilan">
-          <Kartu>
-            <Baris
-              ikon={FileText}
-              judul="Tampilkan di footer katalog publik dan saat checkout"
-              kanan={<Sakelar label="Tampilkan di footer katalog publik dan saat checkout" />}
-            />
-          </Kartu>
-        </Bagian>
+  function batal() {
+    if (buka) ubah({ [buka.id]: buka.lama });
+    setGalat(null);
+    setBuka(null);
+  }
 
-        <div className="mt-6 flex justify-end gap-2">
-          <TombolPil garis onClick={() => setKebijakanDiedit(null)}>
-            Batal
-          </TombolPil>
-          <TombolPil
-            gelap
-            onClick={() => {
-              setStatus((nilai) => ({
-                ...nilai,
-                [kebijakanDiedit]:
-                  kebijakanDiedit === "Kebijakan privasi"
-                    ? "Diterbitkan"
-                    : "Draf",
-              }));
-              setKebijakanDiedit(null);
-            }}
-          >
-            Simpan
-          </TombolPil>
-        </div>
-      </SubHalaman>
-    );
+  function simpan() {
+    if (!isi || !tutup()) return false;
+    const berhasil = simpanAturan(ID_USAHA, { kebijakan: isi });
+    if (berhasil) {
+      setBaru(null);
+      setTersimpan((n) => n + 1);
+    }
+    return selesai(berhasil, muatKebijakan);
   }
 
   return (
-    <HalamanPengaturan
-      ikon={
-        <HugeiconsIcon
-          aria-hidden="true"
-          color="currentColor"
-          icon={FileSecurityIcon}
-          size={20}
-          strokeWidth={1.5}
-        />
-      }
-      judul="Kebijakan"
-    >
-      <Bagian
-        judul="Aturan pengembalian dan pembatalan"
-        keterangan="Tetapkan ketentuan dan biaya untuk permintaan pengembalian dan pembatalan"
-        aksi={
-          <TombolPil onClick={() => setDialogAturan(true)}>
-            + Aturan
-          </TombolPil>
-        }
-      >
-        <Kartu>
-          <div className="flex items-center gap-3 px-4 py-3">
-            <div className="min-w-0 flex-1">
-              <p className="text-[13px] leading-5 text-[#101010]">
-                Aturan default
-              </p>
-              {aturan ? (
-                <p className="text-[13px] leading-5 text-[#4a4a4a]">
-                  {aturan.jenis} dalam {aturan.batas}
-                  {aturan.biaya ? `, biaya ${aturan.biaya}%` : ""}
-                  {aturan.formula ? `, formula: ${aturan.formula}` : ""}
-                </p>
-              ) : null}
-            </div>
-            {aturan ? (
-              <Lencana hijau>Ditetapkan</Lencana>
-            ) : (
-              <Lencana>Tidak ada aturan yang ditetapkan</Lencana>
-            )}
-          </div>
-        </Kartu>
-      </Bagian>
-
-      <Bagian
-        judul="Kebijakan tertulis"
-        keterangan="Secara default, kebijakan ditampilkan di footer katalog publik dan saat checkout"
-        aksi={
-          <TombolPil onClick={salinTautan}>
-            {tersalin ? "Tautan tersalin" : "Salin tautan"}
-          </TombolPil>
-        }
-      >
-        <Kartu>
-          {daftarKebijakan.map((item, urutan) => {
-            const Icon = item.ikon;
-            const teksStatus = status[item.nama];
-            return (
-              <div key={item.nama}>
-                {urutan > 0 ? <Pemisah /> : null}
-                <Baris
-                  ikon={Icon}
-                  judul={item.nama}
-                  kanan={
-                    <span className="flex items-center gap-2">
-                      {item.nama === "Kebijakan privasi" ? (
-                        <span className="text-[13px] leading-5 text-[#4a4a4a]">
-                          Otomatis
-                        </span>
-                      ) : null}
-                      <Lencana hijau={teksStatus === "Diterbitkan"}>
-                        {teksStatus}
-                      </Lencana>
-                    </span>
-                  }
-                  panah
-                  onClick={() => setKebijakanDiedit(item.nama)}
-                />
-              </div>
-            );
-          })}
-        </Kartu>
-        <Catatan className="mt-3">
-          Kebijakan yang direkomendasikan bukan nasihat hukum. Anda bertanggung
-          jawab untuk memastikannya akurat dan mematuhi hukum yang berlaku.
-          Pratinjau kebijakan belum tersedia (TBD).
-        </Catatan>
-      </Bagian>
-
-      <PanelSamping
-        buka={dialogAturan}
-        judul="Tambah aturan pengembalian dan pembatalan"
-        onTutup={() => setDialogAturan(false)}
-        footer={
-          <>
-            <TombolPil garis onClick={() => setDialogAturan(false)}>
-              Batal
-            </TombolPil>
-            <TombolPil
-              gelap
-              onClick={() => {
-                setAturan({
-                  jenis: jenisAturan,
-                  batas: batasAturan,
-                  biaya: biayaAturan.trim(),
-                  formula: formulaAturan.trim(),
-                });
-                setDialogAturan(false);
-              }}
-            >
-              Simpan
-            </TombolPil>
-          </>
-        }
-      >
-        <div className="grid gap-4">
-          <BidangPilih
-            id="jenis-aturan"
-            label="Jenis aturan"
-            onChange={setJenisAturan}
-            nilai={jenisAturan}
-            pilihan={["Pengembalian dana", "Pembatalan"]}
+    <HalamanPengaturan ikon={FileSecurityIcon} judul="Kebijakan" sempit siap={isi !== null}>
+      {isi ? (
+        <>
+          <Bagian
+            judul="Kebijakan toko"
+            keterangan="Yang ditampilkan punya halaman sendiri, dengan tautan di kaki toko dan di checkout."
+          >
+            <Kartu>
+              {jenisKebijakan.map(({ id, label }) => {
+                const k = isi[id];
+                return (
+                  <BarisUbah
+                    baru={baru === id}
+                    buka={buka?.id === id}
+                    galat={galat}
+                    ikon={ikon[id]}
+                    key={id}
+                    label={label}
+                    nilai={tulis(k)}
+                    onBatal={batal}
+                    onBuka={() => {
+                      if (tutup()) setBuka({ id, lama: isi[id] });
+                    }}
+                    onSelesai={tutup}
+                    redup={buka !== null && buka.id !== id}
+                  >
+                    <textarea
+                      aria-invalid={galat ? true : undefined}
+                      aria-label={`Isi ${label}`}
+                      className={`${gayaTeksPanjang} min-h-64`}
+                      maxLength={batasAturan.kebijakan}
+                      onChange={(e) => pasang(id, { isi: e.target.value })}
+                      placeholder="Tulis isi kebijakan di sini"
+                      value={k.isi}
+                    />
+                    <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-3">
+                      <Keping
+                        label={`Tampilan ${label}`}
+                        nama={`tampil-${id}`}
+                        nilai={k.tampil ? "ya" : "tidak"}
+                        onUbah={(v) => pasang(id, { tampil: v === "ya" })}
+                        pilihan={[
+                          { nilai: "tidak", label: "Draf" },
+                          { nilai: "ya", label: "Tampil di toko" },
+                        ]}
+                      />
+                      {k.isi.trim() ? null : (
+                        <TombolPil onClick={() => pasang(id, { isi: contohKebijakan[id] })}>
+                          Mulai dari contoh
+                        </TombolPil>
+                      )}
+                    </div>
+                  </BarisUbah>
+                );
+              })}
+            </Kartu>
+            <Catatan>
+              Contoh kebijakan bukan nasihat hukum. Sesuaikan dengan cara kerja usahamu sebelum
+              ditampilkan.
+            </Catatan>
+          </Bagian>
+          {usaha ? <Tautan key={tersimpan} slug={usaha.slug} /> : null}
+          <BilahSimpan
+            berubah={berubah}
+            onBuang={() => {
+              setBuka(null);
+              setGalat(null);
+              setBaru(null);
+              buang();
+            }}
+            onSimpan={simpan}
           />
-          <BidangPilih
-            id="batas-aturan"
-            label="Batas waktu pengajuan"
-            onChange={setBatasAturan}
-            nilai={batasAturan}
-            pilihan={["1 hari", "3 hari", "7 hari", "14 hari"]}
-          />
-          <div>
-            <label
-              className="block text-[13px] leading-5 font-medium text-[#101010]"
-              htmlFor="biaya-aturan"
-            >
-              Biaya (%)
-            </label>
-            <input
-              className={`mt-1.5 ${gayaIsian}`}
-              id="biaya-aturan"
-              inputMode="numeric"
-              onChange={(e) => setBiayaAturan(e.target.value)}
-              placeholder="0"
-              type="text"
-              value={biayaAturan}
-            />
-          </div>
-          <div>
-            <label
-              className="block text-[13px] leading-5 font-medium text-[#101010]"
-              htmlFor="formula-aturan"
-            >
-              Formula refund atau penalti
-            </label>
-            <textarea
-              className={`mt-1.5 min-h-20 ${gayaTeksPanjang}`}
-              id="formula-aturan"
-              onChange={(e) => setFormulaAturan(e.target.value)}
-              placeholder="Belum ditetapkan (TBD)"
-              value={formulaAturan}
-            />
-          </div>
-        </div>
-        <Catatan>
-          Cutoff pembatalan ditetapkan Pemilik per pesanan. Formula refund
-          atau penalti belum ditetapkan (TBD). Aturan ini belum disimpan ke
-          mana pun.
-        </Catatan>
-      </PanelSamping>
+        </>
+      ) : null}
     </HalamanPengaturan>
+  );
+}
+
+/** Halaman kebijakan yang sudah tersimpan dan bisa dibuka pelanggan. */
+function Tautan({ slug }: { slug: string }) {
+  const [kebijakan] = useState(muatKebijakan);
+  const tampil = jenisKebijakan.filter(({ id }) => kebijakan[id].tampil);
+  if (tampil.length === 0) return null;
+  return (
+    <Bagian judul="Lihat di toko">
+      <ul className="flex list-none flex-wrap gap-2 p-0">
+        {tampil.map(({ id, label }) => (
+          <li key={id}>
+            <Link
+              className="inline-flex h-8 items-center rounded-full bg-[#f1f1f1] px-3.5 text-[13px] font-semibold text-[#101010] no-underline transition-colors hover:bg-[#e7e7e7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#101010] max-md:h-10"
+              href={alamatKebijakan(slug, id)}
+              target="_blank"
+            >
+              {label}
+              <span className="sr-only">, tab baru</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Bagian>
   );
 }
