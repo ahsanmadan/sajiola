@@ -1,3 +1,4 @@
+import { bacaAturan, type AturanUsaha } from "../../_usaha/aturan-usaha";
 import { ID_USAHA, periksaSlug } from "../../_usaha/pengaturan-usaha";
 import {
   bacaPreferensi,
@@ -29,6 +30,8 @@ export interface MenuKatalog {
   wakil?: boolean;
   ringkasan: string;
   isiPaket: string[];
+  /** Pemilik mematikan "Kenakan pajak" di menu ini. */
+  bebasPajak?: true;
 }
 
 export interface ItemKeranjang {
@@ -52,6 +55,7 @@ export interface Toko {
   /** Pemilik menutup tokonya untuk sementara. */
   tutup: boolean;
   preferensi: PreferensiToko;
+  aturan: AturanUsaha;
   /** Menu dan harganya contoh, bukan isian pemilik. */
   contoh: boolean;
 }
@@ -314,6 +318,7 @@ const contoh = (
   menerima: true,
   tutup: false,
   preferensi: bacaPreferensi(null),
+  aturan: bacaAturan({ awalanPesanan: "" }),
   contoh: true,
 });
 

@@ -20,6 +20,7 @@ import {
   muatPengaturanUsaha,
   pengaturanAwal,
 } from "../../_usaha/pengaturan-usaha";
+import { muatAturan } from "../../_usaha/aturan-usaha";
 import { muatPreferensi, sedangTutup } from "../../_usaha/preferensi-toko";
 import { menuDescriptionText } from "../../dashboard/menu/menu-utils";
 import type { Toko } from "./data-toko";
@@ -53,6 +54,7 @@ export function muatToko(contoh: Toko): Toko {
     menerima: layanan.menerima && !tutup,
     tutup,
     preferensi,
+    aturan: muatAturan(contoh.id),
     slug: pengaturan?.slug ?? contoh.slug,
     wilayah: pengaturan?.wilayah ?? "",
     contoh: menu === null,

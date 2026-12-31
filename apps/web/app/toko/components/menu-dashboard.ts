@@ -81,6 +81,7 @@ export function bacaMenuDashboard(
       ...(fotoLain.length > 0 ? { fotoLain } : {}),
       altGambar: teks(m.imageAlt) || nama,
       ringkasan: keTeks(teks(m.description)),
+      ...(m.taxable === false ? { bebasPajak: true as const } : {}),
     };
     // shortcut: tiap varian tampil sebagai menu sendiri, gabungkan menjadi satu
     // menu dengan pilihan varian saat checkout dibuat.

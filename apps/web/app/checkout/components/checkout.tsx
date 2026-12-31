@@ -20,11 +20,22 @@ import {
 } from "../../_pelanggan/gaya";
 import type { Halaman } from "../../_pelanggan/halaman";
 import { Kaki, Kepala } from "../../_pelanggan/kepala";
-import { fokusGalat, Kolom } from "../../_pelanggan/kolom";
+import { fokusGalat, hpSah, Kolom } from "../../_pelanggan/kolom";
 import { Tema } from "../../_pelanggan/tema";
 import {
+  emailSah,
+  kiniDiZona,
+  type IsianCheckout,
+} from "../../_usaha/aturan-usaha";
+import { muatDapur, periksaDapur } from "../../_usaha/dapur";
+import { tanggalTerbuka } from "../../_usaha/langganan";
+import { ID_USAHA } from "../../_usaha/pengaturan-usaha";
+import {
   buatPesanan,
-  subtotalPesanan,
+  kodePesanan,
+  pajakPesanan,
+  totalPesanan,
+  type PaketPesanan,
   type Pesanan,
 } from "../../_usaha/pesanan";
 import {
@@ -35,7 +46,10 @@ import {
   tautanGoogleMaps,
   type AlamatPelanggan,
 } from "../../akun/components/data-akun";
-import { LembarAlamat } from "../../akun/components/lembar-alamat";
+import {
+  LembarAlamat,
+  periksaAlamat,
+} from "../../akun/components/lembar-alamat";
 import { muatAkun, simpanAkun } from "../../akun/components/simpanan";
 import {
   alamatToko,
@@ -47,7 +61,6 @@ import {
 import {
   DaftarKeranjang,
   denganMenu,
-  hitungTotal,
 } from "../../toko/components/keranjang";
 import { useToko } from "../../toko/components/pakai-toko";
 import { muatKeranjang } from "../../toko/components/simpanan";
@@ -80,7 +93,51 @@ const kartuPilihan = `flex cursor-pointer gap-3 rounded-2xl border-2 border-(--t
 const radio =
   "mt-0.5 size-6 shrink-0 cursor-pointer accent-(--t-tinta) outline-none";
 
+const persen = (tarif: number) => `${String(tarif).replace(".", ",")}%`;
 const jamTeks = (jam: string) => jam.replace(":", ".");
+
+function Catatan({
+  id,
+  label,
+  galat,
+  nilai,
+  onUbah,
+  placeholder,
+}: {
+  id: string;
+  label: string;
+  galat?: string;
+  nilai: string;
+  onUbah: (nilai: string) => void;
+  placeholder: string;
+}) {
+  return (
+    <div className="mt-5">
+      <label className="block font-semibold" htmlFor={id}>
+        {label}
+      </label>
+      <textarea
+        aria-describedby={galat ? `${id}-galat` : undefined}
+        aria-invalid={Boolean(galat)}
+        className={`${isian} mt-2 block py-3`}
+        id={id}
+        maxLength={300}
+        onChange={(e) => onUbah(e.target.value)}
+        placeholder={placeholder}
+        rows={2}
+        value={nilai}
+      />
+      {galat ? (
+        <p
+          className="mt-1.5 text-[0.9375rem] font-semibold text-[#b3261e]"
+          id={`${id}-galat`}
+        >
+          {galat}
+        </p>
+      ) : null}
+    </div>
+  );
+}
 
 export function Checkout({ contoh }: { contoh: Toko }) {
   const { toko, halaman, terkunci, siap, buka } = useToko(contoh);
@@ -107,17 +164,38 @@ function IsiCheckout({ toko, halaman }: { toko: Toko; halaman: Halaman }) {
   const [idAlamat, setIdAlamat] = useState(
     () => (akun.alamat.find((a) => a.utama) ?? akun.alamat[0])?.id,
   );
-  const [formAlamat, setFormAlamat] = useState({ buka: false, urutan: 0 });
-  const [hariIni] = useState(() => isoTanggal(new Date()));
-  const [tanggal, setTanggal] = useState(() => {
-    const besok = new Date();
+  const [formAlamat, setFormAlamat] = useState<{
+    buka: boolean;
+    urutan: number;
+    alamat: AlamatPelanggan | null;
+  }>({ buka: false, urutan: 0, alamat: null });
+  const { aturan } = toko;
+  // Batas jam dan kapasitas hanya dikenal di toko milik dashboard ini.
+  const milikDashboard = toko.id === ID_USAHA;
+  const [awalTanggal] = useState(() => {
+    const kini = kiniDiZona(aturan.zona);
+    if (milikDashboard) {
+      const buka = tanggalTerbuka(muatDapur(toko.id).langganan.batas, kini);
+      return { min: buka, pilih: buka };
+    }
+    const besok = new Date(kini);
     besok.setDate(besok.getDate() + 1);
-    return isoTanggal(besok);
+    return { min: isoTanggal(kini), pilih: isoTanggal(besok) };
   });
+  const [tanggal, setTanggal] = useState(awalTanggal.pilih);
   const [jam, setJam] = useState("11:30");
   const [catatan, setCatatan] = useState(() => akun.profil.pantangan.join(", "));
+  const [dapur, setDapur] = useState("");
+  const [perusahaan, setPerusahaan] = useState("");
+  const [whatsapp, setWhatsapp] = useState(akun.profil.noHp);
+  const [email, setEmail] = useState(akun.profil.email);
   const [bayar, setBayar] = useState<CaraBayar>("dp");
   const [galat, setGalat] = useState<{
+    whatsapp?: string;
+    email?: string;
+    perusahaan?: string;
+    pantangan?: string;
+    dapur?: string;
     alamat?: string;
     jadwal?: string | null;
     simpan?: string;
@@ -138,7 +216,31 @@ function IsiCheckout({ toko, halaman }: { toko: Toko; halaman: Halaman }) {
   const nama = kepala.atur.nama?.trim() || "Toko tanpa nama";
   const rumah = alamatToko(toko.slug);
   const isi = denganMenu(keranjang, toko.katalog);
-  const total = hitungTotal(isi);
+  const paket = isi.map(
+    ({ menu, menuId, jumlahPorsi, catatan }): PaketPesanan => ({
+      menuId,
+      nama: menu.nama,
+      layanan: menu.layanan,
+      hargaPerPorsi: menu.hargaPerPorsi,
+      jumlahPorsi,
+      catatan,
+      ...(menu.bebasPajak ? { bebasPajak: true as const } : {}),
+    }),
+  );
+  const { aktif: kenaPajak, ...aturanPajak } = aturan.pajak;
+  const tagihan = {
+    paket,
+    ongkir: null,
+    ...(kenaPajak ? { pajak: aturanPajak } : {}),
+  };
+  const total = totalPesanan(tagihan);
+  const pajak = pajakPesanan(tagihan);
+  const { isian: aturanIsian, kontak } = aturan.checkout;
+  const tampil = (kunci: IsianCheckout) => aturanIsian[kunci] !== "sembunyi";
+  const boleh = (kunci: IsianCheckout) =>
+    aturanIsian[kunci] === "wajib" ? "" : " (boleh kosong)";
+  const lupa = (kunci: IsianCheckout, nilai: string, pesan: string) =>
+    aturanIsian[kunci] === "wajib" && !nilai.trim() ? pesan : undefined;
   const adaAcara = isi.some((i) => i.menu.layanan !== "Langganan");
   const alamat = akun.alamat.find((a) => a.id === idAlamat);
 
@@ -151,58 +253,90 @@ function IsiCheckout({ toko, halaman }: { toko: Toko; halaman: Halaman }) {
     }
   }
 
-  const tambahAlamat = () =>
-    setFormAlamat((f) => ({ buka: true, urutan: f.urutan + 1 }));
+  const bukaAlamat = (alamat: AlamatPelanggan | null) =>
+    setFormAlamat((f) => ({ buka: true, urutan: f.urutan + 1, alamat }));
+  const tambahAlamat = () => bukaAlamat(null);
 
   function simpanAlamat(form: AlamatPelanggan) {
     const id = `alm-${Date.now()}`;
     const baru = { ...akun, alamat: pasangAlamat(akun.alamat, form, id) };
     setAkun(baru);
     simpanAkun(baru, buatJadwalContoh(new Date()));
-    setIdAlamat(id);
+    setIdAlamat(form.id || id);
     setGalat((g) => ({ ...g, alamat: undefined }));
     setFormAlamat((f) => ({ ...f, buka: false }));
   }
 
   function kirim(event: FormEvent) {
     event.preventDefault();
-    const jadwal = periksaJadwal(tanggal, jam, new Date());
-    setGalat({
-      alamat: alamat ? undefined : "Tambahkan alamat tujuan dulu.",
-      jadwal,
-    });
-    if (!alamat) {
-      tambahAlamat();
-      return;
+    const kini = kiniDiZona(aturan.zona);
+    let jadwal = periksaJadwal(tanggal, jam, kini);
+    if (!jadwal && milikDashboard) {
+      const { pesanan, langganan } = muatDapur(toko.id);
+      jadwal = periksaDapur(
+        { tanggal, paket, kapasitas: aturan.kapasitas },
+        pesanan,
+        langganan,
+        kini,
+      );
     }
-    if (jadwal) {
+    const temuan = {
+      whatsapp:
+        kontak !== "email" && !hpSah(whatsapp)
+          ? "Isi nomor WhatsApp, 8 angka atau lebih."
+          : undefined,
+      email:
+        kontak !== "whatsapp" && !emailSah(email.trim())
+          ? "Tulis email seperti nama@contoh.id."
+          : undefined,
+      perusahaan: lupa("perusahaan", perusahaan, "Isi nama perusahaan."),
+      jadwal,
+      pantangan: lupa(
+        "pantangan",
+        catatan,
+        "Isi alergi atau pantangan. Tulis tidak ada bila memang tidak ada.",
+      ),
+      dapur: lupa("dapur", dapur, "Isi catatan untuk dapur."),
+    };
+    const kurang = alamat
+      ? Object.values(periksaAlamat(alamat, aturanIsian))[0]
+      : "Tambahkan alamat tujuan dulu.";
+    setGalat({ ...temuan, alamat: kurang });
+    if (Object.values(temuan).some(Boolean)) {
       fokusGalat(ID_FORM);
       return;
     }
-    const { nama, noHp, email } = akun.profil;
+    if (!alamat || kurang) {
+      bukaAlamat(alamat ?? null);
+      return;
+    }
     const pesanan = buatPesanan(toko.id, {
-      pemesan: { nama, noHp, email },
+      ...(aturan.awalanPesanan ? { awalan: aturan.awalanPesanan } : {}),
+      pemesan: {
+        nama: akun.profil.nama,
+        noHp: kontak === "email" ? "" : whatsapp.trim(),
+        email: kontak === "whatsapp" ? "" : email.trim(),
+      },
       tujuan: {
-        penerima: alamat.penerima,
-        noHp: alamat.noHp,
+        // Isian yang disembunyikan pemilik tidak ikut terkirim.
+        penerima: (tampil("penerima") && alamat.penerima) || akun.profil.nama,
+        noHp: tampil("telepon") ? alamat.noHp : "",
         alamatLengkap: alamat.alamatLengkap,
-        patokan: alamat.patokan,
+        patokan: tampil("patokan") ? alamat.patokan : "",
         latitude: alamat.latitude,
         longitude: alamat.longitude,
       },
       tanggal,
       jam,
-      catatan: catatan.trim(),
+      catatan: tampil("pantangan") ? catatan.trim() : "",
+      ...(tampil("dapur") && dapur.trim() ? { dapur: dapur.trim() } : {}),
+      ...(tampil("perusahaan") && perusahaan.trim()
+        ? { perusahaan: perusahaan.trim() }
+        : {}),
       caraBayar: adaAcara ? bayar : null,
-      paket: isi.map(({ menu, menuId, jumlahPorsi, catatan }) => ({
-        menuId,
-        nama: menu.nama,
-        layanan: menu.layanan,
-        hargaPerPorsi: menu.hargaPerPorsi,
-        jumlahPorsi,
-        catatan,
-      })),
-    });
+      paket,
+      ...(kenaPajak ? { pajak: aturanPajak } : {}),
+    }, aturan.terimaOtomatis);
     if (!pesanan) {
       setGalat({
         simpan:
@@ -229,13 +363,18 @@ function IsiCheckout({ toko, halaman }: { toko: Toko; halaman: Halaman }) {
         "Paket",
         selesai.paket.map((p) => `${p.jumlahPorsi} porsi ${p.nama}`).join(", "),
       ],
-      ["Alergi atau pantangan", selesai.catatan || "Tidak ada"],
+      ...(tampil("pantangan")
+        ? [["Alergi atau pantangan", selesai.catatan || "Tidak ada"] as [string, ReactNode]]
+        : []),
+      ...(selesai.dapur
+        ? [["Catatan untuk dapur", selesai.dapur] as [string, ReactNode]]
+        : []),
       [
         "Cara bayar",
         caraBayar.find((c) => c.id === selesai.caraBayar)?.label ??
           "Dikonfirmasi penjual",
       ],
-      ["Total sebelum ongkir", formatRupiah(subtotalPesanan(selesai))],
+      ["Total sebelum ongkir", formatRupiah(totalPesanan(selesai))],
     ];
     badan = (
       <main
@@ -250,12 +389,17 @@ function IsiCheckout({ toko, halaman }: { toko: Toko; halaman: Halaman }) {
             ref={judulSelesai}
             tabIndex={-1}
           >
-            Pesanan #{selesai.nomor} menunggu konfirmasi
+            Pesanan {kodePesanan(selesai)}{" "}
+            {selesai.status === "Diterima"
+              ? "diterima"
+              : "menunggu konfirmasi"}
           </h1>
           <p className="mt-5 max-w-[46ch] text-[1.125rem] leading-relaxed">
             {nama} menentukan ongkir
-            {selesai.caraBayar === "dp" ? " dan besar DP" : ""} setelah menerima
-            pesanan ini.
+            {selesai.caraBayar === "dp" ? " dan besar DP" : ""}{" "}
+            {selesai.status === "Diterima"
+              ? "berikutnya."
+              : "setelah menerima pesanan ini."}
           </p>
           <p className="mt-3 max-w-[46ch] leading-relaxed">
             Masih simulasi: pesanan hanya tersimpan di browser ini, dan belum ada
@@ -329,6 +473,49 @@ function IsiCheckout({ toko, halaman }: { toko: Toko; halaman: Halaman }) {
               noValidate
               onSubmit={kirim}
             >
+              <section aria-labelledby="judul-kontak">
+                <h2 className={judulBagian} id="judul-kontak">
+                  Kontak Anda
+                </h2>
+                <div className="mt-4 grid gap-5 xl:grid-cols-2">
+                  {kontak === "email" ? null : (
+                    <Kolom
+                      autoComplete="tel"
+                      galat={galat.whatsapp}
+                      id="kontak-whatsapp"
+                      label="Nomor WhatsApp"
+                      maxLength={20}
+                      onChange={(e) => setWhatsapp(e.target.value)}
+                      type="tel"
+                      value={whatsapp}
+                    />
+                  )}
+                  {kontak === "whatsapp" ? null : (
+                    <Kolom
+                      autoComplete="email"
+                      galat={galat.email}
+                      id="kontak-email"
+                      label="Email"
+                      maxLength={120}
+                      onChange={(e) => setEmail(e.target.value)}
+                      type="email"
+                      value={email}
+                    />
+                  )}
+                  {tampil("perusahaan") ? (
+                    <Kolom
+                      autoComplete="organization"
+                      galat={galat.perusahaan}
+                      id="nama-perusahaan"
+                      label={`Nama perusahaan${boleh("perusahaan")}`}
+                      maxLength={100}
+                      onChange={(e) => setPerusahaan(e.target.value)}
+                      value={perusahaan}
+                    />
+                  ) : null}
+                </div>
+              </section>
+
               <section aria-labelledby="judul-alamat">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <h2 className={judulBagian} id="judul-alamat">
@@ -371,11 +558,20 @@ function IsiCheckout({ toko, halaman }: { toko: Toko; halaman: Halaman }) {
                             </span>
                             <span className="mt-1 block leading-snug">
                               {a.alamatLengkap}
-                              {a.patokan ? `. ${a.patokan}` : ""}
+                              {tampil("patokan") && a.patokan
+                                ? `. ${a.patokan}`
+                                : ""}
                             </span>
                             <span className="mt-1 block text-[0.9375rem]">
-                              {a.penerima},{" "}
-                              <span className="whitespace-nowrap">{a.noHp}</span>
+                              {tampil("penerima") ? a.penerima : ""}
+                              {tampil("penerima") && tampil("telepon") && a.noHp
+                                ? ", "
+                                : ""}
+                              {tampil("telepon") ? (
+                                <span className="whitespace-nowrap">
+                                  {a.noHp}
+                                </span>
+                              ) : null}
                             </span>
                           </span>
                         </label>
@@ -403,7 +599,7 @@ function IsiCheckout({ toko, halaman }: { toko: Toko; halaman: Halaman }) {
                     galat={galat.jadwal ?? undefined}
                     id="tanggal-kirim"
                     label={adaAcara ? "Tanggal acara" : "Mulai kirim"}
-                    min={hariIni}
+                    min={awalTanggal.min}
                     onChange={(e) => {
                       setTanggal(e.target.value);
                       setGalat((g) => ({ ...g, jadwal: null }));
@@ -436,21 +632,26 @@ function IsiCheckout({ toko, halaman }: { toko: Toko; halaman: Halaman }) {
                     </div>
                   </fieldset>
                 </div>
-                <label
-                  className="mt-5 block font-semibold"
-                  htmlFor="catatan-pantangan"
-                >
-                  Alergi atau pantangan (boleh kosong)
-                </label>
-                <textarea
-                  className={`${isian} mt-2 block py-3`}
-                  id="catatan-pantangan"
-                  maxLength={300}
-                  onChange={(e) => setCatatan(e.target.value)}
-                  placeholder="Contoh: tanpa kacang, sambal dipisah"
-                  rows={2}
-                  value={catatan}
-                />
+                {tampil("pantangan") ? (
+                  <Catatan
+                    galat={galat.pantangan}
+                    id="catatan-pantangan"
+                    label={`Alergi atau pantangan${boleh("pantangan")}`}
+                    nilai={catatan}
+                    onUbah={setCatatan}
+                    placeholder="Contoh: tanpa kacang, sambal dipisah"
+                  />
+                ) : null}
+                {tampil("dapur") ? (
+                  <Catatan
+                    galat={galat.dapur}
+                    id="catatan-dapur"
+                    label={`Catatan untuk dapur${boleh("dapur")}`}
+                    nilai={dapur}
+                    onUbah={setDapur}
+                    placeholder="Contoh: nasi dibungkus terpisah"
+                  />
+                ) : null}
               </section>
 
               {adaAcara ? (
@@ -523,6 +724,15 @@ function IsiCheckout({ toko, halaman }: { toko: Toko; halaman: Halaman }) {
                     <dt>Ongkir</dt>
                     <dd className="m-0 font-semibold">Dikonfirmasi penjual</dd>
                   </div>
+                  {pajak > 0 ? (
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+                      <dt>
+                        Pajak {persen(aturanPajak.tarif)}
+                        {aturanPajak.termasuk ? ", sudah termasuk" : ""}
+                      </dt>
+                      <dd className="m-0 font-semibold">{formatRupiah(pajak)}</dd>
+                    </div>
+                  ) : null}
                   <div className="flex flex-wrap items-baseline justify-between gap-x-4">
                     <dt>Total sebelum ongkir</dt>
                     <dd className={`${judul} m-0 text-[1.75rem]`}>
@@ -572,8 +782,9 @@ function IsiCheckout({ toko, halaman }: { toko: Toko; halaman: Halaman }) {
         </Kaki>
       </div>
       <LembarAlamat
-        alamat={null}
+        alamat={formAlamat.alamat}
         buka={formAlamat.buka}
+        isian={aturanIsian}
         key={formAlamat.urutan}
         onSimpan={simpanAlamat}
         onTutup={() => setFormAlamat((f) => ({ ...f, buka: false }))}
