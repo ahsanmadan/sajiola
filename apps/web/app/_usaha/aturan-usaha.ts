@@ -49,6 +49,52 @@ export interface AturanPajak {
   ongkir: boolean;
 }
 
+/** Wilayah antar beserta ongkirnya. */
+export interface AreaKirim {
+  id: string;
+  nama: string;
+  /** Kecamatan atau patokan yang termasuk, dibaca pelanggan. */
+  cakupan: string;
+  /** Rupiah sekali kirim. `null` berarti pemilik mengisinya di setiap pesanan. */
+  tarif: number | null;
+}
+
+export interface AturanPengiriman {
+  area: AreaKirim[];
+  /** Alamat di luar semua area tetap boleh memesan. */
+  luarArea: boolean;
+  /** hh:mm, berurutan. Tidak pernah kosong. */
+  jam: string[];
+  catatan: string;
+}
+
+/** Rincian lokasi di daftar menu. Id dan namanya sama dengan di sana. */
+export interface LokasiUsaha {
+  id: string;
+  nama: string;
+  alamat: string;
+  /** Pelanggan boleh mengambil pesanan di sini. */
+  ambil: boolean;
+  /** Jam pengambilan, hh:mm. */
+  buka: string;
+  tutup: string;
+}
+
+export interface HariLibur {
+  /** yyyy-mm-dd */
+  tanggal: string;
+  nama: string;
+}
+
+export const jenisKebijakan = [
+  { id: "pembatalan", label: "Pembatalan dan pengembalian dana" },
+  { id: "pengiriman", label: "Pengiriman" },
+  { id: "layanan", label: "Ketentuan layanan" },
+  { id: "privasi", label: "Privasi" },
+  { id: "hukum", label: "Pemberitahuan hukum" },
+] as const;
+export type IdKebijakan = (typeof jenisKebijakan)[number]["id"];
+
 export interface AturanUsaha {
   kontak: { email: string; telepon: string; alamat: string };
   /** Ditulis di depan nomor pesanan baru. */
@@ -65,6 +111,11 @@ export interface AturanUsaha {
   merek: { slogan: string; instagram: string; whatsapp: string; tiktok: string };
   pajak: AturanPajak;
   paket: PaketSajiola | null;
+  pengiriman: AturanPengiriman;
+  lokasi: LokasiUsaha[];
+  /** Tanggal dapur tidak mengirim, berurutan. */
+  libur: HariLibur[];
+  kebijakan: Record<IdKebijakan, { isi: string; tampil: boolean }>;
 }
 
 export const batasAturan = {
@@ -77,6 +128,13 @@ export const batasAturan = {
   domain: 100,
   kapasitas: 9999,
   tarif: 25,
+  nama: 60,
+  cakupan: 160,
+  ongkir: 10_000_000,
+  area: 30,
+  jam: 12,
+  catatan: 200,
+  kebijakan: 10_000,
 } as const;
 
 type Objek = Record<string, unknown>;
@@ -141,6 +199,94 @@ const daftarTeks = (nilai: unknown, sah: (t: string) => boolean) => [
   ),
 ];
 
+export const jamSah = (nilai: unknown): nilai is string =>
+  typeof nilai === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(nilai);
+const jamAwal = ["08:00", "09:30", "11:30", "14:00", "17:00"];
+
+/** Bagian contoh yang belum diganti pemilik, misalnya [jumlah hari]. */
+export const belumLengkap = (isi: string) => /\[[^\]\n]+\]/.test(isi);
+
+/** Id pertama yang dipakai menang, supaya tidak ada yang kembar. */
+const unik = <T>(daftar: T[], kunci: (t: T) => string) =>
+  daftar.filter((t, i) => daftar.findIndex((l) => kunci(l) === kunci(t)) === i);
+
+function bacaPengiriman(nilai: unknown): AturanPengiriman {
+  const d = objek(nilai);
+  const jam = daftarTeks(d.jam, jamSah).sort().slice(0, batasAturan.jam);
+  return {
+    area: unik(
+      (Array.isArray(d.area) ? d.area : []).flatMap((a): AreaKirim[] => {
+        const { id, nama, cakupan, tarif } = objek(a);
+        if (typeof id !== "string" || !id || !teks(nama, batasAturan.nama)) return [];
+        return [
+          {
+            id,
+            nama: teks(nama, batasAturan.nama),
+            cakupan: teks(cakupan, batasAturan.cakupan),
+            tarif:
+              typeof tarif === "number" &&
+              Number.isSafeInteger(tarif) &&
+              tarif >= 0 &&
+              tarif <= batasAturan.ongkir
+                ? tarif
+                : null,
+          },
+        ];
+      }),
+      (a) => a.id,
+    ).slice(0, batasAturan.area),
+    luarArea: d.luarArea !== false,
+    jam: jam.length > 0 ? jam : jamAwal,
+    catatan: teks(d.catatan, batasAturan.catatan),
+  };
+}
+
+function bacaLokasi(nilai: unknown): LokasiUsaha[] {
+  return unik(
+    (Array.isArray(nilai) ? nilai : []).flatMap((l): LokasiUsaha[] => {
+      const { id, nama, alamat, ambil, buka, tutup } = objek(l);
+      if (typeof id !== "string" || !id || !teks(nama, 100)) return [];
+      const jam = jamSah(buka) && jamSah(tutup) && buka < tutup;
+      const isi = teks(alamat, batasAturan.alamat);
+      return [
+        {
+          id,
+          nama: teks(nama, 100),
+          alamat: isi,
+          ambil: ambil === true && isi !== "",
+          buka: jam ? buka : "08:00",
+          tutup: jam ? tutup : "17:00",
+        },
+      ];
+    }),
+    (l) => l.id,
+  );
+}
+
+const bacaLibur = (nilai: unknown): HariLibur[] =>
+  unik(
+    (Array.isArray(nilai) ? nilai : []).flatMap((l): HariLibur[] => {
+      const { tanggal, nama } = objek(l);
+      return typeof tanggal === "string" &&
+        /^\d{4}-\d\d-\d\d$/.test(tanggal) &&
+        !Number.isNaN(Date.parse(tanggal))
+        ? [{ tanggal, nama: teks(nama, batasAturan.nama) }]
+        : [];
+    }),
+    (l) => l.tanggal,
+  ).sort((a, b) => a.tanggal.localeCompare(b.tanggal));
+
+function bacaKebijakan(nilai: unknown): AturanUsaha["kebijakan"] {
+  const d = objek(nilai);
+  return Object.fromEntries(
+    jenisKebijakan.map(({ id }) => {
+      const k = objek(d[id]);
+      const isi = teks(k.isi, batasAturan.kebijakan);
+      return [id, { isi, tampil: k.tampil === true && isi !== "" && !belumLengkap(isi) }];
+    }),
+  ) as AturanUsaha["kebijakan"];
+}
+
 /** Yang tidak dikenal dibuang, isian yang salah kembali ke bawaan. */
 export function bacaAturan(nilai: unknown): AturanUsaha {
   const d = objek(nilai);
@@ -193,7 +339,32 @@ export function bacaAturan(nilai: unknown): AturanUsaha {
       ongkir: pajak.ongkir === true,
     },
     paket: pilihanPaket.find((p) => p === d.paket) ?? null,
+    pengiriman: bacaPengiriman(d.pengiriman),
+    lokasi: bacaLokasi(d.lokasi),
+    libur: bacaLibur(d.libur),
+    kebijakan: bacaKebijakan(d.kebijakan),
   };
+}
+
+/** Kebijakan yang boleh dibaca pelanggan. */
+export const kebijakanTampil = ({ kebijakan }: Pick<AturanUsaha, "kebijakan">) =>
+  jenisKebijakan
+    .filter(({ id }) => kebijakan[id].tampil)
+    .map((k) => ({ ...k, isi: kebijakan[k.id].isi }));
+
+export const alamatKebijakan = (slugToko: string, id: string) =>
+  `/usaha/${slugToko}/kebijakan/${id}`;
+
+/** Pilihan jam ambil, setiap satu jam selama lokasinya buka. */
+export function jamAmbil({ buka, tutup }: Pick<LokasiUsaha, "buka" | "tutup">): string[] {
+  const hasil: string[] = [];
+  const menit = buka.slice(2);
+  for (let jam = Number(buka.slice(0, 2)); jam < 24; jam++) {
+    const pilihan = `${String(jam).padStart(2, "0")}${menit}`;
+    if (pilihan > tutup) break;
+    hasil.push(pilihan);
+  }
+  return hasil;
 }
 
 export function muatAturan(idUsaha: string): AturanUsaha {

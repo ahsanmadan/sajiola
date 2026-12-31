@@ -7,9 +7,9 @@ registerHooks({
   resolve: (alamat, konteks, lanjut) =>
     lanjut(/^\.\/[\w-]+$/.test(alamat) ? `${alamat}.ts` : alamat, konteks),
 });
-const { bacaAturan, kiniDiZona, kunciAturan, muatAturan, periksaDomain, rapikanAkun, rapikanAwalan, rapikanDomain, simpanAturan } =
+const { alamatKebijakan, bacaAturan, jamAmbil, kebijakanTampil, kiniDiZona, kunciAturan, muatAturan, periksaDomain, rapikanAkun, rapikanAwalan, rapikanDomain, simpanAturan } =
   await import("./aturan-usaha.ts");
-const { periksaDapur } = await import("./dapur.ts");
+const { lewatiLibur, periksaDapur, periksaLibur } = await import("./dapur.ts");
 const { buatPesanan, hitungPajak, kodePesanan, muatPesanan, pajakPesanan, perluKeputusan, putuskanPesanan, totalPesanan } =
   await import("./pesanan.ts");
 
@@ -124,4 +124,62 @@ test("dapur menolak tanggal yang ditutup dan porsi di atas kapasitas", () => {
   assert.match(cek("2027-01-02", 41, terpakai), /hanya sanggup 29 porsi/);
   assert.match(cek("2027-01-02", 12, terpakai), /sudah penuh/);
   assert.equal(cek("2027-01-02", 12, terpakai, "10:00", [{ layanan: "Langganan", jumlahPorsi: 20 }]), null);
+});
+
+test("pengiriman, lokasi, dan libur yang rusak dirapikan", () => {
+  const awal = bacaAturan(null);
+  assert.deepEqual(awal.pengiriman, { area: [], luarArea: true, jam: ["08:00", "09:30", "11:30", "14:00", "17:00"], catatan: "" });
+  const a = bacaAturan({
+    pengiriman: {
+      area: [
+        { id: "a", nama: " Bandung ", cakupan: "Coblong", tarif: 15_000 },
+        { id: "a", nama: "Kembar", tarif: 1 },
+        { id: "b", nama: "Cimahi", tarif: -5 },
+        { id: "c", nama: "" },
+      ],
+      jam: ["17:00", "25:00", "07:15", "07:15"],
+      luarArea: false,
+    },
+    lokasi: [
+      { id: "x", nama: "Dapur", alamat: "", ambil: true, buka: "18:00", tutup: "09:00" },
+      { id: "y", nama: "Cabang", alamat: "Jl. Uji", ambil: true, buka: "09:30", tutup: "12:00" },
+    ],
+    libur: [{ tanggal: "2027-01-02", nama: "" }, { tanggal: "2027-01-01", nama: "Tahun baru" }, { tanggal: "besok" }, { tanggal: "2027-13-45" }],
+  });
+  assert.deepEqual(a.pengiriman.area, [
+    { id: "a", nama: "Bandung", cakupan: "Coblong", tarif: 15_000 },
+    { id: "b", nama: "Cimahi", cakupan: "", tarif: null },
+  ]);
+  assert.deepEqual([a.pengiriman.jam, a.pengiriman.luarArea], [["07:15", "17:00"], false]);
+  assert.deepEqual(a.lokasi.map((l) => [l.ambil, l.buka, l.tutup]), [[false, "08:00", "17:00"], [true, "09:30", "12:00"]]);
+  assert.deepEqual(jamAmbil(a.lokasi[1]), ["09:30", "10:30", "11:30"]);
+  assert.deepEqual(a.libur.map((l) => l.tanggal), ["2027-01-01", "2027-01-02"]);
+  assert.match(periksaLibur("2027-01-01", a.libur), /libur pada 1 Januari \(Tahun baru\)/);
+  assert.equal(periksaLibur("2027-01-03", a.libur), null);
+  assert.equal(lewatiLibur("2027-01-01", a.libur), "2027-01-03");
+});
+
+test("kebijakan yang kosong atau masih berisi contoh tidak pernah tampil", () => {
+  const { kebijakan } = bacaAturan({
+    kebijakan: {
+      privasi: { isi: "Data dipakai untuk pesanan.", tampil: true },
+      layanan: { isi: "Bayar paling lambat [batas waktu].", tampil: true },
+      hukum: { isi: "  ", tampil: true },
+      pembatalan: { isi: "Lewat WhatsApp." },
+      lain: { isi: "x", tampil: true },
+    },
+  });
+  assert.deepEqual(kebijakanTampil({ kebijakan }).map((k) => k.id), ["privasi"]);
+  assert.equal(kebijakan.layanan.isi, "Bayar paling lambat [batas waktu].");
+  assert.equal(alamatKebijakan("aisyah", "privasi"), "/usaha/aisyah/kebijakan/privasi");
+});
+
+test("ongkir dari area langsung masuk, DP masih ditunggu", () => {
+  const lunas = buatPesanan("u", baru({ caraBayar: "lunas", ongkir: 15_000, area: "Bandung" }), true);
+  assert.deepEqual([lunas.ongkir, totalPesanan(lunas), perluKeputusan(lunas)], [15_000, 135_000, false]);
+  const dp = buatPesanan("u", baru({ ongkir: 0, ambil: "Dapur utama" }), true);
+  assert.equal(perluKeputusan(dp), true);
+  assert.equal(putuskanPesanan("u", dp.id, { status: "Diterima", ongkir: 0, dp: 50_000 }).galat, null);
+  const [p] = muatPesanan("u");
+  assert.deepEqual([p.ambil, p.dp, perluKeputusan(p)], ["Dapur utama", 50_000, false]);
 });
