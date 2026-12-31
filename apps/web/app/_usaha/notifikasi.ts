@@ -11,7 +11,7 @@ import {
   waktuKunci,
   type DataLangganan,
 } from "./langganan";
-import { kodePesanan, perluKeputusan, type Pesanan } from "./pesanan";
+import { kodePesanan, perluKeputusan, sudahKeluar, tahapKini, type Pesanan } from "./pesanan";
 
 export type JenisNotifikasi =
   | "pesanan"
@@ -74,7 +74,7 @@ export function susunNotifikasi(
       judul: `Pesanan baru dari ${p.pemesan.nama}`,
       isi: menunggu
         ? `${kode}, ${porsi} porsi untuk ${tulisHari(p.tanggal)}.${p.status === "Diterima" ? ` ${p.ongkir === null ? "Ongkirnya" : "DP-nya"} belum diisi.` : ""}`
-        : `${kode}, ${porsi} porsi. Sudah ${p.status.toLowerCase()}.`,
+        : `${kode}, ${porsi} porsi. ${tahapKini(p) ?? `Sudah ${p.status.toLowerCase()}`}.`,
       href,
       aksi: menunggu ? "Tinjau" : null,
       selesai: !menunggu,
@@ -97,7 +97,7 @@ export function susunNotifikasi(
           isi: `${acara.reduce((n, i) => n + i.jumlahPorsi, 0)} porsi, ${p.ambil ? "diambil" : "dikirim"} pukul ${p.jam.replace(":", ".")}.`,
           href,
           aksi: null,
-          selesai: false,
+          selesai: sudahKeluar(p),
         });
       }
     }

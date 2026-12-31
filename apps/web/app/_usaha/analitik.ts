@@ -6,7 +6,7 @@ import {
   tanggalIso,
   type DataLangganan,
 } from "./langganan";
-import { pajakDitambahkan, totalPesanan, type Pesanan } from "./pesanan";
+import { pajakDitambahkan, sudahKeluar, totalPesanan, type Pesanan } from "./pesanan";
 
 /** Kedua ujungnya ikut dihitung, yyyy-mm-dd. */
 export interface Rentang {
@@ -331,7 +331,7 @@ export function kebutuhanPorsi(
       tambah(k.menu === nama ? menuId : "", k.menu, k.jadwal.porsi);
     }
     for (const p of pesanan) {
-      if (p.status !== "Diterima" || p.tanggal !== tanggal) continue;
+      if (p.status !== "Diterima" || p.tanggal !== tanggal || sudahKeluar(p)) continue;
       for (const { layanan, menuId, nama, jumlahPorsi } of p.paket) {
         if (layanan !== "Langganan") tambah(menuId, nama, jumlahPorsi);
       }
