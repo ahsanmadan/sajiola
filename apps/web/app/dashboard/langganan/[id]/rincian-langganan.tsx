@@ -656,7 +656,8 @@ function DataKirim({
       </dl>
       {langganan.nomorPesanan !== null ? (
         <p className="mt-3 text-xs leading-5 text-muted">
-          Dari pesanan #{langganan.nomorPesanan}
+          Dari pesanan {langganan.awalanPesanan ?? "#"}
+          {langganan.nomorPesanan}
         </p>
       ) : null}
     </KartuUbah>

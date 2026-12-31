@@ -244,6 +244,9 @@ function Rincian({ rincian }: { rincian: Analitik["rincian"] }) {
       ? [["Menu untuk keduanya", rincian.keduanya] as [string, number]]
       : []),
     ["Ongkir", rincian.ongkir],
+    ...(rincian.pajak > 0
+      ? [["Pajak", rincian.pajak] as [string, number]]
+      : []),
   ];
   return (
     <Kartu judul="Rincian nilai pesanan">

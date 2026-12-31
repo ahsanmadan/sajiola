@@ -6,7 +6,7 @@ import {
   tanggalIso,
   type DataLangganan,
 } from "./langganan";
-import { totalPesanan, type Pesanan } from "./pesanan";
+import { pajakDitambahkan, totalPesanan, type Pesanan } from "./pesanan";
 
 /** Kedua ujungnya ikut dihitung, yyyy-mm-dd. */
 export interface Rentang {
@@ -87,6 +87,8 @@ export interface Analitik {
     acara: number;
     keduanya: number;
     ongkir: number;
+    /** Hanya pajak yang ditambahkan di atas harga menu. */
+    pajak: number;
     total: number;
     /** `null` bila belum ada pesanan yang diterima. */
     rataRata: number | null;
@@ -241,6 +243,7 @@ export function hitungAnalitik(
       acara: layanan["Katering Acara"],
       keduanya: layanan.Keduanya,
       ongkir: jumlah(diterima.map((p) => p.ongkir ?? 0)),
+      pajak: jumlah(diterima.map(pajakDitambahkan)),
       total,
       rataRata: diterima.length ? Math.round(total / diterima.length) : null,
       menunggu: bagian("Menunggu konfirmasi"),

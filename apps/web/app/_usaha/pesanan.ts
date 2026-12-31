@@ -19,6 +19,18 @@ export interface PaketPesanan {
   hargaPerPorsi: number;
   jumlahPorsi: number;
   catatan: string;
+  /** Pemilik mengecualikan menu ini dari pajak. */
+  bebasPajak?: true;
+}
+
+/** Aturan pajak saat memesan. Disalin, jadi tidak ikut berubah dengan pengaturan. */
+export interface PajakPesanan {
+  /** Persen. */
+  tarif: number;
+  /** Harga menu sudah termasuk pajak. */
+  termasuk: boolean;
+  /** Ongkir ikut dikenai pajak. */
+  ongkir: boolean;
 }
 
 export interface TujuanPesanan {
@@ -35,6 +47,8 @@ export interface TujuanPesanan {
 export interface Pesanan {
   id: string;
   nomor: number;
+  /** Ditulis di depan nomor, misalnya AFH-. */
+  awalan?: string;
   /** Waktu memesan dalam format ISO. */
   dibuat: string;
   status: StatusPesanan;
@@ -46,10 +60,15 @@ export interface Pesanan {
   jam: string;
   /** Alergi atau pantangan. */
   catatan: string;
+  /** Catatan khusus untuk dapur. */
+  dapur?: string;
+  perusahaan?: string;
+  /** Tidak ada bila usaha tidak mengenakan pajak saat memesan. */
+  pajak?: PajakPesanan;
   /** `null` untuk pesanan tanpa paket acara: cara bayarnya belum ditetapkan. */
   caraBayar: "dp" | "lunas" | null;
   paket: PaketPesanan[];
-  /** Rupiah. `null` sampai pemilik menerima pesanan. */
+  /** Rupiah. `null` sampai pemilik mengisinya. */
   ongkir: number | null;
   /** Rupiah. Hanya diisi bila pelanggan memilih DP. */
   dp: number | null;
@@ -74,8 +93,38 @@ export const kunciPesanan = (idUsaha: string) =>
 export const subtotalPesanan = (p: Pick<Pesanan, "paket">) =>
   p.paket.reduce((n, i) => n + i.hargaPerPorsi * i.jumlahPorsi, 0);
 
-export const totalPesanan = (p: Pick<Pesanan, "paket" | "ongkir">) =>
-  subtotalPesanan(p) + (p.ongkir ?? 0);
+type Tagihan = Pick<Pesanan, "paket" | "ongkir" | "pajak">;
+
+/** Pajak di dalam atau di atas `harga`, rupiah bulat. */
+export const hitungPajak = (
+  harga: number,
+  { tarif, termasuk }: Pick<PajakPesanan, "tarif" | "termasuk">,
+) =>
+  Math.round(
+    termasuk ? harga - harga / (1 + tarif / 100) : (harga * tarif) / 100,
+  );
+
+export function pajakPesanan({ paket, ongkir, pajak }: Tagihan): number {
+  if (!pajak) return 0;
+  const kena = subtotalPesanan({ paket: paket.filter((i) => !i.bebasPajak) });
+  return hitungPajak(kena + (pajak.ongkir ? (ongkir ?? 0) : 0), pajak);
+}
+
+/** Pajak yang belum ada di harga menu, jadi menambah total. */
+export const pajakDitambahkan = (p: Tagihan) =>
+  p.pajak && !p.pajak.termasuk ? pajakPesanan(p) : 0;
+
+export const totalPesanan = (p: Tagihan) =>
+  subtotalPesanan(p) + (p.ongkir ?? 0) + pajakDitambahkan(p);
+
+/** Nomor yang dibaca orang, misalnya AFH-1001. */
+export const kodePesanan = ({ awalan, nomor }: Pick<Pesanan, "awalan" | "nomor">) =>
+  `${awalan || "#"}${nomor}`;
+
+/** Belum dijawab, atau diterima otomatis tetapi ongkirnya belum diisi. */
+export const perluKeputusan = (p: Pick<Pesanan, "status" | "ongkir">) =>
+  p.status === "Menunggu konfirmasi" ||
+  (p.status === "Diterima" && p.ongkir === null);
 
 type Objek = Record<string, unknown>;
 const objek = (nilai: unknown): Objek | null =>
@@ -92,7 +141,20 @@ function paketSah(nilai: unknown): boolean {
     layananPesanan.some((l) => l === p?.layanan) &&
     rupiah(p?.hargaPerPorsi) &&
     rupiah(p?.jumlahPorsi) &&
-    p?.jumlahPorsi !== 0
+    p?.jumlahPorsi !== 0 &&
+    (p?.bebasPajak === undefined || p.bebasPajak === true)
+  );
+}
+
+function pajakSah(nilai: unknown): boolean {
+  const p = objek(nilai);
+  return (
+    p !== null &&
+    typeof p.tarif === "number" &&
+    p.tarif >= 0 &&
+    p.tarif <= 100 &&
+    typeof p.termasuk === "boolean" &&
+    typeof p.ongkir === "boolean"
   );
 }
 
@@ -120,7 +182,11 @@ function pesananSah(nilai: unknown): nilai is Pesanan {
     p.paket.length > 0 &&
     p.paket.every(paketSah) &&
     (p.ongkir === null || rupiah(p.ongkir)) &&
-    (p.dp === null || rupiah(p.dp))
+    (p.dp === null || rupiah(p.dp)) &&
+    [p.awalan, p.dapur, p.perusahaan].every(
+      (t) => t === undefined || typeof t === "string",
+    ) &&
+    (p.pajak === undefined || pajakSah(p.pajak))
   );
 }
 
@@ -154,6 +220,7 @@ export const muatPesanan = (idUsaha: string): Pesanan[] =>
 export function buatPesanan(
   idUsaha: string,
   isi: PesananBaru,
+  terimaOtomatis = false,
 ): Pesanan | null {
   const mentah = muatMentah(idUsaha);
   const nomor =
@@ -166,7 +233,7 @@ export function buatPesanan(
     id: `psn-${kini.getTime()}-${nomor}`,
     nomor,
     dibuat: kini.toISOString(),
-    status: "Menunggu konfirmasi",
+    status: terimaOtomatis ? "Diterima" : "Menunggu konfirmasi",
     ongkir: null,
     dp: null,
     alasan: "",
@@ -179,7 +246,7 @@ export function periksaKeputusan(
   pesanan: Pesanan,
   keputusan: KeputusanPesanan,
 ): string | null {
-  if (pesanan.status !== "Menunggu konfirmasi") {
+  if (!perluKeputusan(pesanan)) {
     return "Pesanan ini sudah diputuskan.";
   }
   if (keputusan.status === "Ditolak") {
@@ -193,7 +260,7 @@ export function periksaKeputusan(
   if (pesanan.caraBayar !== "dp") {
     return keputusan.dp === null ? null : "Pesanan ini tidak memakai DP.";
   }
-  const total = subtotalPesanan(pesanan) + keputusan.ongkir;
+  const total = totalPesanan({ ...pesanan, ongkir: keputusan.ongkir });
   return rupiah(keputusan.dp) && keputusan.dp! > 0 && keputusan.dp! < total
     ? null
     : "Isi DP lebih dari 0 dan kurang dari total.";

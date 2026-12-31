@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import {
   muatPesanan,
+  kodePesanan,
   totalPesanan,
   type Pesanan,
 } from "../../_usaha/pesanan";
@@ -70,7 +71,10 @@ function kePesananRiwayat(p: Pesanan, idToko: string): RiwayatPesanan {
     timeline.push(
       {
         judul: "Diterima penjual",
-        waktu: "Ongkir sudah ditentukan",
+        waktu:
+          p.ongkir === null
+            ? "Ongkir belum ditentukan"
+            : "Ongkir sudah ditentukan",
         selesai: true,
       },
       {
@@ -91,7 +95,7 @@ function kePesananRiwayat(p: Pesanan, idToko: string): RiwayatPesanan {
 
   return {
     id: p.id,
-    kode: `#${p.nomor}`,
+    kode: kodePesanan(p),
     toko: idToko,
     judul,
     jenis: p.paket.some((i) => i.layanan !== "Langganan")

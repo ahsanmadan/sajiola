@@ -11,7 +11,7 @@ import {
   waktuKunci,
   type DataLangganan,
 } from "./langganan";
-import type { Pesanan } from "./pesanan";
+import { kodePesanan, perluKeputusan, type Pesanan } from "./pesanan";
 
 export type JenisNotifikasi =
   | "pesanan"
@@ -64,7 +64,8 @@ export function susunNotifikasi(
 
   for (const p of pesanan) {
     const porsi = p.paket.reduce((n, i) => n + i.jumlahPorsi, 0);
-    const menunggu = p.status === "Menunggu konfirmasi";
+    const menunggu = perluKeputusan(p);
+    const kode = kodePesanan(p);
     const href = `/dashboard/pesanan?buka=${encodeURIComponent(p.id)}`;
     hasil.push({
       id: [`pesanan:${p.id}`],
@@ -72,8 +73,8 @@ export function susunNotifikasi(
       waktu: p.dibuat,
       judul: `Pesanan baru dari ${p.pemesan.nama}`,
       isi: menunggu
-        ? `#${p.nomor}, ${porsi} porsi untuk ${tulisHari(p.tanggal)}.`
-        : `#${p.nomor}, ${porsi} porsi. Sudah ${p.status.toLowerCase()}.`,
+        ? `${kode}, ${porsi} porsi untuk ${tulisHari(p.tanggal)}.${p.status === "Diterima" ? " Ongkirnya belum diisi." : ""}`
+        : `${kode}, ${porsi} porsi. Sudah ${p.status.toLowerCase()}.`,
       href,
       aksi: menunggu ? "Tinjau" : null,
       selesai: !menunggu,

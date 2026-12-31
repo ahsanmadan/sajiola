@@ -13,6 +13,9 @@ import { toast } from "sonner";
 import { ID_USAHA } from "../../_usaha/pengaturan-usaha";
 import {
   ALASAN_MAKSIMAL,
+  kodePesanan,
+  pajakPesanan,
+  perluKeputusan,
   putuskanPesanan,
   subtotalPesanan,
   totalPesanan,
@@ -88,7 +91,10 @@ export function OrderDetail({
   const [alasan, setAlasan] = useState("");
   const [galat, setGalat] = useState<string | null>(null);
   const { tujuan, pemesan } = pesanan;
-  const menunggu = pesanan.status === "Menunggu konfirmasi";
+  const menunggu = perluKeputusan(pesanan);
+  // Diterima otomatis saat memesan, jadi yang kurang hanya ongkirnya.
+  const otomatis = menunggu && pesanan.status === "Diterima";
+  const labelTerima = otomatis ? "Isi ongkir" : "Terima pesanan";
   const statusRef = useRef<HTMLDivElement>(null);
   const terimaRef = useRef<HTMLButtonElement>(null);
   const tolakRef = useRef<HTMLButtonElement>(null);
@@ -132,7 +138,9 @@ export function OrderDetail({
     kabarkanPerubahan();
     if (!hasil.galat) {
       toast.success(
-        `Pesanan #${pesanan.nomor} ${keputusan.status.toLowerCase()}.`,
+        otomatis && aksi === "terima"
+          ? `Ongkir ${kodePesanan(pesanan)} disimpan.`
+          : `Pesanan ${kodePesanan(pesanan)} ${keputusan.status.toLowerCase()}.`,
       );
     }
   }
@@ -147,7 +155,11 @@ export function OrderDetail({
               Batal
             </button>
             <button className={gayaTombolUtama} form="keputusan-pesanan" type="submit">
-              {aksi === "tolak" ? "Tolak pesanan" : "Terima pesanan"}
+              {aksi === "tolak"
+                ? "Tolak pesanan"
+                : otomatis
+                  ? "Simpan ongkir"
+                  : "Terima pesanan"}
             </button>
           </>
         ) : (
@@ -166,12 +178,12 @@ export function OrderDetail({
               ref={terimaRef}
               type="button"
             >
-              Terima pesanan
+              {labelTerima}
             </button>
           </>
         )
       }
-      judul={`Pesanan #${pesanan.nomor}`}
+      judul={`Pesanan ${kodePesanan(pesanan)}`}
       onTutup={onTutup}
     >
       <div
@@ -192,6 +204,7 @@ export function OrderDetail({
 
       <Bagian judul="Pemesan">
         <p>{pemesan.nama}</p>
+        {pesanan.perusahaan ? <p>{pesanan.perusahaan}</p> : null}
         <p className="text-muted">
           {[pemesan.noHp, pemesan.email].filter(Boolean).join(", ")}
         </p>
@@ -235,8 +248,14 @@ export function OrderDetail({
       <Bagian judul="Jadwal kirim">{jadwalKirim(pesanan)}</Bagian>
 
       <Bagian judul="Alergi atau pantangan">
-        <p className="whitespace-pre-wrap">{pesanan.catatan || "Tidak ada"}</p>
+        <p className="whitespace-pre-wrap">{pesanan.catatan || "Tidak diisi pelanggan"}</p>
       </Bagian>
+
+      {pesanan.dapur ? (
+        <Bagian judul="Catatan untuk dapur">
+          <p className="whitespace-pre-wrap">{pesanan.dapur}</p>
+        </Bagian>
+      ) : null}
 
       <Bagian judul="Pembayaran">
         <dl className="grid gap-1">
@@ -261,6 +280,12 @@ export function OrderDetail({
                   : formatRupiah(pesanan.ongkir)
             }
           />
+          {pesanan.pajak ? (
+            <Baris
+              label={`Pajak ${String(pesanan.pajak.tarif).replace(".", ",")}%${pesanan.pajak.termasuk ? ", sudah termasuk" : ""}`}
+              nilai={formatRupiah(pajakPesanan(pesanan))}
+            />
+          ) : null}
           {pesanan.dp !== null ? (
             <Baris label="DP" nilai={formatRupiah(pesanan.dp)} />
           ) : null}

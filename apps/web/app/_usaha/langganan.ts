@@ -39,6 +39,8 @@ export interface Langganan {
   dibuat: string;
   /** `null` bila ditambah sendiri oleh pemilik. */
   nomorPesanan: number | null;
+  /** Awalan nomor pesanannya, bila ada. */
+  awalanPesanan?: string;
   pelanggan: { nama: string; noHp: string };
   tujuan: TujuanLangganan;
   /** Alergi, pantangan, atau pesan untuk dapur. */
@@ -525,6 +527,7 @@ export function tarikDariPesanan(
         nomor: nomor++,
         dibuat: kini.toISOString(),
         nomorPesanan: p.nomor,
+        ...(p.awalan ? { awalanPesanan: p.awalan } : {}),
         pelanggan: { nama: p.pemesan.nama, noHp: p.pemesan.noHp },
         tujuan: { penerima, noHp, alamatLengkap, patokan },
         catatan: [p.catatan, paket.catatan]

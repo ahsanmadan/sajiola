@@ -13,6 +13,7 @@ import { ID_USAHA } from "../../_usaha/pengaturan-usaha";
 import {
   muatPesanan,
   statusPesanan,
+  kodePesanan,
   totalPesanan,
   type Pesanan,
 } from "../../_usaha/pesanan";
@@ -63,7 +64,7 @@ export function OrdersView() {
   const tampil = (pesanan ?? []).filter(
     (p) =>
       (tampilan === "Semua" || p.status === tampilan) &&
-      [`#${p.nomor}`, p.pemesan.nama, ...p.paket.map((i) => i.nama)].some(
+      [kodePesanan(p), p.pemesan.nama, ...p.paket.map((i) => i.nama)].some(
         (teks) => teks.toLocaleLowerCase("id-ID").includes(kunci),
       ),
   );
@@ -184,11 +185,11 @@ export function OrdersView() {
                 >
                   <td>
                     <button
-                      aria-label={`Rincian pesanan #${p.nomor}`}
+                      aria-label={`Rincian pesanan ${kodePesanan(p)}`}
                       className="cursor-pointer rounded font-medium hover:underline focus-visible:outline-2 focus-visible:outline-accent"
                       type="button"
                     >
-                      #{p.nomor}
+                      {kodePesanan(p)}
                     </button>
                   </td>
                   <td>{labelStatus(p.status)}</td>
