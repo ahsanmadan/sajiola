@@ -45,7 +45,7 @@ export function SubHalaman({
 
       <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
         <DashboardPageHeading icon={ikon} title={judul} />
-        {aksi ? <div className="flex items-center gap-2">{aksi}</div> : null}
+        {aksi ? <div className="flex flex-wrap items-center gap-2">{aksi}</div> : null}
       </div>
 
       {children ? <div className="mt-6">{children}</div> : null}

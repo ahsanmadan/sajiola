@@ -12,7 +12,7 @@ import {
 import { Notification03Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useState } from "react";
-import { Dialog } from "@/components/animate-ui/dialog";
+import { IsianDiTempat } from "../../components/isian-di-tempat";
 import { BidangPilih } from "../components/bidang-pilih";
 import { HalamanPengaturan } from "../components/halaman-pengaturan";
 import {
@@ -337,7 +337,10 @@ export default function PengaturanNotifikasi() {
     return (
       <SubHalaman
         aksi={
-          <TombolPil onClick={() => setDialogWebhook(true)}>
+          <TombolPil
+            aria-expanded={dialogWebhook}
+            onClick={() => setDialogWebhook((buka) => !buka)}
+          >
             Buat rahasia baru
           </TombolPil>
         }
@@ -347,35 +350,9 @@ export default function PengaturanNotifikasi() {
         onKembali={() => setTampilan("utama")}
       >
         <Kartu>
-          {daftarWebhook.length === 0 ? (
-            <p className="px-4 py-3 text-[13px] leading-5 text-[#4a4a4a]">
-              Belum ada langganan webhook di halaman ini yang menggunakan rahasia
-              ini.
-            </p>
-          ) : (
-            daftarWebhook.map((item, urutan) => (
-              <div key={`${item.url}-${urutan}`}>
-                {urutan > 0 ? <Pemisah /> : null}
-                <div className="flex items-center gap-3 px-4 py-[10px]">
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-[13px] leading-5 text-[#101010]">
-                      {item.url}
-                    </p>
-                    <p className="text-[13px] leading-5 text-[#4a4a4a]">
-                      {item.peristiwa}
-                    </p>
-                  </div>
-                  <Lencana hijau>Aktif</Lencana>
-                </div>
-              </div>
-            ))
-          )}
-        </Kartu>
-        <Catatan>Pengiriman webhook belum tersedia (TBD).</Catatan>
-
-        {dialogWebhook ? (
-          <Dialog
-            buka
+          <IsianDiTempat
+            buka={dialogWebhook}
+            className="border-b border-line"
             judul="Buat langganan webhook"
             onTutup={() => setDialogWebhook(false)}
             footer={
@@ -427,8 +404,33 @@ export default function PengaturanNotifikasi() {
                 pilihan={["Pesanan baru", "Pembayaran diterima", "Pesanan diantar"]}
               />
             </div>
-          </Dialog>
-        ) : null}
+          </IsianDiTempat>
+          {daftarWebhook.length === 0 ? (
+            <p className="px-4 py-3 text-[13px] leading-5 text-[#4a4a4a]">
+              Belum ada langganan webhook di halaman ini yang menggunakan rahasia
+              ini.
+            </p>
+          ) : (
+            daftarWebhook.map((item, urutan) => (
+              <div key={`${item.url}-${urutan}`}>
+                {urutan > 0 ? <Pemisah /> : null}
+                <div className="flex items-center gap-3 px-4 py-[10px]">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[13px] leading-5 text-[#101010]">
+                      {item.url}
+                    </p>
+                    <p className="text-[13px] leading-5 text-[#4a4a4a]">
+                      {item.peristiwa}
+                    </p>
+                  </div>
+                  <Lencana hijau>Aktif</Lencana>
+                </div>
+              </div>
+            ))
+          )}
+        </Kartu>
+        <Catatan>Pengiriman webhook belum tersedia (TBD).</Catatan>
+
       </SubHalaman>
     );
   }

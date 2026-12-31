@@ -8,12 +8,11 @@ import {
   Package,
   Repeat,
   SignIn,
-  User,
 } from "@phosphor-icons/react";
 import { UserIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useState } from "react";
-import { Dialog } from "@/components/animate-ui/dialog";
+import { IsianDiTempat } from "../../components/isian-di-tempat";
 import { HalamanPengaturan } from "../components/halaman-pengaturan";
 import {
   Bagian,
@@ -25,6 +24,7 @@ import {
   Pemisah,
   Sakelar,
   TombolPil,
+  gayaIsian,
 } from "../components/potongan";
 import { SubHalaman } from "../components/sub-halaman";
 
@@ -33,7 +33,7 @@ const alamatAkun = "sajiola.id/usaha/aisyah-food-healthy/akun";
 export default function PengaturanPelanggan() {
   const [tampilan, setTampilan] = useState<"utama" | "autentikasi">("utama");
   const [dialog, setDialog] = useState<
-    "sesuaikan" | "tindakan" | "url" | "google" | null
+    "sesuaikan" | "tindakan" | null
   >(null);
   const [tersalin, setTersalin] = useState(false);
 
@@ -74,10 +74,9 @@ export default function PengaturanPelanggan() {
             <Baris
               ikon={GoogleLogo}
               judul="Google"
+              keterangan="Koneksi Google belum dikonfigurasi. Metode masuk yang tersedia baru email (TBD)."
               kanan={
-                <TombolPil onClick={() => setDialog("google")}>
-                  Hubungkan
-                </TombolPil>
+                <TombolPil disabled>Hubungkan</TombolPil>
               }
             />
           </Kartu>
@@ -97,28 +96,6 @@ export default function PengaturanPelanggan() {
           </Kartu>
         </Bagian>
 
-        {dialog === "google" ? (
-          <Dialog
-            buka
-            judul="Hubungkan Google"
-            onTutup={() => setDialog(null)}
-            footer={
-              <>
-                <TombolPil garis onClick={() => setDialog(null)}>
-                  Batal
-                </TombolPil>
-                <TombolPil gelap onClick={() => setDialog(null)}>
-                  Simpan
-                </TombolPil>
-              </>
-            }
-          >
-            <p className="text-[13px] leading-5 text-[#4a4a4a]">
-              Koneksi Google belum dikonfigurasi. Metode masuk yang tersedia
-              baru email (TBD).
-            </p>
-          </Dialog>
-        ) : null}
       </SubHalaman>
     );
   }
@@ -154,20 +131,125 @@ export default function PengaturanPelanggan() {
             judul="Konfigurasi"
             keterangan="Konfigurasikan tampilan, branding, dan fitur untuk checkout dan akun pelanggan"
             kanan={
-              <TombolPil onClick={() => setDialog("sesuaikan")}>
+              <TombolPil
+                aria-expanded={dialog === "sesuaikan"}
+                onClick={() => setDialog((kini) => (kini === "sesuaikan" ? null : "sesuaikan"))}
+              >
                 Sesuaikan
               </TombolPil>
             }
           />
+          <IsianDiTempat
+            buka={dialog === "sesuaikan"}
+            judul="Konfigurasi akun pelanggan"
+            onTutup={() => setDialog(null)}
+            footer={
+              <>
+                <TombolPil garis onClick={() => setDialog(null)}>
+                  Batal
+                </TombolPil>
+                <TombolPil gelap onClick={() => setDialog(null)}>
+                  Simpan
+                </TombolPil>
+              </>
+            }
+          >
+            <div>
+              <label
+                className="block text-[13px] leading-5 font-medium text-[#101010]"
+                htmlFor="judul-akun"
+              >
+                Judul halaman akun
+              </label>
+              <input
+                className={`mt-1.5 ${gayaIsian}`}
+                defaultValue="Akun pelanggan"
+                id="judul-akun"
+                type="text"
+              />
+            </div>
+            <div className="mt-4 overflow-hidden rounded-xl border border-[#f2f2f2]">
+              <Baris
+                ikon={GearSix}
+                judul="Tampilkan nama usaha di halaman akun"
+                kanan={<Sakelar label="Tampilkan nama usaha di halaman akun" />}
+              />
+              <Pemisah />
+              <Baris
+                ikon={GearSix}
+                judul="Tampilkan riwayat pesanan"
+                kanan={<Sakelar label="Tampilkan riwayat pesanan" />}
+              />
+            </div>
+            <Catatan>Pengaturan tampilan lanjutan belum ditetapkan (TBD).</Catatan>
+          </IsianDiTempat>
           <Pemisah />
           <Baris
             ikon={Package}
             judul="Tindakan pesanan"
             keterangan="Izinkan pelanggan membatalkan pesanan atau memesan ulang. Tetapkan ketentuan dengan aturan pembatalan."
             kanan={
-              <TombolPil onClick={() => setDialog("tindakan")}>Kelola</TombolPil>
+              <TombolPil
+                aria-expanded={dialog === "tindakan"}
+                onClick={() => setDialog((kini) => (kini === "tindakan" ? null : "tindakan"))}
+              >
+                Kelola
+              </TombolPil>
             }
           />
+          <IsianDiTempat
+            buka={dialog === "tindakan"}
+            judul="Tindakan pesanan"
+            onTutup={() => setDialog(null)}
+            footer={
+              <>
+                <TombolPil garis onClick={() => setDialog(null)}>
+                  Batal
+                </TombolPil>
+                <TombolPil gelap onClick={() => setDialog(null)}>
+                  Simpan
+                </TombolPil>
+              </>
+            }
+          >
+            <div className="overflow-hidden rounded-xl border border-[#f2f2f2]">
+              <Baris
+                ikon={Repeat}
+                judul="Izinkan pelanggan memesan ulang"
+                kanan={<Sakelar label="Izinkan pelanggan memesan ulang" />}
+              />
+              <Pemisah />
+              <Baris
+                ikon={Package}
+                judul="Izinkan pelanggan membatalkan pesanan"
+                kanan={<Sakelar label="Izinkan pelanggan membatalkan pesanan" />}
+              />
+              <Pemisah />
+              <Baris
+                ikon={Package}
+                judul="Izinkan pelanggan meminta pengembalian dana"
+                kanan={
+                  <Sakelar
+                    aktif={false}
+                    label="Izinkan pelanggan meminta pengembalian dana"
+                  />
+                }
+              />
+              <Pemisah />
+              <Baris
+                ikon={Repeat}
+                judul="Izinkan pelanggan mengajukan pengakhiran langganan"
+                kanan={
+                  <Sakelar label="Izinkan pelanggan mengajukan pengakhiran langganan" />
+                }
+              />
+            </div>
+            <Catatan>
+              Ketentuan pembatalan dan pengembalian dana mengikuti halaman
+              Kebijakan (TBD). Pengajuan pengakhiran langganan diputuskan Pemilik,
+              dampak terhadap jadwal terkunci belum ditetapkan (TBD).
+            </Catatan>
+          </IsianDiTempat>
         </Kartu>
 
         <Kartu className="mt-3">
@@ -200,135 +282,21 @@ export default function PengaturanPelanggan() {
             ikon={LinkSimple}
             judul="URL"
             keterangan="Gunakan URL ini di mana pun Anda ingin pelanggan mengakses akun pelanggan"
-            kanan={<TombolPil onClick={() => setDialog("url")}>Kelola</TombolPil>}
-            bawah={<KotakAbu>{alamatAkun}</KotakAbu>}
+            kanan={
+              <TombolPil onClick={salinAlamat}>
+                {tersalin ? "Tersalin" : "Salin link"}
+              </TombolPil>
+            }
+            bawah={
+              <>
+                <KotakAbu>{alamatAkun}</KotakAbu>
+                <Catatan>Domain kustom belum tersedia (TBD).</Catatan>
+              </>
+            }
           />
         </Kartu>
       </Bagian>
 
-      {dialog === "sesuaikan" ? (
-        <Dialog
-          buka
-          judul="Konfigurasi akun pelanggan"
-          onTutup={() => setDialog(null)}
-          footer={
-            <>
-              <TombolPil garis onClick={() => setDialog(null)}>
-                Batal
-              </TombolPil>
-              <TombolPil gelap onClick={() => setDialog(null)}>
-                Simpan
-              </TombolPil>
-            </>
-          }
-        >
-          <div>
-            <label
-              className="block text-[13px] leading-5 font-medium text-[#101010]"
-              htmlFor="judul-akun"
-            >
-              Judul halaman akun
-            </label>
-            <input
-              className="mt-1.5 h-8 w-full rounded-lg border border-[#d9d9d9] bg-white px-3 text-[13px] leading-5 text-[#101010] focus-visible:border-[#101010] focus-visible:outline-none"
-              defaultValue="Akun pelanggan"
-              id="judul-akun"
-              type="text"
-            />
-          </div>
-          <div className="mt-4 overflow-hidden rounded-xl border border-[#f2f2f2]">
-            <Baris
-              ikon={GearSix}
-              judul="Tampilkan nama usaha di halaman akun"
-              kanan={<Sakelar label="Tampilkan nama usaha di halaman akun" />}
-            />
-            <Pemisah />
-            <Baris
-              ikon={GearSix}
-              judul="Tampilkan riwayat pesanan"
-              kanan={<Sakelar label="Tampilkan riwayat pesanan" />}
-            />
-          </div>
-          <Catatan>Pengaturan tampilan lanjutan belum ditetapkan (TBD).</Catatan>
-        </Dialog>
-      ) : null}
-
-      {dialog === "tindakan" ? (
-        <Dialog
-          buka
-          judul="Tindakan pesanan"
-          onTutup={() => setDialog(null)}
-          footer={
-            <>
-              <TombolPil garis onClick={() => setDialog(null)}>
-                Batal
-              </TombolPil>
-              <TombolPil gelap onClick={() => setDialog(null)}>
-                Simpan
-              </TombolPil>
-            </>
-          }
-        >
-          <div className="overflow-hidden rounded-xl border border-[#f2f2f2]">
-            <Baris
-              ikon={Repeat}
-              judul="Izinkan pelanggan memesan ulang"
-              kanan={<Sakelar label="Izinkan pelanggan memesan ulang" />}
-            />
-            <Pemisah />
-            <Baris
-              ikon={Package}
-              judul="Izinkan pelanggan membatalkan pesanan"
-              kanan={<Sakelar label="Izinkan pelanggan membatalkan pesanan" />}
-            />
-            <Pemisah />
-            <Baris
-              ikon={Package}
-              judul="Izinkan pelanggan meminta pengembalian dana"
-              kanan={
-                <Sakelar
-                  aktif={false}
-                  label="Izinkan pelanggan meminta pengembalian dana"
-                />
-              }
-            />
-            <Pemisah />
-            <Baris
-              ikon={Repeat}
-              judul="Izinkan pelanggan mengajukan pengakhiran langganan"
-              kanan={
-                <Sakelar label="Izinkan pelanggan mengajukan pengakhiran langganan" />
-              }
-            />
-          </div>
-          <Catatan>
-            Ketentuan pembatalan dan pengembalian dana mengikuti halaman
-            Kebijakan (TBD). Pengajuan pengakhiran langganan diputuskan Pemilik,
-            dampak terhadap jadwal terkunci belum ditetapkan (TBD).
-          </Catatan>
-        </Dialog>
-      ) : null}
-
-      {dialog === "url" ? (
-        <Dialog
-          buka
-          judul="URL akun pelanggan"
-          onTutup={() => setDialog(null)}
-          footer={
-            <>
-              <TombolPil garis onClick={() => setDialog(null)}>
-                Tutup
-              </TombolPil>
-              <TombolPil gelap onClick={salinAlamat}>
-                {tersalin ? "Tersalin" : "Salin link"}
-              </TombolPil>
-            </>
-          }
-        >
-          <KotakAbu>{alamatAkun}</KotakAbu>
-          <Catatan>Domain kustom belum tersedia (TBD).</Catatan>
-        </Dialog>
-      ) : null}
     </HalamanPengaturan>
   );
 }

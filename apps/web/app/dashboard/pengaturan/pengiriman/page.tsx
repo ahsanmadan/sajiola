@@ -14,7 +14,9 @@ import { TruckDeliveryIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
-import { Dialog } from "@/components/animate-ui/dialog";
+import { IsianDiTempat } from "../../components/isian-di-tempat";
+import { PanelSamping } from "../../components/panel-samping";
+import { PilihJam } from "../../components/pilih-jam";
 import { BidangPilih } from "../components/bidang-pilih";
 import { HalamanPengaturan } from "../components/halaman-pengaturan";
 import { MenuPilihan } from "../components/menu-pilihan";
@@ -24,6 +26,7 @@ import {
   Baris,
   Catatan,
   gayaIsian,
+  gayaTeksPanjang,
   Kartu,
   Lencana,
   Pemisah,
@@ -115,10 +118,11 @@ export default function PengaturanPengiriman() {
     naik: true,
   });
   const [dialog, setDialog] = useState<
-    "aturZona" | "tambahZona" | "tambahKemasan" | "kurir" | "editDokumen" | null
+    "aturZona" | "tambahZona" | "tambahKemasan" | "editDokumen" | null
   >(null);
   const [dokumenDiedit, setDokumenDiedit] = useState<Dokumen | null>(null);
   const [zonaBaru, setZonaBaru] = useState({ nama: "", tarif: "" });
+  const [jamAntar, setJamAntar] = useState({ mulai: "", selesai: "" });
   const [kemasanBaru, setKemasanBaru] = useState({
     nama: "",
     ukuran: "",
@@ -264,10 +268,40 @@ export default function PengaturanPengiriman() {
                         yang diatur di sini.
                       </p>
                     </div>
-                    <TombolPil onClick={() => setDialog("aturZona")}>
+                    <TombolPil
+                      aria-expanded={dialog === "aturZona"}
+                      onClick={() =>
+                        setDialog((kini) => (kini === "aturZona" ? null : "aturZona"))
+                      }
+                    >
                       Atur zona
                     </TombolPil>
                   </div>
+                  <IsianDiTempat
+                    buka={dialog === "aturZona"}
+                    className="mt-3 rounded-xl"
+                    judul="Atur zona"
+                    onTutup={() => setDialog(null)}
+                    footer={
+                      <>
+                        <TombolPil garis onClick={() => setDialog(null)}>
+                          Batal
+                        </TombolPil>
+                        <TombolPil gelap onClick={() => setDialog(null)}>
+                          Simpan
+                        </TombolPil>
+                      </>
+                    }
+                  >
+                    <BidangPilih
+                      id="cakupan-layanan"
+                      keterangan="Area yang dilayani untuk tarif pengantaran."
+                      label="Cakupan layanan"
+                      nilai="Radius dari dapur"
+                      pilihan={["Radius dari dapur", "Kecamatan", "Kode pos"]}
+                    />
+                    <Catatan>Detail tarif per zona belum ditetapkan (TBD).</Catatan>
+                  </IsianDiTempat>
 
                   {zona.map((item) => (
                     <div
@@ -370,12 +404,11 @@ export default function PengaturanPengiriman() {
                 <div className="rounded-xl border border-[#e3e3e3] p-3">
                   <p className="text-[13px] leading-5 text-[#4a4a4a]">
                     Hubungkan layanan kurir eksternal untuk menggunakan tarif
-                    pengantaran dari kurir tersebut.
+                    pengantaran dari kurir tersebut. Integrasinya belum
+                    ditentukan (TBD).
                   </p>
                   <div className="mt-3">
-                    <TombolPil onClick={() => setDialog("kurir")}>
-                      Hubungkan kurir
-                    </TombolPil>
+                    <TombolPil disabled>Hubungkan kurir</TombolPil>
                   </div>
                   <div className="mt-3 border-t border-[#f2f2f2] pt-3">
                     <p className="text-[13px] leading-5 text-[#101010]">
@@ -500,267 +533,8 @@ export default function PengaturanPengiriman() {
         </Kartu>
       </Bagian>
 
-      {dialog === "aturZona" ? (
-        <Dialog
-          buka
-          judul="Atur zona"
-          onTutup={() => setDialog(null)}
-          footer={
-            <>
-              <TombolPil garis onClick={() => setDialog(null)}>
-                Batal
-              </TombolPil>
-              <TombolPil gelap onClick={() => setDialog(null)}>
-                Simpan
-              </TombolPil>
-            </>
-          }
-        >
-          <BidangPilih
-            id="cakupan-layanan"
-            keterangan="Area yang dilayani untuk tarif pengantaran."
-            label="Cakupan layanan"
-            nilai="Radius dari dapur"
-            pilihan={["Radius dari dapur", "Kecamatan", "Kode pos"]}
-          />
-          <Catatan>Detail tarif per zona belum ditetapkan (TBD).</Catatan>
-        </Dialog>
-      ) : null}
-
-      {dialog === "tambahZona" ? (
-        <Dialog
-          buka
-          judul="Tambah zona"
-          onTutup={() => setDialog(null)}
-          footer={
-            <>
-              <TombolPil garis onClick={() => setDialog(null)}>
-                Batal
-              </TombolPil>
-              <TombolPil
-                disabled={!zonaBaru.nama.trim()}
-                gelap
-                onClick={() => {
-                  if (zonaBaru.nama.trim()) {
-                    setZona((daftar) => [
-                      ...daftar,
-                      {
-                        nama: zonaBaru.nama.trim(),
-                        tarif: zonaBaru.tarif.trim() || "Standar",
-                      },
-                    ]);
-                  }
-                  setZonaBaru({ nama: "", tarif: "" });
-                  setDialog(null);
-                }}
-              >
-                Simpan
-              </TombolPil>
-            </>
-          }
-        >
-          <div>
-            <label
-              className="block text-[13px] leading-5 font-medium text-[#101010]"
-              htmlFor="nama-zona"
-            >
-              Nama zona
-            </label>
-            <input
-              className={`mt-1.5 ${gayaIsian}`}
-              id="nama-zona"
-              onChange={(e) =>
-                setZonaBaru((nilai) => ({ ...nilai, nama: e.target.value }))
-              }
-              placeholder="Contoh: Kecamatan Sukajadi"
-              type="text"
-              value={zonaBaru.nama}
-            />
-          </div>
-          <div className="mt-4">
-            <label
-              className="block text-[13px] leading-5 font-medium text-[#101010]"
-              htmlFor="tarif-zona"
-            >
-              Tarif pengantaran (Rp)
-            </label>
-            <input
-              className={`mt-1.5 ${gayaIsian}`}
-              id="tarif-zona"
-              inputMode="numeric"
-              onChange={(e) =>
-                setZonaBaru((nilai) => ({ ...nilai, tarif: e.target.value }))
-              }
-              placeholder="Belum diatur"
-              type="text"
-              value={zonaBaru.tarif}
-            />
-          </div>
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <div>
-              <label
-                className="block text-[13px] leading-5 font-medium text-[#101010]"
-                htmlFor="jam-antar-mulai"
-              >
-                Jam pengantaran mulai
-              </label>
-              <input
-                className={`mt-1.5 ${gayaIsian}`}
-                defaultValue=""
-                id="jam-antar-mulai"
-                type="time"
-              />
-            </div>
-            <div>
-              <label
-                className="block text-[13px] leading-5 font-medium text-[#101010]"
-                htmlFor="jam-antar-selesai"
-              >
-                Jam pengantaran selesai
-              </label>
-              <input
-                className={`mt-1.5 ${gayaIsian}`}
-                defaultValue=""
-                id="jam-antar-selesai"
-                type="time"
-              />
-            </div>
-          </div>
-          <div className="mt-4">
-            <label
-              className="block text-[13px] leading-5 font-medium text-[#101010]"
-              htmlFor="pengecualian-zona"
-            >
-              Aturan pengecualian
-            </label>
-            <textarea
-              className="mt-1.5 min-h-20 w-full rounded-lg border border-[#d9d9d9] bg-white px-3 py-2 text-[13px] leading-5 text-[#101010] placeholder:text-[#8a8a8a] focus-visible:border-[#101010] focus-visible:outline-none"
-              defaultValue=""
-              id="pengecualian-zona"
-              placeholder="Belum ditetapkan (TBD)"
-            />
-          </div>
-          <Catatan>
-            Jam pengantaran, biaya, wilayah, dan aturan pengecualian masih
-            berstatus TBD. Nilai jam dan pengecualian belum disimpan.
-          </Catatan>
-        </Dialog>
-      ) : null}
-
-      {dialog === "tambahKemasan" ? (
-        <Dialog
-          buka
-          judul="Tambah kemasan"
-          onTutup={() => setDialog(null)}
-          footer={
-            <>
-              <TombolPil garis onClick={() => setDialog(null)}>
-                Batal
-              </TombolPil>
-              <TombolPil
-                disabled={!kemasanBaru.nama.trim()}
-                gelap
-                onClick={() => {
-                  if (kemasanBaru.nama.trim()) {
-                    setKemasan((daftar) => [
-                      ...daftar,
-                      {
-                        nama: kemasanBaru.nama.trim(),
-                        ukuran: kemasanBaru.ukuran.trim() || "Belum diisi",
-                        berat: kemasanBaru.berat.trim() || "0 kg",
-                      },
-                    ]);
-                  }
-                  setKemasanBaru({ nama: "", ukuran: "", berat: "" });
-                  setDialog(null);
-                }}
-              >
-                Simpan
-              </TombolPil>
-            </>
-          }
-        >
-          <div>
-            <label
-              className="block text-[13px] leading-5 font-medium text-[#101010]"
-              htmlFor="nama-kemasan"
-            >
-              Nama kemasan
-            </label>
-            <input
-              className={`mt-1.5 ${gayaIsian}`}
-              id="nama-kemasan"
-              onChange={(e) =>
-                setKemasanBaru((nilai) => ({ ...nilai, nama: e.target.value }))
-              }
-              placeholder="Contoh: Kotak nasi"
-              type="text"
-              value={kemasanBaru.nama}
-            />
-          </div>
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <div>
-              <label
-                className="block text-[13px] leading-5 font-medium text-[#101010]"
-                htmlFor="ukuran-kemasan"
-              >
-                Ukuran (cm)
-              </label>
-              <input
-                className={`mt-1.5 ${gayaIsian}`}
-                id="ukuran-kemasan"
-                onChange={(e) =>
-                  setKemasanBaru((nilai) => ({
-                    ...nilai,
-                    ukuran: e.target.value,
-                  }))
-                }
-                placeholder="30 × 20 × 15"
-                type="text"
-                value={kemasanBaru.ukuran}
-              />
-            </div>
-            <div>
-              <label
-                className="block text-[13px] leading-5 font-medium text-[#101010]"
-                htmlFor="berat-kemasan"
-              >
-                Berat
-              </label>
-              <input
-                className={`mt-1.5 ${gayaIsian}`}
-                id="berat-kemasan"
-                onChange={(e) =>
-                  setKemasanBaru((nilai) => ({ ...nilai, berat: e.target.value }))
-                }
-                placeholder="0 kg"
-                type="text"
-                value={kemasanBaru.berat}
-              />
-            </div>
-          </div>
-        </Dialog>
-      ) : null}
-
-      {dialog === "kurir" ? (
-        <Dialog
-          buka
-          judul="Hubungkan kurir eksternal"
-          onTutup={() => setDialog(null)}
-          footer={
-            <TombolPil gelap onClick={() => setDialog(null)}>
-              Tutup
-            </TombolPil>
-          }
-        >
-          <p className="text-[13px] leading-5 text-[#4a4a4a]">
-            Integrasi layanan kurir eksternal belum ditentukan (TBD).
-          </p>
-        </Dialog>
-      ) : null}
-
       {dialog === "editDokumen" && dokumenDiedit ? (
-        <Dialog
+        <PanelSamping
           buka
           judul={dokumenDiedit.nama}
           onTutup={() => setDialog(null)}
@@ -795,15 +569,225 @@ export default function PengaturanPengiriman() {
               Isi dokumen
             </label>
             <textarea
-              className="mt-1.5 min-h-32 w-full rounded-lg border border-[#d9d9d9] bg-white px-3 py-2 text-[13px] leading-5 text-[#101010] placeholder:text-[#8a8a8a] focus-visible:border-[#101010] focus-visible:outline-none"
+              className={`mt-1.5 min-h-32 ${gayaTeksPanjang}`}
               defaultValue=""
               id="isi-dokumen"
               placeholder="Belum dimodifikasi"
             />
           </div>
           <Catatan>Editor dokumen belum tersedia (TBD).</Catatan>
-        </Dialog>
+        </PanelSamping>
       ) : null}
+      <PanelSamping
+        buka={dialog === "tambahZona"}
+        judul="Tambah zona"
+        onTutup={() => setDialog(null)}
+        footer={
+          <>
+            <TombolPil garis onClick={() => setDialog(null)}>
+              Batal
+            </TombolPil>
+            <TombolPil
+              disabled={!zonaBaru.nama.trim()}
+              gelap
+              onClick={() => {
+                if (zonaBaru.nama.trim()) {
+                  setZona((daftar) => [
+                    ...daftar,
+                    {
+                      nama: zonaBaru.nama.trim(),
+                      tarif: zonaBaru.tarif.trim() || "Standar",
+                    },
+                  ]);
+                }
+                setZonaBaru({ nama: "", tarif: "" });
+            setJamAntar({ mulai: "", selesai: "" });
+                setDialog(null);
+              }}
+            >
+              Simpan
+            </TombolPil>
+          </>
+        }
+      >
+        <div>
+          <label
+            className="block text-[13px] leading-5 font-medium text-[#101010]"
+            htmlFor="nama-zona"
+          >
+            Nama zona
+          </label>
+          <input
+            className={`mt-1.5 ${gayaIsian}`}
+            id="nama-zona"
+            onChange={(e) =>
+              setZonaBaru((nilai) => ({ ...nilai, nama: e.target.value }))
+            }
+            placeholder="Contoh: Kecamatan Sukajadi"
+            type="text"
+            value={zonaBaru.nama}
+          />
+        </div>
+        <div className="mt-4">
+          <label
+            className="block text-[13px] leading-5 font-medium text-[#101010]"
+            htmlFor="tarif-zona"
+          >
+            Tarif pengantaran (Rp)
+          </label>
+          <input
+            className={`mt-1.5 ${gayaIsian}`}
+            id="tarif-zona"
+            inputMode="numeric"
+            onChange={(e) =>
+              setZonaBaru((nilai) => ({ ...nilai, tarif: e.target.value }))
+            }
+            placeholder="Belum diatur"
+            type="text"
+            value={zonaBaru.tarif}
+          />
+        </div>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <div>
+            <label
+              className="block text-[13px] leading-5 font-medium text-[#101010]"
+              htmlFor="jam-antar-mulai"
+            >
+              Jam pengantaran mulai
+            </label>
+            <PilihJam
+              className="mt-1.5"
+              id="jam-antar-mulai"
+              nilai={jamAntar.mulai}
+              onUbah={(jam) => setJamAntar((nilai) => ({ ...nilai, mulai: jam }))}
+            />
+          </div>
+          <div>
+            <label
+              className="block text-[13px] leading-5 font-medium text-[#101010]"
+              htmlFor="jam-antar-selesai"
+            >
+              Jam pengantaran selesai
+            </label>
+            <PilihJam
+              className="mt-1.5"
+              id="jam-antar-selesai"
+              nilai={jamAntar.selesai}
+              onUbah={(jam) => setJamAntar((nilai) => ({ ...nilai, selesai: jam }))}
+            />
+          </div>
+        </div>
+        <div className="mt-4">
+          <label
+            className="block text-[13px] leading-5 font-medium text-[#101010]"
+            htmlFor="pengecualian-zona"
+          >
+            Aturan pengecualian
+          </label>
+          <textarea
+            className={`mt-1.5 min-h-20 ${gayaTeksPanjang}`}
+            defaultValue=""
+            id="pengecualian-zona"
+            placeholder="Belum ditetapkan (TBD)"
+          />
+        </div>
+        <Catatan>
+          Jam pengantaran, biaya, wilayah, dan aturan pengecualian masih
+          berstatus TBD. Nilai jam dan pengecualian belum disimpan.
+        </Catatan>
+      </PanelSamping>
+      <PanelSamping
+        buka={dialog === "tambahKemasan"}
+        judul="Tambah kemasan"
+        onTutup={() => setDialog(null)}
+        footer={
+          <>
+            <TombolPil garis onClick={() => setDialog(null)}>
+              Batal
+            </TombolPil>
+            <TombolPil
+              disabled={!kemasanBaru.nama.trim()}
+              gelap
+              onClick={() => {
+                if (kemasanBaru.nama.trim()) {
+                  setKemasan((daftar) => [
+                    ...daftar,
+                    {
+                      nama: kemasanBaru.nama.trim(),
+                      ukuran: kemasanBaru.ukuran.trim() || "Belum diisi",
+                      berat: kemasanBaru.berat.trim() || "0 kg",
+                    },
+                  ]);
+                }
+                setKemasanBaru({ nama: "", ukuran: "", berat: "" });
+                setDialog(null);
+              }}
+            >
+              Simpan
+            </TombolPil>
+          </>
+        }
+      >
+        <div>
+          <label
+            className="block text-[13px] leading-5 font-medium text-[#101010]"
+            htmlFor="nama-kemasan"
+          >
+            Nama kemasan
+          </label>
+          <input
+            className={`mt-1.5 ${gayaIsian}`}
+            id="nama-kemasan"
+            onChange={(e) =>
+              setKemasanBaru((nilai) => ({ ...nilai, nama: e.target.value }))
+            }
+            placeholder="Contoh: Kotak nasi"
+            type="text"
+            value={kemasanBaru.nama}
+          />
+        </div>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <div>
+            <label
+              className="block text-[13px] leading-5 font-medium text-[#101010]"
+              htmlFor="ukuran-kemasan"
+            >
+              Ukuran (cm)
+            </label>
+            <input
+              className={`mt-1.5 ${gayaIsian}`}
+              id="ukuran-kemasan"
+              onChange={(e) =>
+                setKemasanBaru((nilai) => ({
+                  ...nilai,
+                  ukuran: e.target.value,
+                }))
+              }
+              placeholder="30 × 20 × 15"
+              type="text"
+              value={kemasanBaru.ukuran}
+            />
+          </div>
+          <div>
+            <label
+              className="block text-[13px] leading-5 font-medium text-[#101010]"
+              htmlFor="berat-kemasan"
+            >
+              Berat
+            </label>
+            <input
+              className={`mt-1.5 ${gayaIsian}`}
+              id="berat-kemasan"
+              onChange={(e) =>
+                setKemasanBaru((nilai) => ({ ...nilai, berat: e.target.value }))
+              }
+              placeholder="0 kg"
+              type="text"
+              value={kemasanBaru.berat}
+            />
+          </div>
+        </div>
+      </PanelSamping>
     </HalamanPengaturan>
   );
 }

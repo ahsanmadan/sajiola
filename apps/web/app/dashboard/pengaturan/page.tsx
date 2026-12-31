@@ -3,7 +3,6 @@
 import {
   CaretRight,
   CircleDashed,
-  Clock,
   DotsThree,
   LinkSimple,
   LockSimple,
@@ -15,7 +14,8 @@ import { Settings01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Dialog } from "@/components/animate-ui/dialog";
+import { IsianDiTempat } from "../components/isian-di-tempat";
+import { PilihJam } from "../components/pilih-jam";
 import {
   muatPengaturanUsaha,
   pengaturanAwal,
@@ -254,16 +254,73 @@ export default function DashboardPengaturan() {
             keterangan={`sajiola.id/usaha/${slug}`}
             kanan={
               <TombolPil
+                aria-expanded={dialogSlug}
                 onClick={() => {
                   setSlugDraft(slug);
                   setGalatSlug(null);
-                  setDialogSlug(true);
+                  setDialogSlug((buka) => !buka);
                 }}
               >
                 Ubah
               </TombolPil>
             }
           />
+          <IsianDiTempat
+            buka={dialogSlug}
+            judul="Ubah halaman publik"
+            onTutup={() => setDialogSlug(false)}
+            footer={
+              <>
+                <TombolPil garis onClick={() => setDialogSlug(false)}>
+                  Batal
+                </TombolPil>
+                <TombolPil
+                  disabled={!slugDraft.trim()}
+                  gelap
+                  onClick={() => {
+                    const bersih = rapikanSlug(slugDraft);
+                    const galat = periksaSlug(bersih);
+                    setGalatSlug(galat);
+                    if (!galat && ubahUsaha({ slug: bersih })) setDialogSlug(false);
+                  }}
+                >
+                  Simpan
+                </TombolPil>
+              </>
+            }
+          >
+            <label
+              className="block text-[13px] leading-5 font-medium text-[#101010]"
+              htmlFor="slug-usaha"
+            >
+              Slug halaman publik
+            </label>
+            <input
+              className={`mt-1.5 ${gayaIsian}`}
+              aria-describedby={galatSlug ? "galat-slug" : undefined}
+              aria-invalid={galatSlug ? true : undefined}
+              id="slug-usaha"
+              onChange={(e) => {
+                setSlugDraft(e.target.value);
+                setGalatSlug(null);
+              }}
+              placeholder="nama-usaha"
+              type="text"
+              value={slugDraft}
+            />
+            {galatSlug ? (
+              <p
+                className="mt-1 text-[12px] leading-[18px] text-[#b42318]"
+                id="galat-slug"
+                role="alert"
+              >
+                {galatSlug}
+              </p>
+            ) : null}
+            <p className="mt-2 text-[13px] leading-5 text-[#4a4a4a]">
+              Tautan: sajiola.id/usaha/{rapikanSlug(slugDraft) || "..."}
+            </p>
+          </IsianDiTempat>
           <Pemisah />
           <Baris
             ikon={MapPin}
@@ -271,15 +328,57 @@ export default function DashboardPengaturan() {
             keterangan={wilayah}
             kanan={
               <TombolPil
+                aria-expanded={dialogWilayah}
                 onClick={() => {
                   setWilayahDraft(usaha.wilayah);
-                  setDialogWilayah(true);
+                  setDialogWilayah((buka) => !buka);
                 }}
               >
                 Atur
               </TombolPil>
             }
           />
+          <IsianDiTempat
+            buka={dialogWilayah}
+            judul="Wilayah layanan"
+            onTutup={() => setDialogWilayah(false)}
+            footer={
+              <>
+                <TombolPil garis onClick={() => setDialogWilayah(false)}>
+                  Batal
+                </TombolPil>
+                <TombolPil
+                  gelap
+                  onClick={() => {
+                    if (ubahUsaha({ wilayah: wilayahDraft.trim() }))
+                      setDialogWilayah(false);
+                  }}
+                >
+                  Simpan
+                </TombolPil>
+              </>
+            }
+          >
+            <label
+              className="block text-[13px] leading-5 font-medium text-[#101010]"
+              htmlFor="wilayah-layanan"
+            >
+              Wilayah layanan
+            </label>
+            <input
+              className={`mt-1.5 ${gayaIsian}`}
+              id="wilayah-layanan"
+              maxLength={WILAYAH_MAKSIMAL}
+              onChange={(e) => setWilayahDraft(e.target.value)}
+              placeholder="Contoh: Kota Bandung"
+              type="text"
+              value={wilayahDraft}
+            />
+            <Catatan>
+              Aturan wilayah layanan belum ditetapkan (TBD). Area pengantaran
+              rinci diatur di halaman Lokasi.
+            </Catatan>
+          </IsianDiTempat>
         </Kartu>
         <Catatan>
           Profil wajib valid sebelum layanan dapat aktif. Verifikasi usaha belum
@@ -382,20 +481,12 @@ export default function DashboardPengaturan() {
               >
                 Cutoff pemesanan
               </label>
-              <div className="mt-1.5 flex items-center gap-2">
-                <Clock
-                  aria-hidden="true"
-                  className="shrink-0 text-[#4a4a4a]"
-                  size={16}
-                />
-                <input
-                  className={gayaIsian}
-                  id="cutoff-pemesanan"
-                  onChange={(e) => setCutoff(e.target.value)}
-                  type="time"
-                  value={cutoff}
-                />
-              </div>
+              <PilihJam
+                className="mt-1.5"
+                id="cutoff-pemesanan"
+                nilai={cutoff}
+                onUbah={setCutoff}
+              />
               <p className="mt-1 text-[12px] leading-[18px] text-[#4a4a4a]">
                 Dievaluasi dalam zona waktu usaha. Nilai cutoff dan titik lock
                 tepat belum ditetapkan (TBD).
@@ -453,108 +544,6 @@ export default function DashboardPengaturan() {
 
       <SumberDaya onBuka={setSubhalaman} />
 
-      {dialogSlug ? (
-        <Dialog
-          buka
-          judul="Ubah halaman publik"
-          onTutup={() => setDialogSlug(false)}
-          footer={
-            <>
-              <TombolPil garis onClick={() => setDialogSlug(false)}>
-                Batal
-              </TombolPil>
-              <TombolPil
-                disabled={!slugDraft.trim()}
-                gelap
-                onClick={() => {
-                  const bersih = rapikanSlug(slugDraft);
-                  const galat = periksaSlug(bersih);
-                  setGalatSlug(galat);
-                  if (!galat && ubahUsaha({ slug: bersih })) setDialogSlug(false);
-                }}
-              >
-                Simpan
-              </TombolPil>
-            </>
-          }
-        >
-          <label
-            className="block text-[13px] leading-5 font-medium text-[#101010]"
-            htmlFor="slug-usaha"
-          >
-            Slug halaman publik
-          </label>
-          <input
-            className={`mt-1.5 ${gayaIsian}`}
-            aria-describedby={galatSlug ? "galat-slug" : undefined}
-            aria-invalid={galatSlug ? true : undefined}
-            id="slug-usaha"
-            onChange={(e) => {
-              setSlugDraft(e.target.value);
-              setGalatSlug(null);
-            }}
-            placeholder="nama-usaha"
-            type="text"
-            value={slugDraft}
-          />
-          {galatSlug ? (
-            <p
-              className="mt-1 text-[12px] leading-[18px] text-[#b42318]"
-              id="galat-slug"
-              role="alert"
-            >
-              {galatSlug}
-            </p>
-          ) : null}
-          <p className="mt-2 text-[13px] leading-5 text-[#4a4a4a]">
-            Tautan: sajiola.id/usaha/{rapikanSlug(slugDraft) || "..."}
-          </p>
-        </Dialog>
-      ) : null}
-
-      {dialogWilayah ? (
-        <Dialog
-          buka
-          judul="Wilayah layanan"
-          onTutup={() => setDialogWilayah(false)}
-          footer={
-            <>
-              <TombolPil garis onClick={() => setDialogWilayah(false)}>
-                Batal
-              </TombolPil>
-              <TombolPil
-                gelap
-                onClick={() => {
-                  if (ubahUsaha({ wilayah: wilayahDraft.trim() }))
-                    setDialogWilayah(false);
-                }}
-              >
-                Simpan
-              </TombolPil>
-            </>
-          }
-        >
-          <label
-            className="block text-[13px] leading-5 font-medium text-[#101010]"
-            htmlFor="wilayah-layanan"
-          >
-            Wilayah layanan
-          </label>
-          <input
-            className={`mt-1.5 ${gayaIsian}`}
-            id="wilayah-layanan"
-            maxLength={WILAYAH_MAKSIMAL}
-            onChange={(e) => setWilayahDraft(e.target.value)}
-            placeholder="Contoh: Kota Bandung"
-            type="text"
-            value={wilayahDraft}
-          />
-          <Catatan>
-            Aturan wilayah layanan belum ditetapkan (TBD). Area pengantaran
-            rinci diatur di halaman Lokasi.
-          </Catatan>
-        </Dialog>
-      ) : null}
     </div>
   );
 }

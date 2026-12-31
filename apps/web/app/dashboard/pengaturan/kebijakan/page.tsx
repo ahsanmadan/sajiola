@@ -2,7 +2,6 @@
 
 import {
   ArrowUUpLeft,
-  DotsThree,
   EnvelopeSimple,
   FileText,
   LockKey,
@@ -12,15 +11,15 @@ import {
 import { FileSecurityIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useState } from "react";
-import { Dialog } from "@/components/animate-ui/dialog";
+import { PanelSamping } from "../../components/panel-samping";
 import { BidangPilih } from "../components/bidang-pilih";
 import { HalamanPengaturan } from "../components/halaman-pengaturan";
-import { MenuPilihan } from "../components/menu-pilihan";
 import {
   Bagian,
   Baris,
   Catatan,
   gayaIsian,
+  gayaTeksPanjang,
   Kartu,
   Lencana,
   Pemisah,
@@ -66,7 +65,6 @@ export default function PengaturanKebijakan() {
   } | null>(null);
   const [kebijakanDiedit, setKebijakanDiedit] = useState<string | null>(null);
   const [status, setStatus] = useState<StatusKebijakan>(statusAwal);
-  const [dialogPratinjau, setDialogPratinjau] = useState(false);
   const [tersalin, setTersalin] = useState(false);
 
   async function salinTautan() {
@@ -99,7 +97,7 @@ export default function PengaturanKebijakan() {
                 Isi kebijakan
               </label>
               <textarea
-                className="mt-1.5 min-h-56 w-full rounded-lg border border-[#d9d9d9] bg-white px-3 py-2 text-[13px] leading-5 text-[#101010] placeholder:text-[#8a8a8a] focus-visible:border-[#101010] focus-visible:outline-none"
+                className={`mt-1.5 min-h-56 ${gayaTeksPanjang}`}
                 id="konten-kebijakan"
                 placeholder="Tulis isi kebijakan di sini"
               />
@@ -191,23 +189,9 @@ export default function PengaturanKebijakan() {
         judul="Kebijakan tertulis"
         keterangan="Secara default, kebijakan ditampilkan di footer katalog publik dan saat checkout"
         aksi={
-          <MenuPilihan
-            kanan
-            pilihan={[
-              { label: "Pratinjau kebijakan", onPilih: () => setDialogPratinjau(true) },
-              { label: tersalin ? "Tautan tersalin" : "Salin tautan kebijakan", onPilih: salinTautan },
-            ]}
-            pemicu={(props) => (
-              <button
-                {...props}
-                aria-label="Opsi kebijakan"
-                className="grid size-7 place-items-center rounded-full bg-[#f1f1f1] text-[#101010] transition-colors hover:bg-[#e7e7e7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#101010]"
-                type="button"
-              >
-                <DotsThree aria-hidden="true" size={16} weight="bold" />
-              </button>
-            )}
-          />
+          <TombolPil onClick={salinTautan}>
+            {tersalin ? "Tautan tersalin" : "Salin tautan"}
+          </TombolPil>
         }
       >
         <Kartu>
@@ -242,109 +226,90 @@ export default function PengaturanKebijakan() {
         <Catatan className="mt-3">
           Kebijakan yang direkomendasikan bukan nasihat hukum. Anda bertanggung
           jawab untuk memastikannya akurat dan mematuhi hukum yang berlaku.
+          Pratinjau kebijakan belum tersedia (TBD).
         </Catatan>
       </Bagian>
 
-      {dialogAturan ? (
-        <Dialog
-          buka
-          judul="Tambah aturan pengembalian dan pembatalan"
-          onTutup={() => setDialogAturan(false)}
-          footer={
-            <>
-              <TombolPil garis onClick={() => setDialogAturan(false)}>
-                Batal
-              </TombolPil>
-              <TombolPil
-                gelap
-                onClick={() => {
-                  setAturan({
-                    jenis: jenisAturan,
-                    batas: batasAturan,
-                    biaya: biayaAturan.trim(),
-                    formula: formulaAturan.trim(),
-                  });
-                  setDialogAturan(false);
-                }}
-              >
-                Simpan
-              </TombolPil>
-            </>
-          }
-        >
-          <div className="grid gap-4">
-            <BidangPilih
-              id="jenis-aturan"
-              label="Jenis aturan"
-              onChange={setJenisAturan}
-              nilai={jenisAturan}
-              pilihan={["Pengembalian dana", "Pembatalan"]}
-            />
-            <BidangPilih
-              id="batas-aturan"
-              label="Batas waktu pengajuan"
-              onChange={setBatasAturan}
-              nilai={batasAturan}
-              pilihan={["1 hari", "3 hari", "7 hari", "14 hari"]}
-            />
-            <div>
-              <label
-                className="block text-[13px] leading-5 font-medium text-[#101010]"
-                htmlFor="biaya-aturan"
-              >
-                Biaya (%)
-              </label>
-              <input
-                className={`mt-1.5 ${gayaIsian}`}
-                id="biaya-aturan"
-                inputMode="numeric"
-                onChange={(e) => setBiayaAturan(e.target.value)}
-                placeholder="0"
-                type="text"
-                value={biayaAturan}
-              />
-            </div>
-            <div>
-              <label
-                className="block text-[13px] leading-5 font-medium text-[#101010]"
-                htmlFor="formula-aturan"
-              >
-                Formula refund atau penalti
-              </label>
-              <textarea
-                className="mt-1.5 min-h-20 w-full rounded-lg border border-[#d9d9d9] bg-white px-3 py-2 text-[13px] leading-5 text-[#101010] placeholder:text-[#8a8a8a] focus-visible:border-[#101010] focus-visible:outline-none"
-                id="formula-aturan"
-                onChange={(e) => setFormulaAturan(e.target.value)}
-                placeholder="Belum ditetapkan (TBD)"
-                value={formulaAturan}
-              />
-            </div>
-          </div>
-          <Catatan>
-            Cutoff pembatalan ditetapkan Pemilik per pesanan. Formula refund
-            atau penalti belum ditetapkan (TBD). Aturan ini belum disimpan ke
-            mana pun.
-          </Catatan>
-        </Dialog>
-      ) : null}
-
-      {dialogPratinjau ? (
-        <Dialog
-          buka
-          judul="Pratinjau kebijakan"
-          onTutup={() => setDialogPratinjau(false)}
-          footer={
-            <TombolPil gelap onClick={() => setDialogPratinjau(false)}>
-              Tutup
+      <PanelSamping
+        buka={dialogAturan}
+        judul="Tambah aturan pengembalian dan pembatalan"
+        onTutup={() => setDialogAturan(false)}
+        footer={
+          <>
+            <TombolPil garis onClick={() => setDialogAturan(false)}>
+              Batal
             </TombolPil>
-          }
-        >
-          <p className="text-[13px] leading-5 text-[#4a4a4a]">
-            Halaman katalog publik belum dibuat (TBD), jadi pratinjau kebijakan
-            belum tersedia.
-          </p>
-        </Dialog>
-      ) : null}
+            <TombolPil
+              gelap
+              onClick={() => {
+                setAturan({
+                  jenis: jenisAturan,
+                  batas: batasAturan,
+                  biaya: biayaAturan.trim(),
+                  formula: formulaAturan.trim(),
+                });
+                setDialogAturan(false);
+              }}
+            >
+              Simpan
+            </TombolPil>
+          </>
+        }
+      >
+        <div className="grid gap-4">
+          <BidangPilih
+            id="jenis-aturan"
+            label="Jenis aturan"
+            onChange={setJenisAturan}
+            nilai={jenisAturan}
+            pilihan={["Pengembalian dana", "Pembatalan"]}
+          />
+          <BidangPilih
+            id="batas-aturan"
+            label="Batas waktu pengajuan"
+            onChange={setBatasAturan}
+            nilai={batasAturan}
+            pilihan={["1 hari", "3 hari", "7 hari", "14 hari"]}
+          />
+          <div>
+            <label
+              className="block text-[13px] leading-5 font-medium text-[#101010]"
+              htmlFor="biaya-aturan"
+            >
+              Biaya (%)
+            </label>
+            <input
+              className={`mt-1.5 ${gayaIsian}`}
+              id="biaya-aturan"
+              inputMode="numeric"
+              onChange={(e) => setBiayaAturan(e.target.value)}
+              placeholder="0"
+              type="text"
+              value={biayaAturan}
+            />
+          </div>
+          <div>
+            <label
+              className="block text-[13px] leading-5 font-medium text-[#101010]"
+              htmlFor="formula-aturan"
+            >
+              Formula refund atau penalti
+            </label>
+            <textarea
+              className={`mt-1.5 min-h-20 ${gayaTeksPanjang}`}
+              id="formula-aturan"
+              onChange={(e) => setFormulaAturan(e.target.value)}
+              placeholder="Belum ditetapkan (TBD)"
+              value={formulaAturan}
+            />
+          </div>
+        </div>
+        <Catatan>
+          Cutoff pembatalan ditetapkan Pemilik per pesanan. Formula refund
+          atau penalti belum ditetapkan (TBD). Aturan ini belum disimpan ke
+          mana pun.
+        </Catatan>
+      </PanelSamping>
     </HalamanPengaturan>
   );
 }

@@ -11,7 +11,7 @@ import {
 import { UserGroupIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useState } from "react";
-import { Dialog } from "@/components/animate-ui/dialog";
+import { IsianDiTempat } from "../../components/isian-di-tempat";
 import { HalamanPengaturan } from "../components/halaman-pengaturan";
 import {
   Bagian,
@@ -42,7 +42,7 @@ const anggotaAwal: Anggota[] = [
 ];
 
 const kolom =
-  "grid grid-cols-[20px_minmax(0,1fr)_76px_190px_150px] items-center gap-3";
+  "grid grid-cols-[20px_minmax(0,1fr)_auto] items-center gap-3 md:grid-cols-[20px_minmax(0,1fr)_76px_190px_150px]";
 
 export default function PengaturanPengguna() {
   const [anggota, setAnggota] = useState(anggotaAwal);
@@ -109,7 +109,7 @@ export default function PengaturanPengguna() {
             <label className="flex cursor-pointer items-start gap-3 px-4 py-3">
               <input
                 checked={jenisPengguna === "admin"}
-                className="mt-0.5 size-4 accent-[#1a1a1a]"
+                className="mt-0.5 size-4"
                 name="jenis-pengguna"
                 onChange={() => setJenisPengguna("admin")}
                 type="radio"
@@ -127,7 +127,7 @@ export default function PengaturanPengguna() {
             <label className="flex cursor-pointer items-start gap-3 px-4 py-3">
               <input
                 checked={jenisPengguna === "terbatas"}
-                className="mt-0.5 size-4 accent-[#1a1a1a]"
+                className="mt-0.5 size-4"
                 name="jenis-pengguna"
                 onChange={() => setJenisPengguna("terbatas")}
                 type="radio"
@@ -145,7 +145,7 @@ export default function PengaturanPengguna() {
             <label className="flex cursor-pointer items-start gap-3 px-4 py-3">
               <input
                 checked={jenisPengguna === "kurir"}
-                className="mt-0.5 size-4 accent-[#1a1a1a]"
+                className="mt-0.5 size-4"
                 name="jenis-pengguna"
                 onChange={() => setJenisPengguna("kurir")}
                 type="radio"
@@ -190,7 +190,7 @@ export default function PengaturanPengguna() {
           <Kartu>
             <label className="flex cursor-pointer items-start gap-3 px-4 py-3">
               <input
-                className="mt-0.5 size-4 accent-[#1a1a1a]"
+                className="mt-0.5 size-4"
                 defaultChecked
                 type="checkbox"
               />
@@ -213,59 +213,61 @@ export default function PengaturanPengguna() {
           judul="Peran"
           keterangan="Tetapkan peran untuk memberikan izin akses."
         >
-          <TombolPil onClick={() => setDialogPeran(true)}>
+          <TombolPil
+            aria-expanded={dialogPeran}
+            onClick={() => setDialogPeran((buka) => !buka)}
+          >
             Tetapkan
           </TombolPil>
-          {dialogPeran ? (
-            <Dialog
-              buka
-              judul="Tetapkan peran"
-              onTutup={() => setDialogPeran(false)}
-              footer={
-                <TombolPil gelap onClick={() => setDialogPeran(false)}>
-                  Selesai
-                </TombolPil>
-              }
-            >
-              <label className="flex items-start gap-3 rounded-xl border border-[#e3e3e3] px-3 py-2.5">
-                <input
-                  checked
-                  className="mt-0.5 size-4 accent-[#1a1a1a]"
-                  disabled
-                  type="checkbox"
-                />
-                <span>
-                  <span className="block text-[13px] leading-5 text-[#101010]">
-                    Pemilik usaha
-                  </span>
-                  <span className="block text-[13px] leading-5 text-[#4a4a4a]">
-                    Akses penuh ke usaha
-                  </span>
+          <IsianDiTempat
+            buka={dialogPeran}
+            className="mt-3 rounded-[20px] border border-line"
+            judul="Tetapkan peran"
+            onTutup={() => setDialogPeran(false)}
+            footer={
+              <TombolPil gelap onClick={() => setDialogPeran(false)}>
+                Selesai
+              </TombolPil>
+            }
+          >
+            <label className="flex items-start gap-3 rounded-xl border border-[#e3e3e3] px-3 py-2.5">
+              <input
+                checked
+                className="mt-0.5 size-4"
+                disabled
+                type="checkbox"
+              />
+              <span>
+                <span className="block text-[13px] leading-5 text-[#101010]">
+                  Pemilik usaha
                 </span>
-              </label>
-              <label className="mt-2 flex items-start gap-3 rounded-xl border border-[#e3e3e3] px-3 py-2.5">
-                <input
-                  className="mt-0.5 size-4 accent-[#1a1a1a]"
-                  defaultChecked={jenisPengguna === "kurir"}
-                  type="checkbox"
-                />
-                <span>
-                  <span className="block text-[13px] leading-5 text-[#101010]">
-                    Kurir internal
-                  </span>
-                  <span className="block text-[13px] leading-5 text-[#4a4a4a]">
-                    Mulai dan selesaikan pengantaran per porsi, laporkan Gagal
-                    Antar
-                  </span>
+                <span className="block text-[13px] leading-5 text-[#4a4a4a]">
+                  Akses penuh ke usaha
                 </span>
-              </label>
-              <Catatan>
-                Peran Admin usaha belum tersedia di rancangan utama (TBD).
-                Detail undangan dan pencabutan akses Kurir belum ditetapkan
-                (TBD).
-              </Catatan>
-            </Dialog>
-          ) : null}
+              </span>
+            </label>
+            <label className="mt-2 flex items-start gap-3 rounded-xl border border-[#e3e3e3] px-3 py-2.5">
+              <input
+                className="mt-0.5 size-4"
+                defaultChecked={jenisPengguna === "kurir"}
+                type="checkbox"
+              />
+              <span>
+                <span className="block text-[13px] leading-5 text-[#101010]">
+                  Kurir internal
+                </span>
+                <span className="block text-[13px] leading-5 text-[#4a4a4a]">
+                  Mulai dan selesaikan pengantaran per porsi, laporkan Gagal
+                  Antar
+                </span>
+              </span>
+            </label>
+            <Catatan>
+              Peran Admin usaha belum tersedia di rancangan utama (TBD).
+              Detail undangan dan pencabutan akses Kurir belum ditetapkan
+              (TBD).
+            </Catatan>
+          </IsianDiTempat>
         </Bagian>
       </SubHalaman>
     );
@@ -298,16 +300,15 @@ export default function PengaturanPengguna() {
               <button
                 aria-label="Ubah email"
                 className="grid size-8 shrink-0 place-items-center rounded-lg text-[#4a4a4a] hover:bg-[#f2f2f2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#101010]"
-                onClick={() => setDialogEmail(true)}
+                aria-expanded={dialogEmail}
+                onClick={() => setDialogEmail((buka) => !buka)}
                 type="button"
               >
                 <PencilSimple aria-hidden="true" size={16} />
               </button>
             </div>
-          </Kartu>
-          {dialogEmail ? (
-            <Dialog
-              buka
+            <IsianDiTempat
+              buka={dialogEmail}
               judul="Ubah email"
               onTutup={() => setDialogEmail(false)}
               footer={
@@ -334,8 +335,8 @@ export default function PengaturanPengguna() {
                 type="email"
               />
               <Catatan>Perubahan email belum disimpan ke mana pun (TBD).</Catatan>
-            </Dialog>
-          ) : null}
+            </IsianDiTempat>
+          </Kartu>
         </Bagian>
 
         <Bagian
@@ -402,7 +403,11 @@ export default function PengaturanPengguna() {
           <TombolPil garis onClick={ekspor}>
             Ekspor
           </TombolPil>
-          <TombolPil garis onClick={() => setDialogImpor(true)}>
+          <TombolPil
+            aria-expanded={dialogImpor}
+            garis
+            onClick={() => setDialogImpor((buka) => !buka)}
+          >
             Impor
           </TombolPil>
           <TombolPil gelap onClick={() => setTampilan("tambah")}>
@@ -422,6 +427,48 @@ export default function PengaturanPengguna() {
       }
       judul="Pengguna"
     >
+      <IsianDiTempat
+        buka={dialogImpor}
+        className="mb-3 rounded-[20px] border border-line"
+        judul="Impor pengguna"
+        onTutup={() => setDialogImpor(false)}
+        footer={
+          <>
+            <TombolPil garis onClick={() => setDialogImpor(false)}>
+              Batal
+            </TombolPil>
+            <TombolPil
+              disabled={!berkasImpor}
+              gelap
+              onClick={() => setDialogImpor(false)}
+            >
+              Impor
+            </TombolPil>
+          </>
+        }
+      >
+        <p className="text-[13px] leading-5 text-[#4a4a4a]">
+          Unggah berkas CSV berisi daftar anggota tim.
+        </p>
+        <label className="mt-3 flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-dashed border-[#c4c4c4] bg-white px-3 py-2 text-[13px] leading-5 text-[#4a4a4a] transition-colors hover:border-[#777] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-[#101010]">
+          <span className="shrink-0 rounded-full bg-[#f1f1f1] px-3 py-1 font-semibold text-[#101010]">
+            Pilih berkas
+          </span>
+          <span className="min-w-0 truncate">{berkasImpor || "Belum ada berkas"}</span>
+          <input
+            accept=".csv,text/csv"
+            aria-label="Berkas pengguna"
+            className="sr-only"
+            onChange={(e) => setBerkasImpor(e.target.files?.[0]?.name ?? "")}
+            type="file"
+          />
+        </label>
+        <Catatan>
+          Pemrosesan impor belum tersedia (TBD). Berkas tidak dikirim ke mana
+          pun.
+        </Catatan>
+      </IsianDiTempat>
+
       {dipilih.length > 0 ? (
         <div className="mb-3 flex items-center gap-3 text-[13px] leading-5 text-[#4a4a4a]">
           <span>{dipilih.length} pengguna dipilih</span>
@@ -443,7 +490,7 @@ export default function PengaturanPengguna() {
             <input
               aria-label="Pilih semua pengguna"
               checked={semua}
-              className="size-4 accent-[#1a1a1a]"
+              className="size-4"
               onChange={(e) =>
                 setDipilih(
                   e.target.checked ? anggota.map((a) => a.surel) : [],
@@ -453,8 +500,8 @@ export default function PengaturanPengguna() {
             />
             <span>Pengguna</span>
             <span>Status</span>
-            <span>Keamanan</span>
-            <span>Peran</span>
+            <span className="max-md:hidden">Keamanan</span>
+            <span className="max-md:hidden">Peran</span>
           </div>
 
           {anggota.map((orang) => (
@@ -462,7 +509,7 @@ export default function PengaturanPengguna() {
               <input
                 aria-label={`Pilih ${orang.nama}`}
                 checked={dipilih.includes(orang.surel)}
-                className="size-4 accent-[#1a1a1a]"
+                className="size-4"
                 onChange={(e) =>
                   setDipilih(
                     e.target.checked
@@ -486,16 +533,19 @@ export default function PengaturanPengguna() {
                 <span className="block truncate text-[13px] leading-5 text-[#4a4a4a]">
                   {orang.surel}
                 </span>
+                <span className="block truncate text-[13px] leading-5 text-[#4a4a4a] md:hidden">
+                  {orang.peran}
+                </span>
               </button>
               <div>
                 <Lencana hijau={orang.status === "Aktif"}>
                   {orang.status}
                 </Lencana>
               </div>
-              <span className="text-[13px] leading-5 text-[#4a4a4a]">
+              <span className="text-[13px] leading-5 text-[#4a4a4a] max-md:hidden">
                 Metode masuk aman tidak diwajibkan
               </span>
-              <span className="flex min-w-0 items-center gap-2 text-[13px] leading-5 text-[#101010]">
+              <span className="flex min-w-0 items-center gap-2 text-[13px] leading-5 text-[#101010] max-md:hidden">
                 <LockSimple
                   aria-hidden="true"
                   className="shrink-0 text-[#4a4a4a]"
@@ -512,12 +562,68 @@ export default function PengaturanPengguna() {
         judul="Kurir internal"
         keterangan="Undang Kurir, tugaskan pengantaran secara manual, dan nonaktifkan akses kapan saja."
         aksi={
-          <TombolPil onClick={() => setDialogKurir(true)}>
+          <TombolPil
+            aria-expanded={dialogKurir}
+            onClick={() => setDialogKurir((buka) => !buka)}
+          >
             Undang kurir
           </TombolPil>
         }
       >
         <Kartu>
+          <IsianDiTempat
+            buka={dialogKurir}
+            className="border-b border-line"
+            judul="Undang Kurir internal"
+            onTutup={() => setDialogKurir(false)}
+            footer={
+              <>
+                <TombolPil garis onClick={() => setDialogKurir(false)}>
+                  Batal
+                </TombolPil>
+                <TombolPil
+                  disabled={!surelKurir.includes("@")}
+                  gelap
+                  onClick={() => {
+                    const email = surelKurir.trim();
+                    if (!email.includes("@")) return;
+                    setAnggota((daftar) => [
+                      ...daftar,
+                      {
+                        nama: email.split("@")[0],
+                        surel: email,
+                        status: "Diundang",
+                        peran: "Kurir internal",
+                      },
+                    ]);
+                    setSurelKurir("");
+                    setDialogKurir(false);
+                  }}
+                >
+                  Undang
+                </TombolPil>
+              </>
+            }
+          >
+            <label
+              className="block text-[13px] leading-5 font-medium text-[#101010]"
+              htmlFor="email-kurir"
+            >
+              Email Kurir
+            </label>
+            <input
+              className={`mt-1.5 ${gayaIsian}`}
+              id="email-kurir"
+              onChange={(e) => setSurelKurir(e.target.value)}
+              placeholder="nama@contoh.com"
+              type="email"
+              value={surelKurir}
+            />
+            <Catatan>
+              Kurir hanya melihat data tugas aktif yang ditugaskan. Pengiriman
+              undangan belum tersedia (TBD).
+            </Catatan>
+          </IsianDiTempat>
           {anggota.filter((orang) => orang.peran === "Kurir internal").length ===
           0 ? (
             <p className="px-4 py-3 text-[13px] leading-5 text-[#4a4a4a]">
@@ -557,97 +663,6 @@ export default function PengaturanPengguna() {
         </Catatan>
       </Bagian>
 
-      {dialogKurir ? (
-        <Dialog
-          buka
-          judul="Undang Kurir internal"
-          onTutup={() => setDialogKurir(false)}
-          footer={
-            <>
-              <TombolPil garis onClick={() => setDialogKurir(false)}>
-                Batal
-              </TombolPil>
-              <TombolPil
-                disabled={!surelKurir.includes("@")}
-                gelap
-                onClick={() => {
-                  const email = surelKurir.trim();
-                  if (!email.includes("@")) return;
-                  setAnggota((daftar) => [
-                    ...daftar,
-                    {
-                      nama: email.split("@")[0],
-                      surel: email,
-                      status: "Diundang",
-                      peran: "Kurir internal",
-                    },
-                  ]);
-                  setSurelKurir("");
-                  setDialogKurir(false);
-                }}
-              >
-                Undang
-              </TombolPil>
-            </>
-          }
-        >
-          <label
-            className="block text-[13px] leading-5 font-medium text-[#101010]"
-            htmlFor="email-kurir"
-          >
-            Email Kurir
-          </label>
-          <input
-            className={`mt-1.5 ${gayaIsian}`}
-            id="email-kurir"
-            onChange={(e) => setSurelKurir(e.target.value)}
-            placeholder="nama@contoh.com"
-            type="email"
-            value={surelKurir}
-          />
-          <Catatan>
-            Kurir hanya melihat data tugas aktif yang ditugaskan. Pengiriman
-            undangan belum tersedia (TBD).
-          </Catatan>
-        </Dialog>
-      ) : null}
-
-      {dialogImpor ? (
-        <Dialog
-          buka
-          judul="Impor pengguna"
-          onTutup={() => setDialogImpor(false)}
-          footer={
-            <>
-              <TombolPil garis onClick={() => setDialogImpor(false)}>
-                Batal
-              </TombolPil>
-              <TombolPil
-                disabled={!berkasImpor}
-                gelap
-                onClick={() => setDialogImpor(false)}
-              >
-                Impor
-              </TombolPil>
-            </>
-          }
-        >
-          <p className="text-[13px] leading-5 text-[#4a4a4a]">
-            Unggah berkas CSV berisi daftar anggota tim.
-          </p>
-          <input
-            accept=".csv,text/csv"
-            aria-label="Berkas pengguna"
-            className="mt-3 block w-full cursor-pointer rounded-lg border border-dashed border-[#d4d4d4] px-3 py-2.5 text-[13px] leading-5 text-[#4a4a4a] file:mr-3 file:rounded-full file:border-0 file:bg-[#f1f1f1] file:px-3 file:py-1 file:text-[13px] file:font-semibold file:text-[#101010]"
-            onChange={(e) => setBerkasImpor(e.target.files?.[0]?.name ?? "")}
-            type="file"
-          />
-          <Catatan>
-            Pemrosesan impor belum tersedia (TBD). Berkas tidak dikirim ke mana
-            pun.
-          </Catatan>
-        </Dialog>
-      ) : null}
     </HalamanPengaturan>
   );
 }

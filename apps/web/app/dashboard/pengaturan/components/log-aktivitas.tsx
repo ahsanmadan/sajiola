@@ -10,7 +10,7 @@ import {
 import { ChartLineData01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useEffect, useRef, useState } from "react";
-import { Dialog } from "@/components/animate-ui/dialog";
+import { IsianDiTempat } from "../../components/isian-di-tempat";
 import { DashboardPageHeading } from "../../components/dashboard-page-heading";
 import { BidangPilih } from "./bidang-pilih";
 import { Catatan, TombolPil } from "./potongan";
@@ -420,12 +420,50 @@ export function HalamanLogAktivitas({
         />
         <TombolPil
           className="ml-auto"
+          aria-expanded={dialogEkspor}
           garis
-          onClick={() => setDialogEkspor(true)}
+          onClick={() => setDialogEkspor((buka) => !buka)}
         >
           Ekspor
         </TombolPil>
       </div>
+      <IsianDiTempat
+        buka={dialogEkspor}
+        className="mt-3 rounded-[20px] border border-line"
+        judul="Ekspor log aktivitas"
+        onTutup={() => setDialogEkspor(false)}
+        footer={
+          <>
+            <TombolPil garis onClick={() => setDialogEkspor(false)}>
+              Batal
+            </TombolPil>
+            <TombolPil gelap onClick={ekspor}>
+              Ekspor
+            </TombolPil>
+          </>
+        }
+      >
+        <div className="grid gap-4">
+          <BidangPilih
+            id="rentang-ekspor"
+            label="Rentang tanggal"
+            nilai={rentangEkspor}
+            onChange={setRentangEkspor}
+            pilihan={["7 hari terakhir", "30 hari terakhir", "Semua data"]}
+          />
+          <div>
+            <p className="text-[13px] leading-5 font-medium text-[#101010]">
+              Format
+            </p>
+            <p className="mt-1.5 rounded-lg bg-[#f2f2f2] px-3 py-2 text-[13px] leading-5 text-[#4a4a4a]">
+              CSV (.csv)
+            </p>
+          </div>
+        </div>
+        <Catatan>
+          Ekspor memakai data contoh yang sedang tampil di tabel.
+        </Catatan>
+      </IsianDiTempat>
 
       <div className="relative mt-4" ref={wadahFilterRef}>
         <button
@@ -466,7 +504,7 @@ export function HalamanLogAktivitas({
         ) : null}
 
         {panel ? (
-          <div className="absolute top-full left-0 z-30 mt-1 w-[260px] overflow-hidden rounded-xl border border-[#e3e3e3] bg-white p-1 shadow-[0_4px_16px_rgba(0,0,0,0.12)]">
+          <div className="absolute top-full left-0 z-30 mt-1 w-[260px] overflow-hidden rounded-2xl border border-line bg-white p-1 shadow-[0_8px_32px_rgba(0,0,0,0.12)]">
             {panel === "daftar" ? (
               <ul>
                 {bidangFilter.map((bidang) => (
@@ -627,44 +665,6 @@ export function HalamanLogAktivitas({
         riwayat perubahan otomatis belum tersedia (TBD).
       </Catatan>
 
-      {dialogEkspor ? (
-        <Dialog
-          buka
-          judul="Ekspor log aktivitas"
-          onTutup={() => setDialogEkspor(false)}
-          footer={
-            <>
-              <TombolPil garis onClick={() => setDialogEkspor(false)}>
-                Batal
-              </TombolPil>
-              <TombolPil gelap onClick={ekspor}>
-                Ekspor
-              </TombolPil>
-            </>
-          }
-        >
-          <div className="grid gap-4">
-            <BidangPilih
-              id="rentang-ekspor"
-              label="Rentang tanggal"
-              nilai={rentangEkspor}
-              onChange={setRentangEkspor}
-              pilihan={["7 hari terakhir", "30 hari terakhir", "Semua data"]}
-            />
-            <div>
-              <p className="text-[13px] leading-5 font-medium text-[#101010]">
-                Format
-              </p>
-              <p className="mt-1.5 rounded-lg bg-[#f2f2f2] px-3 py-2 text-[13px] leading-5 text-[#4a4a4a]">
-                CSV (.csv)
-              </p>
-            </div>
-          </div>
-          <Catatan>
-            Ekspor memakai data contoh yang sedang tampil di tabel.
-          </Catatan>
-        </Dialog>
-      ) : null}
     </div>
   );
 }

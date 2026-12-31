@@ -26,7 +26,7 @@ export function HalamanPengaturan({
     <div className="masuk-halaman mx-auto w-full max-w-[784px] px-8 pt-9 pb-10">
       <div className="flex min-h-7 flex-wrap items-center justify-between gap-3">
         <DashboardPageHeading icon={ikon} title={judul} />
-        {aksi ? <div className="flex items-center gap-2">{aksi}</div> : null}
+        {aksi ? <div className="flex flex-wrap items-center gap-2">{aksi}</div> : null}
       </div>
       {children ? <div className="mt-6">{children}</div> : null}
     </div>

@@ -14,17 +14,9 @@ import {
   Storefront,
   Truck,
   UsersThree,
-  X,
 } from "@phosphor-icons/react";
-import {
-  Dialog as DialogUI,
-  DialogBackdrop,
-  DialogClose,
-  DialogContent,
-  DialogTitle,
-} from "@ui-sdk/react/dialog";
 import { useState, type ComponentType } from "react";
-import { Dialog } from "@/components/animate-ui/dialog";
+import { PanelSamping } from "../../components/panel-samping";
 import {
   Bagian,
   Baris,
@@ -148,61 +140,6 @@ function GrupPintasan({
   );
 }
 
-function DialogPintasanKeyboard({ onTutup }: { onTutup: () => void }) {
-  return (
-    <DialogUI
-      onOpenChange={(terbuka) => {
-        if (!terbuka) onTutup();
-      }}
-      open
-    >
-      <DialogBackdrop className="fixed inset-0 z-50 bg-black/40" />
-      <DialogContent
-        className="z-50 flex max-h-[calc(100dvh-60px)] w-[min(980px,calc(100vw-2rem))] flex-col gap-0 overflow-hidden rounded-[20px] border-0 bg-white p-0 shadow-[0_16px_48px_rgba(0,0,0,0.24)] focus:outline-none"
-        initialFocus="content"
-      >
-        <div className="flex items-center justify-between gap-4 border-b border-[#e3e3e3] px-5 py-4">
-          <DialogTitle className="text-[14px] leading-[22px] font-semibold text-[#101010]">
-            Pintasan Keyboard
-          </DialogTitle>
-          <DialogClose
-            aria-label="Tutup"
-            className="grid size-7 shrink-0 place-items-center rounded-full text-[#4a4a4a] transition-colors hover:bg-[#f2f2f2] hover:text-[#101010] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#101010]"
-          >
-            <X aria-hidden="true" size={16} />
-          </DialogClose>
-        </div>
-        <div className="min-h-0 overflow-y-auto px-5 pt-1 pb-4">
-          <div className="grid gap-5 md:grid-cols-3">
-            <div className="flex flex-col gap-5">
-              <GrupPintasan
-                baris={grupPintasan[0].baris}
-                judul={grupPintasan[0].judul}
-              />
-              <GrupPintasan
-                baris={grupPintasan[1].baris}
-                judul={grupPintasan[1].judul}
-              />
-            </div>
-            <div>
-              <GrupPintasan
-                baris={grupPintasan[2].baris}
-                judul={grupPintasan[2].judul}
-              />
-            </div>
-            <div>
-              <GrupPintasan
-                baris={grupPintasan[3].baris}
-                judul={grupPintasan[3].judul}
-              />
-            </div>
-          </div>
-        </div>
-      </DialogContent>
-    </DialogUI>
-  );
-}
-
 export function SumberDaya({
   onBuka,
 }: {
@@ -254,9 +191,17 @@ export function SumberDaya({
         </div>
       </Bagian>
 
-      {dialogPintasan ? (
-        <DialogPintasanKeyboard onTutup={() => setDialogPintasan(false)} />
-      ) : null}
+      <PanelSamping
+        buka={dialogPintasan}
+        judul="Pintasan keyboard"
+        onTutup={() => setDialogPintasan(false)}
+      >
+        <div className="-mt-1 grid gap-5">
+          {grupPintasan.map((grup) => (
+            <GrupPintasan baris={grup.baris} judul={grup.judul} key={grup.judul} />
+          ))}
+        </div>
+      </PanelSamping>
     </>
   );
 }
@@ -453,7 +398,7 @@ export function HalamanPusatBantuan({
       </Catatan>
 
       {topikTerpilih ? (
-        <Dialog
+        <PanelSamping
           buka
           judul={topikTerpilih.judul}
           onTutup={() => setTopikTerpilih(null)}
@@ -466,7 +411,7 @@ export function HalamanPusatBantuan({
           <p className="text-[13px] leading-5 text-[#4a4a4a]">
             {topikTerpilih.isi}
           </p>
-        </Dialog>
+        </PanelSamping>
       ) : null}
     </SubHalaman>
   );

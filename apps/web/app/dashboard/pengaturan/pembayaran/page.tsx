@@ -12,8 +12,10 @@ import {
 } from "@phosphor-icons/react";
 import { CreditCardIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+import Link from "next/link";
 import { useState } from "react";
-import { Dialog } from "@/components/animate-ui/dialog";
+import { pilTerang } from "../../toko-online/gaya";
+import { IsianDiTempat } from "../../components/isian-di-tempat";
 import { BidangPilih } from "../components/bidang-pilih";
 import { HalamanPengaturan } from "../components/halaman-pengaturan";
 import {
@@ -23,7 +25,6 @@ import {
   Catatan,
   gayaIsian,
   Kartu,
-  KotakAbu,
   Lencana,
   Pemisah,
   TombolPil,
@@ -62,11 +63,13 @@ export default function PengaturanPembayaran() {
   const [dialogManual, setDialogManual] = useState(false);
   const [pilihanManual, setPilihanManual] = useState("");
   const [metodeManual, setMetodeManual] = useState<string[]>([]);
-  const [dialogKatalog, setDialogKatalog] = useState(false);
   const [dialogKonfigurasi, setDialogKonfigurasi] = useState<
     "rekening" | "batas" | "uangMuka" | "verifikasi" | "sla" | null
   >(null);
-  const [dialogXendit, setDialogXendit] = useState(false);
+
+  function alihKonfigurasi(tujuan: NonNullable<typeof dialogKonfigurasi>) {
+    setDialogKonfigurasi((kini) => (kini === tujuan ? null : tujuan));
+  }
 
   if (tampilan === "penyedia") {
     return (
@@ -81,39 +84,17 @@ export default function PengaturanPembayaran() {
             ikon={Wallet}
             judul="Xendit"
             keterangan="Biaya pemrosesan ditetapkan oleh Xendit"
-            kanan={<TombolPil onClick={() => setDialogXendit(true)}>Pilih</TombolPil>}
+            kanan={<TombolPil onClick={() => setTampilan("utama")}>Pilih</TombolPil>}
+            bawah={
+              <Banner>
+                Pengaturan akun Xendit belum selesai. Integrasi pembayaran Xendit
+                belum dibuat (TBD).
+              </Banner>
+            }
           />
         </Kartu>
         <Catatan>Penyedia pembayaran lain belum ditentukan (TBD).</Catatan>
 
-        {dialogXendit ? (
-          <Dialog
-            buka
-            judul="Hubungkan Xendit"
-            onTutup={() => setDialogXendit(false)}
-            footer={
-              <>
-                <TombolPil garis onClick={() => setDialogXendit(false)}>
-                  Batal
-                </TombolPil>
-                <TombolPil
-                  gelap
-                  onClick={() => {
-                    setDialogXendit(false);
-                    setTampilan("utama");
-                  }}
-                >
-                  Pilih Xendit
-                </TombolPil>
-              </>
-            }
-          >
-            <Banner>
-              Pengaturan akun Xendit belum selesai. Integrasi pembayaran Xendit
-              belum dibuat (TBD).
-            </Banner>
-          </Dialog>
-        ) : null}
       </SubHalaman>
     );
   }
@@ -151,7 +132,7 @@ export default function PengaturanPembayaran() {
                 Cari berdasarkan penyedia
               </button>
             </div>
-            <div className="mt-3 flex h-8 items-center gap-2 rounded-lg border border-[#d9d9d9] bg-white px-3 focus-within:border-[#101010]">
+            <div className="mt-3 flex h-8 items-center gap-2 rounded-[10px] border border-[#d8d8d8] bg-white px-3 focus-within:border-[#111] focus-within:ring-2 focus-within:ring-[#111]/10 max-md:h-10">
               <MagnifyingGlass
                 aria-hidden="true"
                 className="shrink-0 text-[#4a4a4a]"
@@ -159,7 +140,7 @@ export default function PengaturanPembayaran() {
               />
               <input
                 aria-label="Cari metode pembayaran"
-                className="min-w-0 flex-1 bg-transparent text-[13px] leading-5 text-[#101010] outline-none placeholder:text-[#8a8a8a]"
+                className="min-w-0 flex-1 bg-transparent text-[13px] leading-5 text-[#101010] outline-none placeholder:text-[#606060] max-md:text-base"
                 placeholder="Cari"
                 type="search"
               />
@@ -190,8 +171,8 @@ export default function PengaturanPembayaran() {
             panah
             bawah={
               <Banner>
-                Selesaikan pengaturan akun Xendit Anda untuk mulai menerima
-                pembayaran dari Xendit.
+                Integrasi pembayaran Xendit belum dibuat (TBD), jadi akun belum
+                bisa dihubungkan.
               </Banner>
             }
           />
@@ -200,31 +181,10 @@ export default function PengaturanPembayaran() {
           <TombolPil garis onClick={() => setTampilan("utama")}>
             Batal
           </TombolPil>
-          <TombolPil gelap onClick={() => setDialogXendit(true)}>
+          <TombolPil disabled gelap>
             Hubungkan
           </TombolPil>
         </div>
-        {dialogXendit ? (
-          <Dialog
-            buka
-            judul="Hubungkan Xendit"
-            onTutup={() => setDialogXendit(false)}
-            footer={
-              <>
-                <TombolPil garis onClick={() => setDialogXendit(false)}>
-                  Batal
-                </TombolPil>
-                <TombolPil gelap onClick={() => setDialogXendit(false)}>
-                  Simpan
-                </TombolPil>
-              </>
-            }
-          >
-            <Banner>
-              Integrasi pembayaran Xendit belum dibuat (TBD).
-            </Banner>
-          </Dialog>
-        ) : null}
 
         <Bagian
           judul="Kanal Xendit sandbox"
@@ -248,7 +208,11 @@ export default function PengaturanPembayaran() {
 
   return (
     <HalamanPengaturan
-      aksi={<TombolPil garis onClick={() => setDialogKatalog(true)}>Lihat katalog</TombolPil>}
+      aksi={
+        <Link className={pilTerang} href="/dashboard/toko-online">
+          Toko online
+        </Link>
+      }
       ikon={
         <HugeiconsIcon
           aria-hidden="true"
@@ -314,11 +278,55 @@ export default function PengaturanPembayaran() {
             ))}
           </Kartu>
         ) : null}
-        <div className="grid place-items-center rounded-[20px] border border-dashed border-[#d4d4d4] p-3">
-          <TombolPil onClick={() => setDialogManual(true)}>
-            <Plus aria-hidden="true" size={14} weight="bold" />
-            Metode
-          </TombolPil>
+        <div className="overflow-hidden rounded-[20px] border border-dashed border-[#d4d4d4]">
+          <div className="grid place-items-center p-3">
+            <TombolPil
+              aria-expanded={dialogManual}
+              onClick={() => {
+                setPilihanManual("");
+                setDialogManual((buka) => !buka);
+              }}
+            >
+              <Plus aria-hidden="true" size={14} weight="bold" />
+              Metode
+            </TombolPil>
+          </div>
+          <IsianDiTempat
+            buka={dialogManual}
+            judul="Tambah metode pembayaran manual"
+            onTutup={() => setDialogManual(false)}
+            footer={
+              <>
+                <TombolPil garis onClick={() => setDialogManual(false)}>
+                  Batal
+                </TombolPil>
+                <TombolPil
+                  disabled={!pilihanManual}
+                  gelap
+                  onClick={() => {
+                    if (!pilihanManual) return;
+                    setMetodeManual((daftar) =>
+                      daftar.includes(pilihanManual)
+                        ? daftar
+                        : [...daftar, pilihanManual],
+                    );
+                    setPilihanManual("");
+                    setDialogManual(false);
+                  }}
+                >
+                  Simpan
+                </TombolPil>
+              </>
+            }
+          >
+            <BidangPilih
+              id="metode-manual"
+              label="Metode *"
+              onChange={setPilihanManual}
+              placeholder="Pilih metode"
+              pilihan={metodeManualPilihan}
+            />
+          </IsianDiTempat>
         </div>
       </Bagian>
 
@@ -328,315 +336,248 @@ export default function PengaturanPembayaran() {
             ikon={Bank}
             judul="Rekening penerima"
             keterangan="Rekening yang dipakai pelanggan untuk transfer"
+            buka={dialogKonfigurasi === "rekening"}
             panah
-            onClick={() => setDialogKonfigurasi("rekening")}
+            onClick={() => alihKonfigurasi("rekening")}
           />
+          <IsianDiTempat
+            buka={dialogKonfigurasi === "rekening"}
+            judul="Rekening penerima"
+            onTutup={() => setDialogKonfigurasi(null)}
+            footer={
+              <>
+                <TombolPil garis onClick={() => setDialogKonfigurasi(null)}>
+                  Batal
+                </TombolPil>
+                <TombolPil gelap onClick={() => setDialogKonfigurasi(null)}>
+                  Simpan
+                </TombolPil>
+              </>
+            }
+          >
+            <div className="grid gap-4">
+              <BidangPilih
+                id="bank-penerima"
+                label="Bank"
+                nilai="BCA"
+                pilihan={[
+                  "BCA",
+                  "BRI",
+                  "Bank Mandiri",
+                  "BNI",
+                  "Bank Syariah Indonesia",
+                ]}
+              />
+              <div>
+                <label
+                  className="block text-[13px] leading-5 font-medium text-[#101010]"
+                  htmlFor="nomor-rekening"
+                >
+                  Nomor rekening
+                </label>
+                <input
+                  className={`mt-1.5 ${gayaIsian}`}
+                  id="nomor-rekening"
+                  inputMode="numeric"
+                  placeholder="Belum diisi"
+                  type="text"
+                />
+              </div>
+              <div>
+                <label
+                  className="block text-[13px] leading-5 font-medium text-[#101010]"
+                  htmlFor="atas-nama"
+                >
+                  Atas nama
+                </label>
+                <input
+                  className={`mt-1.5 ${gayaIsian}`}
+                  defaultValue="Aisyah Food Healthy"
+                  id="atas-nama"
+                  type="text"
+                />
+              </div>
+            </div>
+            <Catatan>Penyimpanan rekening belum tersedia (TBD).</Catatan>
+          </IsianDiTempat>
           <Pemisah />
           <Baris
             ikon={Receipt}
             judul="Batas waktu pembayaran"
             keterangan="Batas waktu pelanggan menyelesaikan pembayaran"
+            buka={dialogKonfigurasi === "batas"}
             panah
-            onClick={() => setDialogKonfigurasi("batas")}
+            onClick={() => alihKonfigurasi("batas")}
           />
+          <IsianDiTempat
+            buka={dialogKonfigurasi === "batas"}
+            judul="Batas waktu pembayaran"
+            onTutup={() => setDialogKonfigurasi(null)}
+            footer={
+              <>
+                <TombolPil garis onClick={() => setDialogKonfigurasi(null)}>
+                  Batal
+                </TombolPil>
+                <TombolPil gelap onClick={() => setDialogKonfigurasi(null)}>
+                  Simpan
+                </TombolPil>
+              </>
+            }
+          >
+            <BidangPilih
+              id="batas-waktu"
+              keterangan="Pelanggan harus menyelesaikan pembayaran sebelum batas waktu berakhir."
+              label="Batas waktu"
+              nilai="24 jam"
+              pilihan={["1 jam", "3 jam", "6 jam", "12 jam", "24 jam", "48 jam"]}
+            />
+            <Catatan>Nilai bawaan belum ditetapkan (TBD).</Catatan>
+          </IsianDiTempat>
           <Pemisah />
           <Baris
             ikon={Wallet}
             judul="Uang muka dan pelunasan"
             keterangan="Aturan pembayaran bertahap untuk pesanan"
+            buka={dialogKonfigurasi === "uangMuka"}
             panah
-            onClick={() => setDialogKonfigurasi("uangMuka")}
+            onClick={() => alihKonfigurasi("uangMuka")}
           />
+          <IsianDiTempat
+            buka={dialogKonfigurasi === "uangMuka"}
+            judul="Uang muka dan pelunasan"
+            onTutup={() => setDialogKonfigurasi(null)}
+            footer={
+              <>
+                <TombolPil garis onClick={() => setDialogKonfigurasi(null)}>
+                  Batal
+                </TombolPil>
+                <TombolPil gelap onClick={() => setDialogKonfigurasi(null)}>
+                  Simpan
+                </TombolPil>
+              </>
+            }
+          >
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label
+                  className="block text-[13px] leading-5 font-medium text-[#101010]"
+                  htmlFor="persen-uang-muka"
+                >
+                  Uang muka (%)
+                </label>
+                <input
+                  className={`mt-1.5 ${gayaIsian}`}
+                  defaultValue="50"
+                  id="persen-uang-muka"
+                  inputMode="numeric"
+                  type="text"
+                />
+              </div>
+              <div>
+                <label
+                  className="block text-[13px] leading-5 font-medium text-[#101010]"
+                  htmlFor="persen-pelunasan"
+                >
+                  Pelunasan (%)
+                </label>
+                <input
+                  className={`mt-1.5 ${gayaIsian}`}
+                  defaultValue="50"
+                  id="persen-pelunasan"
+                  inputMode="numeric"
+                  type="text"
+                />
+              </div>
+            </div>
+            <Catatan>Aturan pembayaran bertahap belum ditetapkan (TBD).</Catatan>
+          </IsianDiTempat>
           <Pemisah />
           <Baris
             ikon={Clock}
             judul="Verification window DP"
             keterangan="Durasi sejak permintaan DP dikirim, sama dengan tenggat DP per order"
+            buka={dialogKonfigurasi === "verifikasi"}
             panah
-            onClick={() => setDialogKonfigurasi("verifikasi")}
+            onClick={() => alihKonfigurasi("verifikasi")}
           />
+          <IsianDiTempat
+            buka={dialogKonfigurasi === "verifikasi"}
+            judul="Verification window DP"
+            onTutup={() => setDialogKonfigurasi(null)}
+            footer={
+              <>
+                <TombolPil garis onClick={() => setDialogKonfigurasi(null)}>
+                  Batal
+                </TombolPil>
+                <TombolPil gelap onClick={() => setDialogKonfigurasi(null)}>
+                  Simpan
+                </TombolPil>
+              </>
+            }
+          >
+            <label
+              className="block text-[13px] leading-5 font-medium text-[#101010]"
+              htmlFor="durasi-verifikasi"
+            >
+              Durasi window per usaha
+            </label>
+            <input
+              className={`mt-1.5 ${gayaIsian}`}
+              id="durasi-verifikasi"
+              inputMode="numeric"
+              placeholder="Belum diatur"
+              type="text"
+            />
+            <Catatan>
+              Dihitung sejak permintaan DP dikirim. Nilai default per usaha dan
+              penanganan setelah durasi terlewati belum ditetapkan (TBD).
+            </Catatan>
+          </IsianDiTempat>
           <Pemisah />
           <Baris
             ikon={Timer}
             judul="SLA keputusan pembatalan dan refund"
             keterangan="Batas waktu Pemilik memutuskan permintaan pelanggan"
+            buka={dialogKonfigurasi === "sla"}
             panah
-            onClick={() => setDialogKonfigurasi("sla")}
+            onClick={() => alihKonfigurasi("sla")}
           />
+          <IsianDiTempat
+            buka={dialogKonfigurasi === "sla"}
+            judul="SLA keputusan pembatalan dan refund"
+            onTutup={() => setDialogKonfigurasi(null)}
+            footer={
+              <>
+                <TombolPil garis onClick={() => setDialogKonfigurasi(null)}>
+                  Batal
+                </TombolPil>
+                <TombolPil gelap onClick={() => setDialogKonfigurasi(null)}>
+                  Simpan
+                </TombolPil>
+              </>
+            }
+          >
+            <label
+              className="block text-[13px] leading-5 font-medium text-[#101010]"
+              htmlFor="sla-keputusan"
+            >
+              Batas waktu keputusan per usaha
+            </label>
+            <input
+              className={`mt-1.5 ${gayaIsian}`}
+              id="sla-keputusan"
+              inputMode="numeric"
+              placeholder="Belum diatur"
+              type="text"
+            />
+            <Catatan>
+              Angka SLA keputusan pembatalan dan refund belum ditetapkan (TBD).
+              SLA tidak boleh mengubah hak kuota pelanggan secara diam-diam.
+            </Catatan>
+          </IsianDiTempat>
         </Kartu>
       </Bagian>
 
-      {dialogManual ? (
-        <Dialog
-          buka
-          judul="Tambah metode pembayaran manual"
-          onTutup={() => setDialogManual(false)}
-          footer={
-            <>
-              <TombolPil garis onClick={() => setDialogManual(false)}>
-                Batal
-              </TombolPil>
-              <TombolPil
-                disabled={!pilihanManual}
-                gelap
-                onClick={() => {
-                  if (!pilihanManual) return;
-                  setMetodeManual((daftar) =>
-                    daftar.includes(pilihanManual)
-                      ? daftar
-                      : [...daftar, pilihanManual],
-                  );
-                  setPilihanManual("");
-                  setDialogManual(false);
-                }}
-              >
-                Simpan
-              </TombolPil>
-            </>
-          }
-        >
-          <BidangPilih
-            id="metode-manual"
-            label="Metode *"
-            onChange={setPilihanManual}
-            placeholder="Pilih metode"
-            pilihan={metodeManualPilihan}
-          />
-        </Dialog>
-      ) : null}
-
-      {dialogKonfigurasi === "rekening" ? (
-        <Dialog
-          buka
-          judul="Rekening penerima"
-          onTutup={() => setDialogKonfigurasi(null)}
-          footer={
-            <>
-              <TombolPil garis onClick={() => setDialogKonfigurasi(null)}>
-                Batal
-              </TombolPil>
-              <TombolPil gelap onClick={() => setDialogKonfigurasi(null)}>
-                Simpan
-              </TombolPil>
-            </>
-          }
-        >
-          <div className="grid gap-4">
-            <BidangPilih
-              id="bank-penerima"
-              label="Bank"
-              nilai="BCA"
-              pilihan={[
-                "BCA",
-                "BRI",
-                "Bank Mandiri",
-                "BNI",
-                "Bank Syariah Indonesia",
-              ]}
-            />
-            <div>
-              <label
-                className="block text-[13px] leading-5 font-medium text-[#101010]"
-                htmlFor="nomor-rekening"
-              >
-                Nomor rekening
-              </label>
-              <input
-                className={`mt-1.5 ${gayaIsian}`}
-                id="nomor-rekening"
-                inputMode="numeric"
-                placeholder="Belum diisi"
-                type="text"
-              />
-            </div>
-            <div>
-              <label
-                className="block text-[13px] leading-5 font-medium text-[#101010]"
-                htmlFor="atas-nama"
-              >
-                Atas nama
-              </label>
-              <input
-                className={`mt-1.5 ${gayaIsian}`}
-                defaultValue="Aisyah Food Healthy"
-                id="atas-nama"
-                type="text"
-              />
-            </div>
-          </div>
-          <Catatan>Penyimpanan rekening belum tersedia (TBD).</Catatan>
-        </Dialog>
-      ) : null}
-
-      {dialogKonfigurasi === "batas" ? (
-        <Dialog
-          buka
-          judul="Batas waktu pembayaran"
-          onTutup={() => setDialogKonfigurasi(null)}
-          footer={
-            <>
-              <TombolPil garis onClick={() => setDialogKonfigurasi(null)}>
-                Batal
-              </TombolPil>
-              <TombolPil gelap onClick={() => setDialogKonfigurasi(null)}>
-                Simpan
-              </TombolPil>
-            </>
-          }
-        >
-          <BidangPilih
-            id="batas-waktu"
-            keterangan="Pelanggan harus menyelesaikan pembayaran sebelum batas waktu berakhir."
-            label="Batas waktu"
-            nilai="24 jam"
-            pilihan={["1 jam", "3 jam", "6 jam", "12 jam", "24 jam", "48 jam"]}
-          />
-          <Catatan>Nilai bawaan belum ditetapkan (TBD).</Catatan>
-        </Dialog>
-      ) : null}
-
-      {dialogKonfigurasi === "uangMuka" ? (
-        <Dialog
-          buka
-          judul="Uang muka dan pelunasan"
-          onTutup={() => setDialogKonfigurasi(null)}
-          footer={
-            <>
-              <TombolPil garis onClick={() => setDialogKonfigurasi(null)}>
-                Batal
-              </TombolPil>
-              <TombolPil gelap onClick={() => setDialogKonfigurasi(null)}>
-                Simpan
-              </TombolPil>
-            </>
-          }
-        >
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label
-                className="block text-[13px] leading-5 font-medium text-[#101010]"
-                htmlFor="persen-uang-muka"
-              >
-                Uang muka (%)
-              </label>
-              <input
-                className={`mt-1.5 ${gayaIsian}`}
-                defaultValue="50"
-                id="persen-uang-muka"
-                inputMode="numeric"
-                type="text"
-              />
-            </div>
-            <div>
-              <label
-                className="block text-[13px] leading-5 font-medium text-[#101010]"
-                htmlFor="persen-pelunasan"
-              >
-                Pelunasan (%)
-              </label>
-              <input
-                className={`mt-1.5 ${gayaIsian}`}
-                defaultValue="50"
-                id="persen-pelunasan"
-                inputMode="numeric"
-                type="text"
-              />
-            </div>
-          </div>
-          <Catatan>Aturan pembayaran bertahap belum ditetapkan (TBD).</Catatan>
-        </Dialog>
-      ) : null}
-
-      {dialogKonfigurasi === "verifikasi" ? (
-        <Dialog
-          buka
-          judul="Verification window DP"
-          onTutup={() => setDialogKonfigurasi(null)}
-          footer={
-            <>
-              <TombolPil garis onClick={() => setDialogKonfigurasi(null)}>
-                Batal
-              </TombolPil>
-              <TombolPil gelap onClick={() => setDialogKonfigurasi(null)}>
-                Simpan
-              </TombolPil>
-            </>
-          }
-        >
-          <label
-            className="block text-[13px] leading-5 font-medium text-[#101010]"
-            htmlFor="durasi-verifikasi"
-          >
-            Durasi window per usaha
-          </label>
-          <input
-            className={`mt-1.5 ${gayaIsian}`}
-            id="durasi-verifikasi"
-            inputMode="numeric"
-            placeholder="Belum diatur"
-            type="text"
-          />
-          <Catatan>
-            Dihitung sejak permintaan DP dikirim. Nilai default per usaha dan
-            penanganan setelah durasi terlewati belum ditetapkan (TBD).
-          </Catatan>
-        </Dialog>
-      ) : null}
-
-      {dialogKonfigurasi === "sla" ? (
-        <Dialog
-          buka
-          judul="SLA keputusan pembatalan dan refund"
-          onTutup={() => setDialogKonfigurasi(null)}
-          footer={
-            <>
-              <TombolPil garis onClick={() => setDialogKonfigurasi(null)}>
-                Batal
-              </TombolPil>
-              <TombolPil gelap onClick={() => setDialogKonfigurasi(null)}>
-                Simpan
-              </TombolPil>
-            </>
-          }
-        >
-          <label
-            className="block text-[13px] leading-5 font-medium text-[#101010]"
-            htmlFor="sla-keputusan"
-          >
-            Batas waktu keputusan per usaha
-          </label>
-          <input
-            className={`mt-1.5 ${gayaIsian}`}
-            id="sla-keputusan"
-            inputMode="numeric"
-            placeholder="Belum diatur"
-            type="text"
-          />
-          <Catatan>
-            Angka SLA keputusan pembatalan dan refund belum ditetapkan (TBD).
-            SLA tidak boleh mengubah hak kuota pelanggan secara diam-diam.
-          </Catatan>
-        </Dialog>
-      ) : null}
-
-      {dialogKatalog ? (
-        <Dialog
-          buka
-          judul="Katalog publik"
-          onTutup={() => setDialogKatalog(false)}
-          footer={
-            <TombolPil gelap onClick={() => setDialogKatalog(false)}>
-              Tutup
-            </TombolPil>
-          }
-        >
-          <KotakAbu>sajiola.id/usaha/aisyah-food-healthy</KotakAbu>
-          <Catatan>
-            Halaman katalog publik belum dibuat (TBD), jadi tautan ini belum bisa
-            dibuka.
-          </Catatan>
-        </Dialog>
-      ) : null}
     </HalamanPengaturan>
   );
 }
