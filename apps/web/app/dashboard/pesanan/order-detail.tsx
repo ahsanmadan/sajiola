@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import {
   useEffect,
   useRef,
@@ -9,7 +10,6 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import { toast } from "sonner";
-import { Dialog } from "../../../components/animate-ui/dialog";
 import { ID_USAHA } from "../../_usaha/pengaturan-usaha";
 import {
   ALASAN_MAKSIMAL,
@@ -19,7 +19,15 @@ import {
   type KeputusanPesanan,
   type Pesanan,
 } from "../../_usaha/pesanan";
+import {
+  angkaSaja,
+  gayaTombolLain,
+  gayaTombolUtama,
+  IsianRupiah,
+} from "../components/bagian-formulir";
+import { PanelSamping } from "../components/panel-samping";
 import { formatRupiah } from "../menu/menu-utils";
+import { kabarkanPerubahan } from "../notifikasi/use-notifikasi";
 
 export const formatWaktu = (nilai: string, opsi: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat("id-ID", opsi).format(new Date(nilai));
@@ -41,18 +49,11 @@ export const labelStatus = (status: Pesanan["status"]) => (
   </span>
 );
 
-const tombol =
-  "inline-flex h-9 cursor-pointer items-center justify-center rounded-full border px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
-const tombolUtama = `${tombol} border-black bg-black text-white hover:bg-[#303030]`;
-const tombolLain = `${tombol} border-line bg-white text-ink hover:bg-[#f2f3f2]`;
 const isian =
-  "mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-accent aria-invalid:border-[#8e1f1f]";
+  "mt-1 w-full rounded-[10px] border border-[#d8d8d8] bg-white px-3 py-2 text-sm text-ink outline-none focus:border-[#111] focus:ring-2 focus:ring-[#111]/10 aria-invalid:border-[#8e1f1f] max-md:text-base";
 
-// "" atau selain angka menjadi NaN supaya ditolak kontrak, bukan dianggap 0.
-const angka = (teks: string) => {
-  const bersih = teks.replace(/[.\s]/g, "");
-  return /^\d+$/.test(bersih) ? Number(bersih) : Number.NaN;
-};
+// Kosong menjadi NaN supaya ditolak kontrak, bukan dianggap 0.
+const angka = (teks: string) => (teks ? Number(angkaSaja(teks)) : Number.NaN);
 
 function Bagian({ judul, children }: { judul: string; children: ReactNode }) {
   return (
@@ -94,7 +95,7 @@ export function OrderDetail({
   const awalnyaMenunggu = useRef(menunggu);
 
   // Diputuskan di sini atau di tab lain: form dan tombol hilang, jadi fokus
-  // dipindah ke baris status supaya tidak jatuh ke luar dialog.
+  // dipindah ke baris status supaya tidak jatuh ke luar panel.
   useEffect(() => {
     if (awalnyaMenunggu.current && !menunggu) statusRef.current?.focus();
   }, [menunggu]);
@@ -128,6 +129,7 @@ export function OrderDetail({
     setGalat(hasil.galat);
     // Muat ulang juga saat gagal: bisa jadi sudah diputuskan di tab lain.
     onBerubah();
+    kabarkanPerubahan();
     if (!hasil.galat) {
       toast.success(
         `Pesanan #${pesanan.nomor} ${keputusan.status.toLowerCase()}.`,
@@ -136,7 +138,42 @@ export function OrderDetail({
   }
 
   return (
-    <Dialog buka judul={`Pesanan #${pesanan.nomor}`} onTutup={onTutup}>
+    <PanelSamping
+      buka
+      footer={
+        !menunggu ? null : aksi ? (
+          <>
+            <button className={gayaTombolLain} onClick={batal} type="button">
+              Batal
+            </button>
+            <button className={gayaTombolUtama} form="keputusan-pesanan" type="submit">
+              {aksi === "tolak" ? "Tolak pesanan" : "Terima pesanan"}
+            </button>
+          </>
+        ) : (
+          <>
+            <button
+              className={gayaTombolLain}
+              onClick={() => pilih("tolak")}
+              ref={tolakRef}
+              type="button"
+            >
+              Tolak pesanan
+            </button>
+            <button
+              className={gayaTombolUtama}
+              onClick={() => pilih("terima")}
+              ref={terimaRef}
+              type="button"
+            >
+              Terima pesanan
+            </button>
+          </>
+        )
+      }
+      judul={`Pesanan #${pesanan.nomor}`}
+      onTutup={onTutup}
+    >
       <div
         className="mb-3 flex flex-wrap items-center gap-2 rounded text-xs text-muted focus-visible:outline-2 focus-visible:outline-accent"
         ref={statusRef}
@@ -236,6 +273,19 @@ export function OrderDetail({
         </dl>
       </Bagian>
 
+      {pesanan.status === "Diterima" &&
+      pesanan.paket.some((paket) => paket.layanan === "Langganan") ? (
+        <Bagian judul="Langganan">
+          <p>Pilih hari kirim supaya porsinya masuk ke jadwal harian.</p>
+          <Link
+            className={`${gayaTombolUtama} mt-2 no-underline`}
+            href="/dashboard/langganan?tampil=dicek"
+          >
+            Atur jadwal
+          </Link>
+        </Bagian>
+      ) : null}
+
       {pesanan.alasan ? (
         <Bagian judul="Alasan penolakan">
           <p className="whitespace-pre-wrap">{pesanan.alasan}</p>
@@ -243,7 +293,11 @@ export function OrderDetail({
       ) : null}
 
       {menunggu && aksi ? (
-        <form className="grid gap-3 border-t border-line pt-3" onSubmit={simpan}>
+        <form
+          className="grid gap-3 border-t border-line pt-3"
+          id="keputusan-pesanan"
+          onSubmit={simpan}
+        >
           {aksi === "tolak" ? (
             <label className="text-sm font-medium text-ink">
               Alasan penolakan
@@ -260,25 +314,23 @@ export function OrderDetail({
           ) : (
             <>
               <label className="text-sm font-medium text-ink">
-                Ongkir (Rp), isi 0 bila gratis
-                <input
+                Ongkir, isi 0 bila gratis
+                <IsianRupiah
                   {...atributGalat}
                   autoFocus
-                  className={isian}
-                  inputMode="numeric"
-                  onChange={(e) => setOngkir(e.target.value)}
-                  value={ongkir}
+                  className="mt-1"
+                  nilai={ongkir}
+                  onUbah={setOngkir}
                 />
               </label>
               {pesanan.caraBayar === "dp" ? (
                 <label className="text-sm font-medium text-ink">
-                  DP (Rp)
-                  <input
+                  DP
+                  <IsianRupiah
                     {...atributGalat}
-                    className={isian}
-                    inputMode="numeric"
-                    onChange={(e) => setDp(e.target.value)}
-                    value={dp}
+                    className="mt-1"
+                    nilai={dp}
+                    onUbah={setDp}
                   />
                 </label>
               ) : null}
@@ -289,39 +341,12 @@ export function OrderDetail({
               {galat}
             </p>
           ) : null}
-          <div className="flex flex-wrap justify-end gap-2">
-            <button className={tombolLain} onClick={batal} type="button">
-              Batal
-            </button>
-            <button className={tombolUtama} type="submit">
-              {aksi === "tolak" ? "Tolak pesanan" : "Terima pesanan"}
-            </button>
-          </div>
         </form>
-      ) : menunggu ? (
-        <div className="flex flex-wrap justify-end gap-2 border-t border-line pt-3">
-          <button
-            className={tombolLain}
-            onClick={() => pilih("tolak")}
-            ref={tolakRef}
-            type="button"
-          >
-            Tolak pesanan
-          </button>
-          <button
-            className={tombolUtama}
-            onClick={() => pilih("terima")}
-            ref={terimaRef}
-            type="button"
-          >
-            Terima pesanan
-          </button>
-        </div>
       ) : galat ? (
         <p className="border-t border-line pt-3 text-sm text-[#8e1f1f]" role="alert">
           {galat}
         </p>
       ) : null}
-    </Dialog>
+    </PanelSamping>
   );
 }

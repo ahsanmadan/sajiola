@@ -1,6 +1,7 @@
 "use client";
 
 import { DashboardSelect } from "../components/dashboard-select";
+import { gayaIsian } from "../pengaturan/components/potongan";
 import type { CustomerContactFields as ContactValues } from "./customer-catalog";
 
 type ContactField = keyof ContactValues;
@@ -10,17 +11,13 @@ export function CustomerContactFields({
   value,
   errors = {},
   onChange,
-  dialog = false,
 }: {
   idPrefix: string;
   value: ContactValues;
   errors?: Partial<Record<ContactField, string>>;
   onChange: (field: ContactField, value: string) => void;
-  /** Kolom di dalam dialog 40 px, di halaman 32 px. */
-  dialog?: boolean;
 }) {
-  const inputClassName = `${dialog ? "h-10" : "h-8 max-md:h-10"} rounded-[10px] border border-[#d8d8d8] bg-white px-3 text-sm text-ink outline-none focus:border-[#111] focus:ring-2 focus:ring-[#111]/10 max-md:text-base`;
-  const fieldClassName = `mt-1.5 w-full ${inputClassName}`;
+  const fieldClassName = `${gayaIsian} mt-1.5`;
 
   return (
     <div className="grid grid-cols-1 gap-4">
@@ -90,8 +87,7 @@ export function CustomerContactFields({
         <div className="mt-1.5 flex min-w-0 gap-2">
           <DashboardSelect
             alignItemWithTrigger={false}
-            className="w-[150px] shrink-0 max-md:!h-10"
-            height={dialog ? 40 : 32}
+            className="w-[150px] shrink-0"
             id={`${idPrefix}-phone-country`}
             label="Kode negara telepon"
             onChange={(nextValue) => onChange("phoneCountryCode", nextValue)}
@@ -102,7 +98,7 @@ export function CustomerContactFields({
             aria-describedby={errors.phone ? `${idPrefix}-phone-error` : undefined}
             aria-invalid={Boolean(errors.phone)}
             autoComplete="tel-national"
-            className={`min-w-0 flex-1 ${inputClassName}`}
+            className={`${gayaIsian} min-w-0 flex-1`}
             id={`${idPrefix}-phone`}
             inputMode="tel"
             maxLength={40}

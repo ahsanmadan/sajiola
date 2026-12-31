@@ -53,6 +53,8 @@ export function OrdersView() {
 
   useEffect(() => {
     muat();
+    // Tautan dari notifikasi langsung membuka pesanannya.
+    setTerbuka(new URLSearchParams(window.location.search).get("buka"));
     window.addEventListener("storage", muat);
     return () => window.removeEventListener("storage", muat);
   }, [muat]);
@@ -252,7 +254,10 @@ export function OrdersView() {
         <OrderDetail
           key={dipilih.id}
           onBerubah={muat}
-          onTutup={() => setTerbuka(null)}
+          onTutup={() => {
+            setTerbuka(null);
+            window.history.replaceState(null, "", window.location.pathname);
+          }}
           pesanan={dipilih}
         />
       ) : null}
