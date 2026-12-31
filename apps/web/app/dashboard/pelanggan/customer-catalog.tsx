@@ -217,9 +217,36 @@ export function CustomerCatalogProvider({ children }: { children: ReactNode }) {
     setReady(true);
   }, []);
 
-  function commit(next: CustomerRecord[]) {
-    setCustomers(next);
+  // Selama hanya tersimpan di memori, daftar di sini tidak diganti supaya isinya tidak hilang.
+  useEffect(() => {
     if (!canWrite) return;
+    function dariTabLain(event: StorageEvent) {
+      if (event.key !== storageKey && event.key !== null) return;
+      const result = readCustomers();
+      if (result.writable) {
+        setCustomers(result.customers);
+        return;
+      }
+      setCanWrite(false);
+      setStorageWarning(result.warning);
+    }
+    window.addEventListener("storage", dariTabLain);
+    return () => window.removeEventListener("storage", dariTabLain);
+  }, [canWrite]);
+
+  /** Dibaca ulang tepat sebelum menulis, supaya perubahan dari tab lain tidak tertimpa. */
+  function readLatest() {
+    if (!canWrite) return { customers, writable: false };
+    const result = readCustomers();
+    if (result.writable) return result;
+    setCanWrite(false);
+    setStorageWarning(result.warning);
+    return { customers, writable: false };
+  }
+
+  function commit(next: CustomerRecord[], writable: boolean) {
+    setCustomers(next);
+    if (!writable) return;
     try {
       window.localStorage.setItem(storageKey, JSON.stringify(next));
     } catch {
@@ -239,13 +266,15 @@ export function CustomerCatalogProvider({ children }: { children: ReactNode }) {
       createdAt: new Date().toISOString(),
     });
     if (!record) return null;
-    commit([...customers, record]);
+    const latest = readLatest();
+    commit([...latest.customers, record], latest.writable);
     return record;
   }
 
   function updateCustomer(id: string, fields: CustomerFields) {
     if (!ready) return false;
-    const existing = customers.find((customer) => customer.id === id);
+    const latest = readLatest();
+    const existing = latest.customers.find((customer) => customer.id === id);
     if (!existing) return false;
     const updated = readCustomer({
       ...fields,
@@ -254,7 +283,11 @@ export function CustomerCatalogProvider({ children }: { children: ReactNode }) {
       createdAt: existing.createdAt,
     });
     if (!updated) return false;
-    commit(customers.map((customer) => (customer.id === id ? updated : customer)));
+    // shortcut: dua tab mengubah orang yang sama, yang terakhir menyimpan menang, gabungkan per isian setelah ada server.
+    commit(
+      latest.customers.map((customer) => (customer.id === id ? updated : customer)),
+      latest.writable,
+    );
     return true;
   }
 

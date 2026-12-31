@@ -2,18 +2,31 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import {
   Add01Icon,
   ArrowLeft01Icon,
   Cancel01Icon,
+  PencilEdit02Icon,
   UserGroupIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Dialog } from "@/components/animate-ui/dialog";
 import { DashboardSelect } from "../components/dashboard-select";
-import { CustomerContactFields } from "./customer-contact-fields";
+import {
+  gayaBungkusSatuan,
+  gayaIsianSatuan,
+  gayaJudulBagian,
+  gayaLabelNama,
+  gayaNama,
+  gayaSatuan,
+  gayaTombolIkon,
+  gayaTombolLain,
+  gayaTombolUtama,
+  LingkaranInisial,
+} from "../components/bagian-formulir";
+import { PanelSamping } from "../components/panel-samping";
+import { gayaIsian } from "../pengaturan/components/potongan";
 import {
   isValidCustomerPhone,
   useCustomerCatalog,
@@ -22,8 +35,9 @@ import {
   type CustomerRecord,
   type CustomerTaxSetting,
 } from "./customer-catalog";
+import { KapsulSimpan } from "../components/kapsul-simpan";
 
-const emptyCustomer: CustomerFields = {
+export const emptyCustomer: CustomerFields = {
   firstName: "",
   lastName: "",
   language: "Indonesia",
@@ -50,12 +64,6 @@ const emptyAddress: CustomerAddress = {
   phone: "",
 };
 
-const primaryButtonClassName =
-  "inline-flex h-8 cursor-pointer items-center justify-center rounded-full bg-[#101010] px-3.5 text-sm font-medium text-white transition-colors hover:bg-[#303030] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:bg-[#d8d8d8] disabled:text-[#777] motion-reduce:transition-none";
-const secondaryButtonClassName =
-  "inline-flex h-8 cursor-pointer items-center justify-center rounded-full border border-line bg-white px-3 text-sm font-medium text-ink transition-colors hover:bg-[#f5f5f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none";
-const inputClassName =
-  "h-10 w-full rounded-[10px] border border-[#d8d8d8] bg-white px-3 text-sm text-ink outline-none focus:border-[#111] focus:ring-2 focus:ring-[#111]/10 max-md:text-base";
 
 type ContactErrorKey = "firstName" | "lastName" | "email" | "phone";
 
@@ -72,6 +80,31 @@ function displayName(customer: Pick<CustomerRecord, "firstName" | "lastName">) {
   return `${customer.firstName} ${customer.lastName}`.trim();
 }
 
+/** Judul dan penjelasan di kiri, isian di kanan, tanpa kartu. */
+function Bagian({
+  id,
+  judul,
+  keterangan,
+  children,
+}: {
+  id?: string;
+  judul: string;
+  keterangan: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="grid grid-cols-1 gap-x-12 gap-y-4 border-t border-line py-7 lg:grid-cols-[240px_minmax(0,1fr)]">
+      <div>
+        <h2 className={gayaJudulBagian} id={id}>
+          {judul}
+        </h2>
+        <p className="mt-0.5 text-[13px] leading-5 text-muted">{keterangan}</p>
+      </div>
+      <div className="min-w-0">{children}</div>
+    </section>
+  );
+}
+
 export function CustomerForm({ customerId }: { customerId?: string }) {
   const router = useRouter();
   const { customers, ready, storageWarning, addCustomer, updateCustomer } = useCustomerCatalog();
@@ -84,6 +117,9 @@ export function CustomerForm({ customerId }: { customerId?: string }) {
   const [addressOpen, setAddressOpen] = useState(false);
   const [addressDraft, setAddressDraft] = useState<CustomerAddress>(emptyAddress);
   const [addressError, setAddressError] = useState("");
+  const terisiUntuk = useRef(customerId);
+  const alamatTombolRef = useRef<HTMLButtonElement>(null);
+  const alamatBukaSebelumnya = useRef(false);
   const [tagDraft, setTagDraft] = useState("");
   const [tagError, setTagError] = useState("");
   const [tagEditing, setTagEditing] = useState(false);
@@ -103,7 +139,18 @@ export function CustomerForm({ customerId }: { customerId?: string }) {
   }, []);
 
   useEffect(() => {
+    if (alamatBukaSebelumnya.current && !addressOpen) alamatTombolRef.current?.focus();
+    alamatBukaSebelumnya.current = addressOpen;
+  }, [addressOpen]);
+
+  const dirty =
+    initialized && JSON.stringify(fields) !== JSON.stringify(initialFields);
+
+  useEffect(() => {
     if (!ready) return;
+    // Daftar bisa berubah dari tab lain, ketikan yang belum disimpan tidak boleh terhapus.
+    if (dirty && terisiUntuk.current === customerId) return;
+    terisiUntuk.current = customerId;
     if (!customerId) {
       setFields(cloneFields(emptyCustomer));
       setInitialFields(cloneFields(emptyCustomer));
@@ -134,10 +181,8 @@ export function CustomerForm({ customerId }: { customerId?: string }) {
     setInitialFields(cloneFields(customerFields));
     setMissing(false);
     setInitialized(true);
-  }, [customerId, customers, ready]);
+  }, [customerId, customers, dirty, ready]);
 
-  const dirty =
-    initialized && JSON.stringify(fields) !== JSON.stringify(initialFields);
   const title = customerId ? displayName(fields) || "Edit pelanggan" : "Pelanggan baru";
 
   function updateContact(field: ContactErrorKey | "phoneCountryCode", value: string) {
@@ -260,6 +305,8 @@ export function CustomerForm({ customerId }: { customerId?: string }) {
       setFormError("Data pelanggan tidak valid atau penyimpanan tidak tersedia.");
       return;
     }
+    // Sudah tersimpan, jadi formulir diisi ulang dan klik kedua tidak menambah orang yang sama.
+    setInitialFields(fields);
     toast.success(customerId ? "Pelanggan diperbarui." : "Pelanggan ditambahkan.", {
       position: "top-center",
     });
@@ -294,41 +341,29 @@ export function CustomerForm({ customerId }: { customerId?: string }) {
     );
   }
 
+  const emailKosong = !fields.email.trim();
+  const teleponKosong = !fields.phone.trim();
+  const alasanIzin =
+    emailKosong && teleponKosong
+      ? "Isi email atau nomor telepon untuk mencatatnya."
+      : emailKosong
+        ? "Isi email untuk mencatat persetujuan email."
+        : teleponKosong
+          ? "Isi nomor telepon untuk mencatat persetujuan SMS dan WhatsApp."
+          : "";
+
   return (
     <div className="px-5 pb-8 sm:px-4 sm:pb-8">
-      <div className="pointer-events-none sticky top-2 z-50 h-0">
-        <div
-          aria-hidden={!dirty}
-          aria-live={dirty ? "polite" : undefined}
-          className={`pointer-events-auto absolute top-0 left-1/2 flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-1.5 rounded-full bg-[#101010] p-1 pl-3 text-white shadow-[0_12px_28px_rgba(0,0,0,0.24)] transition-[opacity,transform] duration-150 ease-out motion-reduce:transition-none ${
-            dirty ? "translate-y-0 opacity-100" : "pointer-events-none -translate-y-2 opacity-0"
-          } ${saveBarShakeKey ? "menu-savebar-shake" : ""}`}
-          inert={!dirty}
-          key={saveBarShakeKey}
-          role={dirty ? "status" : undefined}
-        >
-          <span className="min-w-0 truncate text-[13px] font-medium">Perubahan yang belum disimpan</span>
-          <button
-            className="inline-flex h-7 shrink-0 items-center rounded-full bg-[#303030] px-3 text-[13px] font-medium text-white transition-colors duration-100 hover:bg-[#3a3a3a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-            onClick={() => {
-              setFields(cloneFields(initialFields));
-              setErrors({});
-              setFormError("");
-            }}
-            type="button"
-          >
-            Buang
-          </button>
-          <button
-            aria-label="Simpan"
-            className="inline-flex h-7 min-w-[64px] shrink-0 items-center justify-center rounded-full bg-white px-3 text-[13px] font-medium text-[#101010] transition-colors duration-100 hover:bg-[#e5e5e5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-            form="customer-form"
-            type="submit"
-          >
-            Simpan
-          </button>
-        </div>
-      </div>
+      <KapsulSimpan
+        form="customer-form"
+        goyang={saveBarShakeKey}
+        onBuang={() => {
+          setFields(cloneFields(initialFields));
+          setErrors({});
+          setFormError("");
+        }}
+        tampil={dirty}
+      />
 
       <div aria-hidden="true" className="h-px -mb-px" ref={stickyHeaderSentinelRef} />
       <div
@@ -370,56 +405,140 @@ export function CustomerForm({ customerId }: { customerId?: string }) {
         </header>
       </div>
 
-      <div className="mx-auto mt-5 w-full max-w-[1320px] px-5 sm:px-6">
-        {storageWarning ? (
-          <p className="mb-4 rounded-lg border border-[#ead8a6] bg-[#fff9e9] px-3 py-2 text-sm text-[#634b00]" role="alert">
+      {storageWarning ? (
+        <div className="mx-auto mt-5 w-full max-w-[1320px] sm:px-6">
+          <p className="rounded-lg border border-[#ead8a6] bg-[#fff9e9] px-3 py-2 text-sm text-[#634b00]" role="alert">
             {storageWarning}
           </p>
-        ) : null}
+        </div>
+      ) : null}
 
-        <form
-          className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,820px)_300px] xl:justify-center xl:gap-12"
-          id="customer-form"
-          noValidate
-          onSubmit={submit}
-        >
-          <div className="grid grid-cols-1 content-start gap-4">
-            <section className="rounded-[20px] border border-line bg-white p-4 shadow-[0_2px_12px_rgba(0,0,0,0.04)] sm:p-5">
-              <h2 className="text-sm font-semibold text-ink">Gambaran umum pelanggan</h2>
-              <div className="mt-4 grid grid-cols-1 gap-4">
-                <CustomerContactFields
-                  errors={errors}
-                  idPrefix="customer"
-                  onChange={updateContact}
-                  value={fields}
-                />
-                <label className="block text-[13px] font-medium text-ink" htmlFor="customer-language">
-                  Bahasa
-                  <DashboardSelect
-                    alignItemWithTrigger={false}
-                    className="mt-1.5 w-full max-md:!h-10"
-                    height={32}
-                    id="customer-language"
-                    label="Bahasa"
-                    onChange={() => setFields((current) => ({ ...current, language: "Indonesia" }))}
-                    options={["Indonesia"]}
-                    value={fields.language}
+      <form
+        className="mx-auto mt-5 w-full max-w-[1120px] sm:px-6"
+        id="customer-form"
+        noValidate
+        onSubmit={submit}
+      >
+          <div className="flex items-start gap-2 pb-7 sm:gap-4">
+            <LingkaranInisial nama={displayName(fields)} />
+            <div className="min-w-0 flex-1">
+              <p className={gayaLabelNama}>Nama pelanggan</p>
+              <div className="mt-1 grid grid-cols-1 gap-y-2 sm:grid-cols-2 sm:gap-x-6">
+                <div className="min-w-0">
+                  <label className="sr-only" htmlFor="customer-first-name">
+                    Nama depan
+                  </label>
+                  <input
+                    aria-describedby={errors.firstName ? "customer-first-name-error" : undefined}
+                    aria-invalid={Boolean(errors.firstName)}
+                    autoComplete="given-name"
+                    className={gayaNama}
+                    id="customer-first-name"
+                    maxLength={80}
+                    onChange={(event) => updateContact("firstName", event.target.value)}
+                    placeholder="Nama depan"
+                    value={fields.firstName}
                   />
-                  <span className="mt-1 block text-xs font-normal text-muted">
-                    Pelanggan menerima notifikasi dalam bahasa ini.
-                  </span>
-                </label>
-                <div className="border-t border-line pt-3">
-                  <p className="text-[13px] font-medium text-ink">Persetujuan pemasaran</p>
-                  <div className="mt-2 grid grid-cols-1 gap-2">
+                  {errors.firstName ? (
+                    <span className="mt-1 block text-xs text-[#a33535]" id="customer-first-name-error" role="alert">
+                      {errors.firstName}
+                    </span>
+                  ) : null}
+                </div>
+                <div className="min-w-0">
+                  <label className="sr-only" htmlFor="customer-last-name">
+                    Nama belakang
+                  </label>
+                  <input
+                    aria-describedby={errors.lastName ? "customer-last-name-error" : undefined}
+                    aria-invalid={Boolean(errors.lastName)}
+                    autoComplete="family-name"
+                    className={gayaNama}
+                    id="customer-last-name"
+                    maxLength={80}
+                    onChange={(event) => updateContact("lastName", event.target.value)}
+                    placeholder="Nama belakang"
+                    value={fields.lastName}
+                  />
+                  {errors.lastName ? (
+                    <span className="mt-1 block text-xs text-[#a33535]" id="customer-last-name-error" role="alert">
+                      {errors.lastName}
+                    </span>
+                  ) : null}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <Bagian judul="Kontak" keterangan="Isi minimal nama, email, atau nomor telepon.">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="min-w-0">
+                  <label className="block text-[13px] font-medium text-ink" htmlFor="customer-email">
+                    Email
+                  </label>
+                  <input
+                    aria-describedby={errors.email ? "customer-email-error" : undefined}
+                    aria-invalid={Boolean(errors.email)}
+                    autoComplete="email"
+                    className={`mt-1.5 ${gayaIsian}`}
+                    id="customer-email"
+                    maxLength={254}
+                    onChange={(event) => updateContact("email", event.target.value)}
+                    type="email"
+                    value={fields.email}
+                  />
+                  {errors.email ? (
+                    <span className="mt-1 block text-xs text-[#a33535]" id="customer-email-error" role="alert">
+                      {errors.email}
+                    </span>
+                  ) : null}
+                </div>
+                <div className="min-w-0">
+                  <label className="block text-[13px] font-medium text-ink" htmlFor="customer-phone">
+                    Nomor telepon
+                  </label>
+                  <div className={`mt-1.5 ${gayaBungkusSatuan}`}>
+                    <span className={`${gayaSatuan} border-r`}>{fields.phoneCountryCode}</span>
+                    <input
+                      aria-describedby={errors.phone ? "customer-phone-error" : undefined}
+                      aria-invalid={Boolean(errors.phone)}
+                      autoComplete="tel-national"
+                      className={gayaIsianSatuan}
+                      id="customer-phone"
+                      inputMode="tel"
+                      maxLength={40}
+                      onChange={(event) => updateContact("phone", event.target.value)}
+                      type="tel"
+                      value={fields.phone}
+                    />
+                  </div>
+                  {errors.phone ? (
+                    <p className="mt-1 text-xs text-[#a33535]" id="customer-phone-error" role="alert">
+                      {errors.phone}
+                    </p>
+                  ) : null}
+                </div>
+              </div>
+
+          </Bagian>
+
+          <Bagian
+            judul="Pemasaran"
+            keterangan="Minta izin pelanggan sebelum mencatat persetujuan. Persetujuan ini tidak mengirim pesan."
+          >
+                <fieldset className="grid gap-2">
+                  <legend className="text-[13px] font-medium text-ink">
+                    Pelanggan setuju menerima pemasaran lewat
+                  </legend>
+                  <div className="flex flex-wrap items-center gap-x-5">
                     {([
-                      ["email", "Pelanggan setuju untuk menerima email pemasaran."],
-                      ["sms", "Pelanggan setuju untuk menerima pesan teks pemasaran SMS."],
-                      ["whatsapp", "Pelanggan setuju untuk menerima pesan pemasaran WhatsApp."],
+                      ["email", "Email"],
+                      ["sms", "SMS"],
+                      ["whatsapp", "WhatsApp"],
                     ] as const).map(([channel, label]) => {
-                      const disabled = channel === "email" ? !fields.email.trim() : !fields.phone.trim();
+                      const disabled = channel === "email" ? emailKosong : teleponKosong;
                       return (
-                        <label className="flex min-h-8 items-center gap-2 text-sm text-ink" key={channel}>
+                        <label className="flex min-h-8 items-center gap-2 text-sm text-ink max-md:min-h-10" key={channel}>
                           <input
                             checked={fields.marketingConsent[channel]}
                             disabled={disabled}
@@ -439,30 +558,14 @@ export function CustomerForm({ customerId }: { customerId?: string }) {
                       );
                     })}
                   </div>
-                  <p className="mt-2 text-xs leading-4 text-muted">
-                    Minta izin pelanggan sebelum mencatat persetujuan pemasaran. Persetujuan ini tidak mengirim pesan.
-                  </p>
-                </div>
-                {formError ? (
-                  <p className="text-sm text-[#a33535]" role="alert">
-                    {formError}
-                  </p>
-                ) : null}
-              </div>
-            </section>
+                  {alasanIzin ? <p className="text-xs leading-4 text-muted">{alasanIzin}</p> : null}
+                </fieldset>
+          </Bagian>
 
-            <section className="rounded-[20px] border border-line bg-white p-4 shadow-[0_2px_12px_rgba(0,0,0,0.04)] sm:p-5">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-sm font-semibold text-ink">Alamat utama</h2>
-                  <p className="mt-0.5 text-xs text-muted">Alamat untuk pengantaran pesanan pelanggan ini.</p>
-                </div>
-                <button className={`${secondaryButtonClassName} shrink-0 whitespace-nowrap`} onClick={openAddress} type="button">
-                  {fields.primaryAddress ? "Edit alamat" : "Tambah alamat"}
-                </button>
-              </div>
-              {fields.primaryAddress ? (
-                <address className="mt-4 border-t border-line pt-3 text-sm leading-5 text-ink not-italic">
+          <Bagian judul="Alamat utama" keterangan="Alamat untuk pengantaran pesanan pelanggan ini.">
+            {fields.primaryAddress ? (
+              <div className="flex items-start gap-3">
+                <address className="min-w-0 flex-1 text-sm leading-5 text-ink not-italic">
                   <span className="block font-medium">
                     {`${fields.primaryAddress.firstName} ${fields.primaryAddress.lastName}`.trim() ||
                       displayName(fields)}
@@ -478,19 +581,38 @@ export function CustomerForm({ customerId }: { customerId?: string }) {
                   <span className="block">{fields.primaryAddress.country}</span>
                   {fields.primaryAddress.phone ? <span className="block">{fields.primaryAddress.phone}</span> : null}
                 </address>
-              ) : (
-                <p className="mt-4 border-t border-line pt-3 text-sm text-muted">Belum ada alamat utama.</p>
-              )}
-            </section>
+                <button
+                  aria-label="Edit alamat"
+                  className={gayaTombolIkon}
+                  onClick={openAddress}
+                  ref={alamatTombolRef}
+                  type="button"
+                >
+                  <HugeiconsIcon aria-hidden="true" icon={PencilEdit02Icon} size={16} strokeWidth={1.5} />
+                </button>
+              </div>
+            ) : (
+              <button
+                className={`${gayaTombolLain} gap-2`}
+                onClick={openAddress}
+                ref={alamatTombolRef}
+                type="button"
+              >
+                <HugeiconsIcon aria-hidden="true" icon={Add01Icon} size={16} strokeWidth={1.5} />
+                Tambah alamat
+              </button>
+            )}
+          </Bagian>
 
-            <section className="rounded-[20px] border border-line bg-white p-4 shadow-[0_2px_12px_rgba(0,0,0,0.04)] sm:p-5">
-              <h2 className="text-sm font-semibold text-ink">Detail pajak</h2>
-              <label className="mt-3 block text-[13px] font-medium text-ink" htmlFor="customer-tax-setting">
+          <Bagian
+            judul="Pajak"
+            keterangan="Disimpan untuk profil saja dan belum mengubah perhitungan pajak pesanan."
+          >
+              <label className="block max-w-[420px] text-[13px] font-medium text-ink" htmlFor="customer-tax-setting">
                 Pengaturan pajak
                 <DashboardSelect
                   alignItemWithTrigger={false}
                   className="mt-1.5 w-full max-md:!h-10"
-                  height={32}
                   id="customer-tax-setting"
                   label="Pengaturan pajak"
                   onChange={(value) =>
@@ -507,135 +629,128 @@ export function CustomerForm({ customerId }: { customerId?: string }) {
                   value={fields.taxSetting}
                 />
               </label>
-              <p className="mt-2 text-xs leading-4 text-muted">
-                Preferensi ini disimpan untuk profil saja dan belum mengubah perhitungan pajak pesanan.
-              </p>
-            </section>
-          </div>
+          </Bagian>
 
-          <aside className="grid grid-cols-1 content-start gap-4">
-            <section className="border-b border-line pb-4">
-              <label className="block text-sm font-semibold text-ink" htmlFor="customer-note">
-                Catatan
-              </label>
-              <textarea
-                className="mt-2 min-h-24 w-full resize-y rounded-[10px] border border-line p-3 text-sm leading-5 text-ink outline-none focus-visible:border-[#767d76] focus-visible:ring-2 focus-visible:ring-accent/20 max-md:text-base"
-                id="customer-note"
-                maxLength={2000}
-                onChange={(event) => setFields((current) => ({ ...current, note: event.target.value }))}
-                placeholder="Tambahkan catatan pribadi"
-                value={fields.note}
-              />
-              <p className="mt-2 text-xs leading-4 text-muted">
-                Catatan bersifat pribadi dan tidak akan dibagikan kepada pelanggan.
-              </p>
-            </section>
 
-            <section className="pt-2">
-              <h2 className="text-sm font-semibold text-ink" id="customer-tags-heading">
-                Tag
-              </h2>
-              <div
-                aria-labelledby="customer-tags-heading"
-                className="mt-2 flex min-h-11 flex-wrap items-center gap-2 rounded-xl border border-line bg-white px-2.5 py-2 shadow-[0_1px_2px_rgba(0,0,0,0.04)] focus-within:border-[#767d76] focus-within:ring-2 focus-within:ring-accent/20"
-                role="group"
-              >
-                {fields.tags.map((tag) => (
-                  <span
-                    className="inline-flex h-7 items-center gap-1 rounded-lg bg-[#f0f1f0] pl-2 text-xs text-ink"
-                    key={tag}
+          <Bagian judul="Catatan" keterangan="Bersifat pribadi, tidak dibagikan kepada pelanggan.">
+            <label className="sr-only" htmlFor="customer-note">
+              Catatan pribadi
+            </label>
+            <textarea
+              className="field-sizing-content min-h-20 w-full resize-none rounded-[10px] border border-[#d8d8d8] bg-white px-3 py-2 text-sm text-ink outline-none focus:border-[#111] focus:ring-2 focus:ring-[#111]/10 max-md:text-base"
+              id="customer-note"
+              maxLength={2000}
+              onChange={(event) => setFields((current) => ({ ...current, note: event.target.value }))}
+              value={fields.note}
+            />
+          </Bagian>
+
+          <Bagian id="customer-tags-heading" judul="Tag" keterangan="Untuk mengelompokkan dan mencari pelanggan.">
+            <div
+              aria-labelledby="customer-tags-heading"
+              className="flex min-h-11 flex-wrap items-center gap-2 rounded-xl border border-line bg-white px-2.5 py-2 shadow-[0_1px_2px_rgba(0,0,0,0.04)] focus-within:border-[#767d76] focus-within:ring-2 focus-within:ring-accent/20"
+              role="group"
+            >
+              {fields.tags.map((tag) => (
+                <span
+                  className="inline-flex h-7 items-center gap-1 rounded-lg bg-[#f0f1f0] pl-2 text-xs text-ink"
+                  key={tag}
+                >
+                  {tag}
+                  <button
+                    aria-label={`Hapus tag ${tag}`}
+                    className="grid size-6 place-items-center rounded-md text-muted hover:bg-white/70 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
+                    onClick={() =>
+                      setFields((current) => ({
+                        ...current,
+                        tags: current.tags.filter((item) => item !== tag),
+                      }))
+                    }
+                    type="button"
                   >
-                    {tag}
-                    <button
-                      aria-label={`Hapus tag ${tag}`}
-                      className="grid size-6 place-items-center rounded-md text-muted hover:bg-white/70 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
-                      onClick={() =>
-                        setFields((current) => ({
-                          ...current,
-                          tags: current.tags.filter((item) => item !== tag),
-                        }))
-                      }
-                      type="button"
-                    >
-                      <HugeiconsIcon aria-hidden="true" icon={Cancel01Icon} size={12} strokeWidth={1.5} />
-                    </button>
-                  </span>
-                ))}
-                {tagEditing ? (
-                  <input
-                    aria-describedby={tagError ? "customer-tag-error" : undefined}
-                    aria-invalid={Boolean(tagError)}
-                    aria-labelledby="customer-tags-heading"
-                    autoComplete="off"
-                    autoFocus
-                    className="h-8 min-w-24 flex-1 bg-transparent px-1 text-sm text-ink outline-none placeholder:text-muted max-md:text-base"
-                    id="customer-tag-input"
-                    maxLength={80}
-                    onChange={(event) => {
-                      setTagDraft(event.target.value);
-                      setTagError("");
-                    }}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter") {
-                        event.preventDefault();
-                        addTag();
-                      }
-                      if (event.key === "Escape") {
-                        setTagDraft("");
-                        setTagError("");
-                        setTagEditing(false);
-                        tagAddButtonRef.current?.focus();
-                      }
-                    }}
-                    placeholder="Cari atau tambahkan tag"
-                    value={tagDraft}
-                  />
-                ) : null}
-                <button
-                  aria-label={tagEditing ? "Simpan tag" : "Tambah tag"}
-                  className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-lg bg-[#f0f1f0] px-2.5 text-sm font-medium text-ink transition-colors hover:bg-[#e7e8e7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none"
-                  disabled={tagEditing && !tagDraft.trim()}
-                  onClick={() => {
-                    if (tagEditing) {
+                    <HugeiconsIcon aria-hidden="true" icon={Cancel01Icon} size={12} strokeWidth={1.5} />
+                  </button>
+                </span>
+              ))}
+              {tagEditing ? (
+                <input
+                  aria-describedby={tagError ? "customer-tag-error" : undefined}
+                  aria-invalid={Boolean(tagError)}
+                  aria-labelledby="customer-tags-heading"
+                  autoComplete="off"
+                  autoFocus
+                  className="h-8 min-w-24 flex-1 bg-transparent px-1 text-sm text-ink outline-none placeholder:text-muted max-md:text-base"
+                  id="customer-tag-input"
+                  maxLength={80}
+                  onChange={(event) => {
+                    setTagDraft(event.target.value);
+                    setTagError("");
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      event.preventDefault();
                       addTag();
-                    } else {
+                    }
+                    if (event.key === "Escape") {
                       setTagDraft("");
                       setTagError("");
-                      setTagEditing(true);
+                      setTagEditing(false);
+                      tagAddButtonRef.current?.focus();
                     }
                   }}
-                  ref={tagAddButtonRef}
-                  type="button"
-                >
-                  <span
-                    aria-hidden="true"
-                    className="grid size-4 place-items-center rounded-full border border-current"
-                  >
-                    <HugeiconsIcon aria-hidden="true" icon={Add01Icon} size={12} strokeWidth={1.5} />
-                  </span>
-                  {tagEditing ? "Simpan tag" : "Tambah tag"}
-                </button>
-              </div>
-              {tagError ? (
-                <p className="mt-1 text-xs text-[#a33535]" id="customer-tag-error" role="alert">
-                  {tagError}
-                </p>
+                  placeholder="Cari atau tambahkan tag"
+                  value={tagDraft}
+                />
               ) : null}
-            </section>
-          </aside>
-        </form>
-      </div>
+              <button
+                aria-label={tagEditing ? "Simpan tag" : "Tambah tag"}
+                className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-lg bg-[#f0f1f0] px-2.5 text-sm font-medium text-ink transition-colors hover:bg-[#e7e8e7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none"
+                disabled={tagEditing && !tagDraft.trim()}
+                onClick={() => {
+                  if (tagEditing) {
+                    addTag();
+                  } else {
+                    setTagDraft("");
+                    setTagError("");
+                    setTagEditing(true);
+                  }
+                }}
+                ref={tagAddButtonRef}
+                type="button"
+              >
+                <span
+                  aria-hidden="true"
+                  className="grid size-4 place-items-center rounded-full border border-current"
+                >
+                  <HugeiconsIcon aria-hidden="true" icon={Add01Icon} size={12} strokeWidth={1.5} />
+                </span>
+                {tagEditing ? "Simpan tag" : "Tambah tag"}
+              </button>
+            </div>
+            {tagError ? (
+              <p className="mt-1 text-xs text-[#a33535]" id="customer-tag-error" role="alert">
+                {tagError}
+              </p>
+            ) : null}
+          </Bagian>
 
-      <Dialog
+          {formError ? (
+            <p className="text-sm text-[#a33535]" role="alert">
+              {formError}
+            </p>
+          ) : null}
+      </form>
+
+      <PanelSamping
         buka={addressOpen}
         judul={fields.primaryAddress ? "Edit alamat utama" : "Tambah alamat utama"}
         onTutup={() => setAddressOpen(false)}
         footer={
           <>
-            <button className={secondaryButtonClassName} onClick={() => setAddressOpen(false)} type="button">
+            <button className={gayaTombolLain} onClick={() => setAddressOpen(false)} type="button">
               Batal
             </button>
-            <button className={primaryButtonClassName} onClick={saveAddress} type="button">
+            <button className={gayaTombolUtama} onClick={saveAddress} type="button">
               Simpan alamat
             </button>
           </>
@@ -656,7 +771,7 @@ export function CustomerForm({ customerId }: { customerId?: string }) {
             <label className={`block text-[13px] font-medium text-ink ${field === "address" || field === "apartment" ? "sm:col-span-2" : ""}`} htmlFor={`customer-address-${field}`} key={field}>
               {label}
               <input
-                className={`${inputClassName} mt-1.5`}
+                className={`${gayaIsian} mt-1.5`}
                 id={`customer-address-${field}`}
                 maxLength={
                   field === "address"
@@ -674,22 +789,13 @@ export function CustomerForm({ customerId }: { customerId?: string }) {
               />
             </label>
           ))}
-          <label className="block text-[13px] font-medium text-ink" htmlFor="customer-address-country">
-            Negara/wilayah
-            <DashboardSelect
-              alignItemWithTrigger={false}
-              className="mt-1.5 w-full"
-              height={40}
-              id="customer-address-country"
-              label="Negara/wilayah"
-              onChange={(value) => updateAddress("country", value)}
-              options={["Indonesia"]}
-              value={addressDraft.country}
-            />
-          </label>
+          <div className="block text-[13px] font-medium text-ink">
+            <p className="text-xs leading-4 font-normal text-muted">Negara/wilayah</p>
+            <p className="mt-1.5 flex h-10 items-center text-sm font-normal text-ink">{addressDraft.country}</p>
+          </div>
         </div>
         {addressError ? <p className="mt-2 text-xs text-[#a33535]" role="alert">{addressError}</p> : null}
-      </Dialog>
+      </PanelSamping>
     </div>
   );
 }

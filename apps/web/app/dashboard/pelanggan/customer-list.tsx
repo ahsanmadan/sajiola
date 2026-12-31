@@ -13,6 +13,7 @@ import {
   ViewOffIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+import { gayaMelayang } from "../components/bagian-formulir";
 import { DaftarKosong } from "../components/daftar-kosong";
 import { DashboardPageHeading } from "../components/dashboard-page-heading";
 import { DashboardSelect } from "../components/dashboard-select";
@@ -148,7 +149,7 @@ export function CustomerList() {
             <AnimatePopover.Portal>
               <AnimatePopover.Content
                 align="end"
-                className="z-30 grid w-[min(256px,calc(100vw-2rem))] gap-1 rounded-xl border border-line bg-white p-2.5 shadow-lg"
+                className={`z-30 grid w-[min(256px,calc(100vw-2rem))] gap-1 p-2.5 ${gayaMelayang}`}
                 side="bottom"
                 sideOffset={4}
               >
@@ -156,7 +157,7 @@ export function CustomerList() {
                 {columnLabels.map(([key, label]) => (
                   <button
                     aria-pressed={columns[key]}
-                    className={`flex h-8 cursor-pointer items-center justify-between rounded-lg px-2.5 text-left text-sm hover:bg-[#f2f2f2] focus-visible:outline-2 focus-visible:outline-accent ${popupMotion}`}
+                    className={`flex h-8 max-md:h-10 cursor-pointer items-center justify-between rounded-xl px-2.5 text-left text-sm hover:bg-[#f2f2f2] focus-visible:outline-2 focus-visible:outline-accent ${popupMotion}`}
                     key={key}
                     onClick={() => setColumns((current) => ({ ...current, [key]: !current[key] }))}
                     type="button"
