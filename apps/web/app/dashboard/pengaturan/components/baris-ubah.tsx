@@ -59,7 +59,7 @@ export function BarisUbah({
 
   return (
     <div
-      className={`flex gap-3.5 px-4 py-3 transition-opacity duration-250 not-first:border-t not-first:border-[#f0f0f0] focus-within:opacity-100 hover:opacity-100 motion-reduce:transition-none ${buka ? "items-start" : "items-center"} ${redup ? "opacity-45" : ""}`}
+      className={`relative flex gap-3.5 px-4 py-3 transition-opacity duration-250 not-first:border-t not-first:border-[#f0f0f0] focus-within:opacity-100 hover:opacity-100 motion-reduce:transition-none ${buka ? "items-start" : "items-center"} ${redup ? "opacity-45" : ""}`}
       onKeyDown={(e) => {
         const asal = e.target as HTMLElement;
         // Daftar jam digambar di luar baris. Escape di sana hanya menutup daftarnya.
@@ -74,18 +74,22 @@ export function BarisUbah({
     >
       <HugeiconsIcon
         aria-hidden="true"
-        className="shrink-0 text-[#4a4a4a]"
+        className={`shrink-0 text-[#4a4a4a] ${buka ? "max-md:my-2.5" : ""}`}
         icon={ikon}
         size={20}
         strokeWidth={1.5}
       />
       <div className="min-w-0 flex-1" ref={wadah}>
-        <p className="text-[13px] leading-5 text-[#101010]">{label}</p>
+        <p
+          className={`text-[13px] leading-5 text-[#101010] ${buka ? "max-md:flex max-md:min-h-10 max-md:items-center max-md:pr-24" : ""}`}
+        >
+          {label}
+        </p>
         <AnimatePresence initial={false} mode="popLayout">
           {buka ? (
             <motion.div
               animate={{ height: "auto", opacity: 1 }}
-              className="-mx-1 overflow-hidden px-1"
+              className="-mx-1 overflow-hidden px-1 max-md:-ml-9.5"
               exit={{ height: 0, opacity: 0 }}
               initial={{ height: 0, opacity: 0 }}
               key="isian"
@@ -117,7 +121,8 @@ export function BarisUbah({
       <TombolPil
         aria-expanded={buka}
         aria-label={buka ? `Selesai mengubah ${label}` : `Ubah ${label}`}
-        className="shrink-0"
+        // Di ponsel isiannya memakai lebar penuh, jadi tombolnya menumpang di sudut.
+        className={`shrink-0 ${buka ? "max-md:absolute max-md:top-3 max-md:right-4" : ""}`}
         gelap={buka}
         onClick={buka ? onSelesai : onBuka}
         ref={tombol}
