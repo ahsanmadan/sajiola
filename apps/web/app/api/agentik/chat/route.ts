@@ -9,6 +9,7 @@ import {
   toUIMessageStream,
   type UIMessage,
 } from "ai";
+import { ambilBergantian, bacaKunci } from "./kunci";
 import { semuaAlat } from "../../../dashboard/asisten/alat";
 
 export const runtime = "nodejs";
@@ -155,15 +156,15 @@ export async function POST(request: Request) {
   const context = readContext(body.konteks);
   if (!context) return plainResponse("Data usaha tidak valid.", 400);
 
-  const apiKey = process.env.TOKENHARBOR_API_KEY;
-  if (!apiKey) {
+  const kunci = bacaKunci(process.env.TOKENHARBOR_API_KEY);
+  if (!kunci.length) {
     return plainResponse("Kunci asisten belum dipasang di server ini.", 503);
   }
 
   try {
     const provider = createOpenAICompatible({
       name: "token-harbor",
-      apiKey,
+      fetch: ambilBergantian(kunci),
       baseURL: "https://tokenharbor.ai/v1",
     });
     const result = streamText({
