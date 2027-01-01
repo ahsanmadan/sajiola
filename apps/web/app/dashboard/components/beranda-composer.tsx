@@ -3,10 +3,8 @@
 import {
   ArrowUp,
   ClockCounterClockwise,
-  Microphone,
   NotePencil,
   Plus,
-  Waveform,
   X,
 } from "@phosphor-icons/react";
 import Link from "next/link";
@@ -18,6 +16,7 @@ import {
   type MouseEvent,
 } from "react";
 import { Popover as AnimatePopover } from "@animate-ui/react/primitives/radix-ui";
+import { KabarDikte, TombolDikte, useDikte } from "../asisten/dikte";
 import { Maskot } from "../asisten/maskot";
 import { Percakapan, TombolKirim, useSuasana } from "../asisten/percakapan";
 import { judulObrolan } from "../asisten/riwayat";
@@ -166,6 +165,7 @@ export function BerandaHome() {
   const [panelLebar, setPanelLebar] = useState(false);
   const [panelTerbaru, setPanelTerbaru] = useState(false);
   const [prompt, setPrompt] = useState("");
+  const dikte = useDikte(setPrompt);
   const [saranAktif, setSaranAktif] = useState(0);
   const [inputFokus, setInputFokus] = useState(false);
   const inputUtamaRef = useRef<HTMLTextAreaElement>(null);
@@ -183,7 +183,7 @@ export function BerandaHome() {
         })),
       })
     : saranAwal;
-  const saranTerbuka = inputFokus && !prompt && !panelBuka;
+  const saranTerbuka = inputFokus && !prompt && !panelBuka && !dikte.mendengar;
 
   useEffect(() => {
     if (prompt || inputFokus || panelBuka) return;
@@ -238,6 +238,7 @@ export function BerandaHome() {
 
   function kirim(teks: string) {
     if (!asisten.kirim(teks)) return;
+    dikte.batal();
     setPrompt("");
     tampilkanPanel();
   }
@@ -267,6 +268,7 @@ export function BerandaHome() {
   /** Dari kotak di tengah halaman selalu mulai obrolan baru. */
   function kirimBaru(teks: string) {
     if (!teks.trim()) return;
+    dikte.batal();
     setPrompt("");
     tampilkanPanel();
     void asisten.mulai(teks);
@@ -278,8 +280,14 @@ export function BerandaHome() {
     kirimkan(prompt);
   }
 
+  /** Mengetik mengambil alih, supaya ucapan berikutnya tidak menimpa suntingan. */
+  function ketik(teks: string) {
+    if (dikte.mendengar) dikte.batal();
+    setPrompt(teks);
+  }
+
   function pakaiPintasan(awal: string) {
-    setPrompt(awal);
+    ketik(awal);
     window.requestAnimationFrame(() => {
       const isian = panelBuka ? inputPanelRef.current : inputUtamaRef.current;
       isian?.focus();
@@ -377,7 +385,7 @@ export function BerandaHome() {
                       aria-expanded={saranTerbuka}
                       className={`relative z-10 block h-full w-full resize-none bg-transparent p-0 pt-2 pl-1 text-left font-sans text-[15px] leading-6 font-normal tracking-normal text-ink outline-none ${focusRing}`}
                       data-prompt-utama="true"
-                      onChange={(event) => setPrompt(event.currentTarget.value)}
+                      onChange={(event) => ketik(event.currentTarget.value)}
                       onKeyDown={(event) => {
                         if (event.key === "Escape" && saranTerbuka) {
                           event.preventDefault();
@@ -398,7 +406,7 @@ export function BerandaHome() {
                         {daftarSaran.map((saran, index) => (
                           <span
                             className={`absolute inset-0 block pt-2 pl-1 transition-[opacity,filter] duration-500 ease-[cubic-bezier(0.25,0.1,0.25,1)] motion-reduce:transition-none ${
-                              !inputFokus && saranAktif === index
+                              !inputFokus && !dikte.mendengar && saranAktif === index
                                 ? "opacity-100 blur-0"
                                 : "opacity-0 blur-[6px]"
                             }`}
@@ -409,12 +417,12 @@ export function BerandaHome() {
                         ))}
                         <span
                           className={`absolute inset-0 block pt-2 pl-1 transition-[opacity,filter] duration-500 ease-[cubic-bezier(0.25,0.1,0.25,1)] motion-reduce:transition-none ${
-                            inputFokus
+                            inputFokus || dikte.mendengar
                               ? "opacity-100 blur-0"
                               : "opacity-0 blur-[6px]"
                           }`}
                         >
-                          Bekerja dengan Asisten Sajiola
+                          {dikte.mendengar ? "Mendengarkan, silakan bicara" : "Bekerja dengan Asisten Sajiola"}
                         </span>
                       </div>
                     ) : null}
@@ -443,14 +451,7 @@ export function BerandaHome() {
                         onPilih={pakaiPintasan}
                         panelBuka={panelBuka}
                       />
-                      <button
-                        aria-label="Dikte, segera hadir"
-                        className={iconButton}
-                        disabled
-                        type="button"
-                      >
-                        <Microphone aria-hidden="true" size={18} />
-                      </button>
+                      <TombolDikte dikte={dikte} tulisan={prompt} />
                       {prompt.trim() ? (
                         <TombolKirim
                           kosong={false}
@@ -458,16 +459,7 @@ export function BerandaHome() {
                           onKirim={() => kirimBaru(prompt)}
                           sibuk={false}
                         />
-                      ) : (
-                        <button
-                          aria-label="Mode suara, segera hadir"
-                          className={iconButton}
-                          disabled
-                          type="button"
-                        >
-                          <Waveform aria-hidden="true" size={18} />
-                        </button>
-                      )}
+                      ) : null}
                       <button
                         aria-controls="beranda-sidekick-panel"
                         aria-expanded={panelBuka}
@@ -494,6 +486,7 @@ export function BerandaHome() {
                   </div>
                 </div>
 
+                <KabarDikte className="pt-3" dikte={dikte} />
                 <ul
                   aria-hidden={!saranTerbuka}
                   aria-label="Saran Asisten Sajiola"
@@ -717,6 +710,7 @@ export function BerandaHome() {
         )}
 
         <footer className={`shrink-0 p-3 ${panelTerbaru ? "hidden" : ""}`}>
+          <KabarDikte className="mx-auto max-w-[704px] pb-3" dikte={dikte} />
           <div className="mx-auto flex max-w-[704px] items-end gap-1 rounded-[24px] max-md:gap-0 border border-line bg-white p-1.5 shadow-[0_1px_3px_rgba(0,0,0,0.05)]">
             <MenuTambahan
               align="start"
@@ -727,22 +721,15 @@ export function BerandaHome() {
               <span className="sr-only">Prompt Asisten Sajiola</span>
               <textarea
                 className={`field-sizing-content max-h-32 min-h-8 w-full resize-none bg-transparent px-1 py-1.5 text-[13px] leading-5 text-ink outline-none placeholder:text-muted max-md:min-h-10 max-md:py-2.5 ${focusRing}`}
-                onChange={(event) => setPrompt(event.currentTarget.value)}
+                onChange={(event) => ketik(event.currentTarget.value)}
                 onKeyDown={(event) => tekanEnter(event, kirim)}
-                placeholder="Bekerja dengan Asisten Sajiola"
+                placeholder={dikte.mendengar ? "Mendengarkan, silakan bicara" : "Bekerja dengan Asisten Sajiola"}
                 ref={inputPanelRef}
                 rows={1}
                 value={prompt}
               />
             </label>
-            <button
-              aria-label="Dikte, segera hadir"
-              className={iconButton}
-              disabled
-              type="button"
-            >
-              <Microphone aria-hidden="true" size={18} />
-            </button>
+            <TombolDikte className="max-md:size-10" dikte={dikte} tulisan={prompt} />
             {prompt.trim() || asisten.sibuk ? (
               <TombolKirim
                 kosong={!prompt.trim()}
