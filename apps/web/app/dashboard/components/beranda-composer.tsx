@@ -54,9 +54,11 @@ function isTargetSaran(target: EventTarget | null) {
 }
 
 function MenuTambahan({
+  align = "end",
   onPilih,
   panelBuka,
 }: {
+  align?: "start" | "end";
   onPilih: (awal: string) => void;
   panelBuka: boolean;
 }) {
@@ -72,7 +74,7 @@ function MenuTambahan({
         <button
           aria-expanded={menuBuka}
           aria-label="Pintasan dan file"
-          className={`flex size-8 cursor-pointer items-center justify-center rounded-lg text-ink hover:bg-black/5 active:bg-black/10 ${focusRing}`}
+          className={`flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-ink max-md:size-10 hover:bg-black/5 active:bg-black/10 ${focusRing}`}
           type="button"
         >
           <Plus aria-hidden="true" className="pointer-events-none" size={18} />
@@ -80,7 +82,7 @@ function MenuTambahan({
       </AnimatePopover.Trigger>
       <AnimatePopover.Portal>
         <AnimatePopover.Content
-          align="end"
+          align={align}
           className="z-20 w-60 rounded-2xl border border-line bg-white p-2 shadow-[0_8px_32px_rgba(0,0,0,0.12)]"
           onCloseAutoFocus={(event) => event.preventDefault()}
           side="top"
@@ -715,52 +717,40 @@ export function BerandaHome() {
         )}
 
         <footer className={`shrink-0 p-3 ${panelTerbaru ? "hidden" : ""}`}>
-          <div className="mx-auto max-w-[704px] rounded-[22px] border border-line bg-white px-3 pt-2.5 pb-2 shadow-[0_1px_3px_rgba(0,0,0,0.05)]">
-            <label className="block min-h-12">
+          <div className="mx-auto flex max-w-[704px] items-end gap-1 rounded-[24px] max-md:gap-0 border border-line bg-white p-1.5 shadow-[0_1px_3px_rgba(0,0,0,0.05)]">
+            <MenuTambahan
+              align="start"
+              onPilih={pakaiPintasan}
+              panelBuka={panelBuka}
+            />
+            <label className="flex min-w-0 flex-1">
               <span className="sr-only">Prompt Asisten Sajiola</span>
               <textarea
-                className={`min-h-12 max-h-28 w-full resize-none bg-transparent text-[13px] leading-5 text-ink outline-none placeholder:text-muted ${focusRing}`}
+                className={`field-sizing-content max-h-32 min-h-8 w-full resize-none bg-transparent px-1 py-1.5 text-[13px] leading-5 text-ink outline-none placeholder:text-muted max-md:min-h-10 max-md:py-2.5 ${focusRing}`}
                 onChange={(event) => setPrompt(event.currentTarget.value)}
                 onKeyDown={(event) => tekanEnter(event, kirim)}
                 placeholder="Bekerja dengan Asisten Sajiola"
                 ref={inputPanelRef}
-                rows={2}
+                rows={1}
                 value={prompt}
               />
             </label>
-            <div className="mt-1 flex h-8 items-center justify-between gap-1">
-              <Maskot className="ml-0.5 w-8" suasana={suasana} />
-              <div className="flex items-center gap-1">
-                <MenuTambahan
-                  onPilih={pakaiPintasan}
-                  panelBuka={panelBuka}
-                />
-                <button
-                  aria-label="Dikte, segera hadir"
-                  className={iconButton}
-                  disabled
-                  type="button"
-                >
-                  <Microphone aria-hidden="true" size={18} />
-                </button>
-                <button
-                  aria-label="Mode suara, segera hadir"
-                  className={iconButton}
-                  disabled
-                  type="button"
-                >
-                  <Waveform aria-hidden="true" size={18} />
-                </button>
-                {prompt.trim() || asisten.sibuk ? (
-                  <TombolKirim
-                    kosong={!prompt.trim()}
-                    onBerhenti={asisten.berhenti}
-                    onKirim={() => kirim(prompt)}
-                    sibuk={asisten.sibuk}
-                  />
-                ) : null}
-              </div>
-            </div>
+            <button
+              aria-label="Dikte, segera hadir"
+              className={iconButton}
+              disabled
+              type="button"
+            >
+              <Microphone aria-hidden="true" size={18} />
+            </button>
+            {prompt.trim() || asisten.sibuk ? (
+              <TombolKirim
+                kosong={!prompt.trim()}
+                onBerhenti={asisten.berhenti}
+                onKirim={() => kirim(prompt)}
+                sibuk={asisten.sibuk}
+              />
+            ) : null}
           </div>
         </footer>
         </aside>
