@@ -155,7 +155,7 @@ export function Nota({ rincian, rentang }: { rincian: Analitik["rincian"]; renta
           <span
             className={`size-2 rounded-full transition-colors duration-200 ${
               mencetak
-                ? "animate-pulse bg-[#ff6a2b] shadow-[0_0_8px_#ff6a2b] [animation-duration:0.34s]"
+                ? "animate-pulse bg-[#92dd48] shadow-[0_0_8px_#92dd48] [animation-duration:0.34s]"
                 : "bg-[#5a5a5a]"
             }`}
           />

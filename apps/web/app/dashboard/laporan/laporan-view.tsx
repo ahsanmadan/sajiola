@@ -272,7 +272,7 @@ function Pengiriman({ kiriman }: { kiriman: Analitik["kiriman"] }) {
         <div className="mt-3.5 grid flex-1 grid-cols-[104px_minmax(0,1fr)] gap-[18px]">
           <div className="relative flex min-h-[250px] flex-col gap-0.5 overflow-hidden rounded-2xl">
             {kiriman.gagal > 0 ? (
-              <span aria-hidden="true" className="min-h-3 bg-[#d9481c]" style={{ flexGrow: kiriman.gagal }} />
+              <span aria-hidden="true" className="min-h-3 bg-maskot" style={{ flexGrow: kiriman.gagal }} />
             ) : null}
             {kiriman.terkirim > 0 ? (
               <span aria-hidden="true" className="min-h-[78px] bg-[#101010]" style={{ flexGrow: kiriman.terkirim }} />
@@ -295,7 +295,8 @@ function Pengiriman({ kiriman }: { kiriman: Analitik["kiriman"] }) {
             <ul className="text-[13px] leading-5">
               {kiriman.alasan.slice(0, 5).map((a) => (
                 <li className="border-t border-[#ededed] py-2 last:pb-0" key={a.teks}>
-                  <span className="block text-xl leading-6 font-semibold text-[#d9481c] tabular-nums">
+                  <span className="flex items-center gap-2 text-xl leading-6 font-semibold text-ink tabular-nums">
+                    <span aria-hidden="true" className="size-2.5 rounded-[3px] bg-maskot" />
                     {angka(a.jumlah)}
                   </span>
                   <span className="block wrap-anywhere text-ink">{a.teks}</span>

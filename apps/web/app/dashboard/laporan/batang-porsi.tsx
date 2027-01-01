@@ -38,7 +38,7 @@ export function BatangPorsi({
             <li className="min-w-0" key={h.tanggal}>
               <Link
                 aria-label={`${tulisHari(h.tanggal)}: ${total} porsi, ${h.langganan} langganan dan ${h.acara} acara${h.menu ? `, terbanyak ${h.menu}` : ""}. Buka jadwal.`}
-                className="group/hari relative flex flex-col items-center rounded-xl no-underline transition-opacity duration-200 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none md:group-hover/daftar:opacity-40 md:hover:opacity-100!"
+                className="group/hari relative flex flex-col items-center rounded-xl no-underline transition-opacity duration-200 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none md:group-has-[a:hover]/daftar:opacity-40 md:hover:opacity-100!"
                 href={alamatHarian(h.tanggal)}
               >
                 <span className={`text-base leading-5 tabular-nums ${total > 0 ? "font-semibold text-ink" : "text-[#767676]"}`}>
@@ -69,7 +69,7 @@ export function BatangPorsi({
                         diam ? { duration: 0 } : { duration: 0.8, delay: tunda, ease: [0.22, 1, 0.36, 1] }
                       }
                     >
-                      {h.acara > 0 ? <span className="bg-[#d9481c]" style={{ flexGrow: h.acara }} /> : null}
+                      {h.acara > 0 ? <span className="bg-maskot" style={{ flexGrow: h.acara }} /> : null}
                       {h.langganan > 0 ? <span className="bg-[#101010]" style={{ flexGrow: h.langganan }} /> : null}
                     </motion.span>
                   </>
@@ -105,7 +105,7 @@ export function BatangPorsi({
           Langganan, {angka(hari.reduce((n, h) => n + h.langganan, 0))} porsi
         </li>
         <li className="flex items-center gap-[7px]">
-          <span aria-hidden="true" className="size-2.5 rounded-[3px] bg-[#d9481c]" />
+          <span aria-hidden="true" className="size-2.5 rounded-[3px] bg-maskot" />
           Katering acara, {angka(hari.reduce((n, h) => n + h.acara, 0))} porsi
         </li>
       </ul>

@@ -15,6 +15,8 @@
   --color-muted: #5d685f;
   --color-line: #d8ded8;
   --color-accent: #35684a;
+  /* Hijau cerah kulit maskot, untuk sorotan. Jangan dipakai sebagai warna tulisan. */
+  --color-maskot: #92dd48;
   --color-accent-strong: #234d35;
   --color-accent-soft: #dce9de;
   --color-on-accent: #ffffff;
