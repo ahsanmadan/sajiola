@@ -6,6 +6,7 @@ import Link from "next/link";
 import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
+import { ID_USAHA } from "../../_usaha/pengaturan-usaha";
 import { Maskot } from "../asisten/maskot";
 import type { IdLangkah, IdTugas } from "./langkah-beranda";
 import type { useBeranda } from "./use-beranda";
@@ -496,18 +497,18 @@ function RuasLangkah({ selesai, jumlah }: { selesai: number; jumlah: number }) {
       aria-valuemax={jumlah}
       aria-valuemin={0}
       aria-valuenow={selesai}
-      className="flex shrink-0 gap-[3px] max-sm:min-w-0 max-sm:flex-1 max-sm:shrink"
+      className="flex shrink-0 gap-[2px] max-[359px]:hidden"
       ref={wadah}
       role="progressbar"
     >
       {Array.from({ length: jumlah }, (_, i) => (
         <span
-          className="h-[18px] w-[7px] overflow-hidden rounded-[4px] bg-white/15 max-sm:w-auto max-sm:flex-1"
+          className="h-3 w-[5px] overflow-hidden rounded-[3px] bg-white/20"
           key={i}
         >
           <motion.span
             animate={{ scaleY: terisi && i < selesai ? 1 : 0 }}
-            className="block h-full origin-bottom rounded-[4px] bg-[#9fe64a]"
+            className="block h-full origin-bottom rounded-[3px] bg-[#9fe64a]"
             initial={false}
             transition={{
               delay: tenang ? 0 : i * 0.045,
@@ -521,10 +522,121 @@ function RuasLangkah({ selesai, jumlah }: { selesai: number; jumlah: number }) {
   );
 }
 
+const kunciCiut = `sajiola_pil_langkah_v1:${ID_USAHA}`;
+
+/**
+ * Kemajuan langkah awal yang mengambang di bawah layar. Bisa diciutkan ke pinggir,
+ * dan pilihannya diingat. Hanya dipasang setelah simpanan browser terbaca.
+ */
+function PilLangkah({
+  selesai,
+  jumlah,
+  sisa,
+  semua,
+  onSisa,
+}: {
+  selesai: number;
+  jumlah: number;
+  sisa: number;
+  semua: boolean;
+  onSisa: () => void;
+}) {
+  const [ciut, setCiut] = useState(() => {
+    try {
+      return window.localStorage.getItem(kunciCiut) === "1";
+    } catch {
+      return false;
+    }
+  });
+  /** Tombol yang ditekan hilang, jadi fokusnya pindah ke penggantinya. */
+  const [ditekan, setDitekan] = useState(false);
+  const tenang = useReducedMotion();
+
+  function atur(nilai: boolean) {
+    setCiut(nilai);
+    setDitekan(true);
+    try {
+      window.localStorage.setItem(kunciCiut, nilai ? "1" : "0");
+    } catch {
+      // Penyimpanan diblokir: pilihannya berlaku sampai halaman dimuat ulang.
+    }
+  }
+
+  const gerak = {
+    animate: { opacity: 1, scale: 1, y: 0 },
+    exit: { opacity: 0, scale: tenang ? 1 : 0.9, y: tenang ? 0 : 8 },
+    initial: { opacity: 0, scale: tenang ? 1 : 0.9, y: tenang ? 0 : 12 },
+    transition: { duration: tenang ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] as const },
+  };
+  const gaya =
+    "pointer-events-auto flex h-9 items-center rounded-full bg-[linear-gradient(100deg,#0a0a0a_45%,#2c4a10)] text-xs leading-4 font-medium whitespace-nowrap text-white shadow-[0_6px_20px_rgba(0,0,0,0.22)] max-md:h-11";
+
+  return (
+    <div
+      className={`pointer-events-none sticky bottom-5 z-10 mt-6 flex max-md:bottom-4 ${ciut ? "justify-end" : "justify-center"}`}
+    >
+      <AnimatePresence initial={false} mode="popLayout">
+        {ciut ? (
+          <motion.button
+            key="ciut"
+            {...gerak}
+            aria-expanded={false}
+            aria-label={`${selesai} dari ${jumlah} langkah awal selesai, buka`}
+            autoFocus={ditekan}
+            className={`${gaya} origin-right cursor-pointer gap-2 pr-3 pl-2 hover:bg-[linear-gradient(100deg,#1c1c1c_30%,#35684a)] ${focusRing}`}
+            onClick={() => atur(false)}
+            type="button"
+          >
+            <Maskot className="w-6 shrink-0" />
+            <span className="tabular-nums">
+              {selesai}/{jumlah}
+            </span>
+          </motion.button>
+        ) : (
+          <motion.div key="penuh" {...gerak} className={`${gaya} gap-2.5 pr-1 pl-2.5`}>
+            <Maskot className="w-[26px] shrink-0" />
+            <p className="tabular-nums" id="langkah-selesai">
+              {selesai} dari {jumlah}
+              <span className="max-sm:sr-only"> langkah awal selesai</span>
+            </p>
+            <RuasLangkah jumlah={jumlah} selesai={selesai} />
+            <div className="flex items-center">
+              {sisa > 0 ? (
+                <button
+                  aria-expanded={semua}
+                  className="h-7 cursor-pointer rounded-full bg-white px-3 text-ink transition-colors duration-150 hover:bg-[#e9f5cf] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9fe64a] motion-reduce:transition-none max-md:h-9"
+                  onClick={onSisa}
+                  type="button"
+                >
+                  <span className="max-sm:sr-only">Tampilkan </span>
+                  <span className="max-sm:inline-block max-sm:first-letter:uppercase">
+                    {semua ? "lebih sedikit" : `${sisa} lainnya`}
+                  </span>
+                </button>
+              ) : null}
+              <button
+                aria-label="Ciutkan langkah awal"
+                autoFocus={ditekan}
+                className="grid size-7 cursor-pointer place-items-center rounded-full text-white/70 transition-colors duration-150 hover:bg-white/15 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#9fe64a] motion-reduce:transition-none max-md:size-9"
+                onClick={() => atur(true)}
+                title="Ciutkan"
+                type="button"
+              >
+                <X aria-hidden="true" size={14} />
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
 export function BerandaSetup({ isi, aturTutup }: ReturnType<typeof useBeranda>) {
   const [semua, setSemua] = useState(false);
   const [status, setStatus] = useState("");
   const statusRef = useRef<HTMLParagraphElement>(null);
+  const daftar = useRef<HTMLUListElement>(null);
   const tenang = useReducedMotion();
   if (!isi) return <RangkaBeranda />;
 
@@ -550,6 +662,17 @@ export function BerandaSetup({ isi, aturTutup }: ReturnType<typeof useBeranda>) 
     return false;
   }
 
+  /** Tombolnya mengambang, jadi kartu yang baru dibuka digulirkan ke layar. */
+  function bukaSisa() {
+    setSemua(!semua);
+    requestAnimationFrame(() =>
+      daftar.current?.lastElementChild?.scrollIntoView({
+        behavior: tenang ? "auto" : "smooth",
+        block: "end",
+      }),
+    );
+  }
+
   function sembunyikan(id: IdLangkah) {
     if (!ubah([id], true)) return;
     kabarkan("");
@@ -570,12 +693,15 @@ export function BerandaSetup({ isi, aturTutup }: ReturnType<typeof useBeranda>) 
         {status}
       </p>
       {kartu.length ? (
-        <ul className="relative grid grid-cols-1 justify-items-center gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul
+          className="relative isolate grid grid-cols-1 justify-items-center gap-4 sm:grid-cols-2 lg:grid-cols-3"
+          ref={daftar}
+        >
           <AnimatePresence initial={false} mode="popLayout">
             {kartu.map((item, urutan) => (
               <motion.li
                 animate={{ opacity: 1, scale: 1 }}
-                className="group/card relative flex h-[344px] w-full max-w-[300px] flex-col rounded-[20px] border border-line bg-white p-[7px]"
+                className="group/card relative flex h-[344px] scroll-mb-20 w-full max-w-[300px] flex-col rounded-[20px] border border-line bg-white p-[7px]"
                 exit={{ opacity: 0, scale: tenang ? 1 : 0.96 }}
                 initial={{ opacity: 0, scale: tenang ? 1 : 0.96 }}
                 key={item.id}
@@ -643,32 +769,8 @@ export function BerandaSetup({ isi, aturTutup }: ReturnType<typeof useBeranda>) 
             : "Semua langkah awal sudah selesai. Pesanan dan kiriman yang perlu diurus muncul di sini."}
         </p>
       )}
-      <div className="mt-6 flex min-h-8 flex-wrap items-center justify-center gap-x-4 gap-y-3">
-        {selesai < jumlah ? (
-          <div className="flex max-w-full items-center gap-x-3.5 gap-y-2.5 rounded-full bg-[linear-gradient(100deg,#0a0a0a_45%,#2c4a10)] py-2 pr-2 pl-2.5 text-white shadow-[0_8px_28px_rgba(0,0,0,0.2)] max-sm:w-full max-sm:max-w-[340px] max-sm:flex-wrap max-sm:rounded-[26px] max-sm:p-3">
-            <Maskot className="w-[42px] shrink-0" />
-            <div className="min-w-0 text-[13px] leading-[1.35] max-sm:basis-[calc(100%-3.5rem)]">
-              <p className="font-medium tabular-nums" id="langkah-selesai">
-                {selesai} dari {jumlah} langkah awal selesai
-              </p>
-              <p className="truncate text-[#b9c4bc]">
-                {tersisa[0] ? langkah[tersisa[0]].judul : "Langkah lainnya kamu tutup"}
-              </p>
-            </div>
-            <RuasLangkah jumlah={jumlah} selesai={selesai} />
-            {tersisa.length > kuota ? (
-              <button
-                aria-expanded={semua}
-                className="h-8 shrink-0 cursor-pointer rounded-full bg-white px-3.5 text-[13px] font-medium text-ink transition-colors duration-150 hover:bg-[#e9f5cf] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9fe64a] motion-reduce:transition-none max-md:h-10"
-                onClick={() => setSemua(!semua)}
-                type="button"
-              >
-                {semua ? "Tampilkan lebih sedikit" : `Tampilkan ${tersisa.length - kuota} lainnya`}
-              </button>
-            ) : null}
-          </div>
-        ) : null}
-        {ditutup.length > 0 ? (
+      {ditutup.length > 0 ? (
+        <div className="mt-6 flex justify-center">
           <button
             className={tombolPil}
             onClick={() => {
@@ -678,8 +780,17 @@ export function BerandaSetup({ isi, aturTutup }: ReturnType<typeof useBeranda>) 
           >
             Tampilkan {ditutup.length} yang ditutup
           </button>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
+      {selesai < jumlah ? (
+        <PilLangkah
+          jumlah={jumlah}
+          onSisa={bukaSisa}
+          selesai={selesai}
+          semua={semua}
+          sisa={tersisa.length - kuota}
+        />
+      ) : null}
     </section>
   );
 }
