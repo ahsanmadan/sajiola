@@ -33,6 +33,7 @@ import { gayaTombolLain } from "../components/bagian-formulir";
 import { DashboardSelect } from "../components/dashboard-select";
 import { IsianDiTempat } from "../components/isian-di-tempat";
 import { PilihJam } from "../components/pilih-jam";
+import { Segmen } from "../components/segmen";
 import { useMenuCatalog } from "../menu/menu-catalog";
 import { PilihMenu } from "../menu/pilih-menu/pilih-menu";
 import { ubinPilih, type PilihanMenu } from "../menu/pilih-menu/pilihan-menu";
@@ -150,30 +151,15 @@ export function Harian({
         <h2 aria-live="polite" className="text-sm font-semibold text-ink">
           {formatHariTanggal(tanggal)}
         </h2>
-        <div
-          aria-label="Pilihan cepat tanggal"
-          className="flex rounded-full bg-[#f0f1f0] p-0.5"
-          role="group"
-        >
-          {[
-            { label: "Hari ini", tujuan: hariIni },
-            { label: "Besok", tujuan: geserTanggal(hariIni, 1) },
-          ].map(({ label, tujuan }) => (
-            <button
-              aria-pressed={tanggal === tujuan}
-              className={`h-7 cursor-pointer rounded-full px-3 text-xs font-medium focus-visible:outline-2 focus-visible:outline-accent max-md:h-10 ${
-                tanggal === tujuan
-                  ? "bg-white text-ink shadow-[0_1px_4px_rgba(0,0,0,0.18)]"
-                  : "text-muted hover:text-ink"
-              }`}
-              key={label}
-              onClick={() => buka(tujuan)}
-              type="button"
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <Segmen
+          label="Pilihan cepat tanggal"
+          nilai={tanggal}
+          onUbah={buka}
+          pilihan={[
+            { label: "Hari ini", nilai: hariIni },
+            { label: "Besok", nilai: geserTanggal(hariIni, 1) },
+          ]}
+        />
         <button
           aria-expanded={terbuka === "batas"}
           className={`${tombolPutih} sm:ml-auto`}

@@ -13,6 +13,7 @@ import {
   totalJatah,
   type DataLangganan,
 } from "../../_usaha/langganan";
+import { Segmen } from "../components/segmen";
 import {
   alamatRincian,
   BatangJatah,
@@ -66,28 +67,14 @@ export function SemuaLangganan({
 
   return (
     <>
-      <div className="mt-4 overflow-x-auto">
-        <div
-          aria-label="Saringan status"
-          className="flex w-max rounded-full bg-[#f0f1f0] p-0.5"
-          role="group"
-        >
-          {saringan.map((item) => (
-            <button
-              aria-pressed={saring === item}
-              className={`h-7 cursor-pointer rounded-full px-3 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent max-md:h-10 ${
-                saring === item
-                  ? "bg-white text-ink shadow-[0_1px_4px_rgba(0,0,0,0.18)]"
-                  : "text-muted hover:text-ink"
-              }`}
-              key={item}
-              onClick={() => setSaring(item)}
-              type="button"
-            >
-              {item}
-            </button>
-          ))}
-        </div>
+      <div className="-mx-1 mt-3 -mb-1 overflow-x-auto p-1">
+        <Segmen
+          className="max-w-none!"
+          label="Saringan status"
+          nilai={saring}
+          onUbah={setSaring}
+          pilihan={saringan.map((nilai) => ({ nilai, label: nilai }))}
+        />
       </div>
 
       <div className="mt-3">

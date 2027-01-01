@@ -28,6 +28,7 @@ import { DashboardPageHeading } from "../components/dashboard-page-heading";
 import { tombolKepalaPutih } from "../langganan/bagian";
 import { tandaiDibaca, useNotifikasi } from "./use-notifikasi";
 import { RangkaDaftar } from "../components/rangka";
+import { GarisTab } from "../components/segmen";
 
 const rupa: Record<
   JenisNotifikasi,
@@ -225,10 +226,10 @@ export function NotifikasiView() {
         {tab.map((t) => (
           <button
             aria-pressed={pilihan === t}
-            className={`inline-flex h-8 shrink-0 cursor-pointer items-center border-b-2 px-2.5 text-xs leading-4 font-medium focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent max-md:h-11 ${
+            className={`relative inline-flex h-8 shrink-0 cursor-pointer items-center px-2.5 pb-0.5 text-xs leading-4 font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent max-md:h-11 motion-reduce:transition-none ${
               pilihan === t
-                ? "border-black text-ink"
-                : "border-transparent text-muted hover:text-ink"
+                ? "text-ink"
+                : "text-muted hover:text-ink"
             }`}
             key={t}
             onClick={() => setPilihan(t)}
@@ -236,6 +237,7 @@ export function NotifikasiView() {
           >
             {t}
             {banyak[t] > 0 ? ` (${banyak[t]})` : ""}
+            {pilihan === t ? <GarisTab id="tampilan-notifikasi" /> : null}
           </button>
         ))}
       </div>

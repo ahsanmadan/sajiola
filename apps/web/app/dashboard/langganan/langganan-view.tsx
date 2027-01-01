@@ -14,6 +14,7 @@ import { DaftarDicek } from "./dicek";
 import { fokuskanBilaHilang, GantiMenu, Harian } from "./harian";
 import { SemuaLangganan } from "./semua";
 import { RangkaDaftar } from "../components/rangka";
+import { GarisTab } from "../components/segmen";
 
 const tab = [
   { id: "harian", label: "Harian", href: "/dashboard/langganan" },
@@ -106,10 +107,10 @@ export function LanggananView() {
         {tab.map((t) => (
           <Link
             aria-current={aktif === t.id ? "page" : undefined}
-            className={`inline-flex h-8 shrink-0 items-center border-b-2 px-2.5 text-xs leading-4 font-medium no-underline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent max-md:h-11 ${
+            className={`relative inline-flex h-8 shrink-0 items-center px-2.5 pb-0.5 text-xs leading-4 font-medium no-underline transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent max-md:h-11 ${
               aktif === t.id
-                ? "border-black text-ink"
-                : "border-transparent text-muted hover:text-ink"
+                ? "text-ink"
+                : "text-muted hover:text-ink"
             }`}
             href={t.href}
             key={t.id}
@@ -117,6 +118,7 @@ export function LanggananView() {
           >
             {t.label}
             {t.id === "dicek" && dicek.length > 0 ? ` (${dicek.length})` : ""}
+            {aktif === t.id ? <GarisTab id="tampilan-langganan" /> : null}
           </Link>
         ))}
       </nav>

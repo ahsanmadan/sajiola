@@ -29,6 +29,7 @@ import {
 } from "./order-detail";
 import { PesananNavigation } from "./pesanan-navigation";
 import { RangkaTabel } from "../components/rangka";
+import { GarisTab } from "../components/segmen";
 
 const tampilanPesanan = ["Semua", ...kelompokPesanan] as const;
 
@@ -113,16 +114,17 @@ export function OrdersView() {
             {tampilanPesanan.map((item) => (
               <button
                 aria-pressed={tampilan === item}
-                className={`h-7 border-b-2 px-2.5 text-xs leading-4 font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent motion-reduce:transition-none ${
+                className={`relative h-7 px-2.5 pb-0.5 text-xs leading-4 font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent motion-reduce:transition-none ${
                   tampilan === item
-                    ? "border-black text-ink"
-                    : "border-transparent text-muted hover:text-ink"
+                    ? "text-ink"
+                    : "text-muted hover:text-ink"
                 }`}
                 key={item}
                 onClick={() => setTampilan(item)}
                 type="button"
               >
                 {item}
+                {tampilan === item ? <GarisTab id="tampilan-pesanan" /> : null}
               </button>
             ))}
           </div>
