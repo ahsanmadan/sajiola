@@ -10,8 +10,25 @@ import type { GambarGaleri } from "./galeri";
 
 const alas = new Map<string, string | null>();
 
+// Banyak gambar selesai dimuat hampir bersamaan. Hasilnya dipasang sekaligus, sekali per bingkai.
+let antrean: (() => void)[] = [];
+function antre(pasang: () => void) {
+  if (antrean.length === 0) {
+    requestAnimationFrame(() => {
+      const siap = antrean;
+      antrean = [];
+      for (const f of siap) f();
+    });
+  }
+  antrean.push(pasang);
+}
+
+/** Foto biasa dikenali dari kepala berkas WebP-nya, tanpa membuka isinya. */
+const pastiPadat = async (kecil: Blob) => (await kecil.slice(12, 16).text()) === "VP8 ";
+
 /** Alas lembut dari warna gambarnya sendiri, atau `null` bila gambarnya tidak tembus pandang. */
 async function warnaAlas(gambar: HTMLImageElement | Blob) {
+  if (gambar instanceof Blob && (await pastiPadat(gambar))) return null;
   const kanvas = document.createElement("canvas");
   kanvas.width = kanvas.height = 24;
   const kuas = kanvas.getContext("2d", { willReadFrequently: true });
@@ -62,8 +79,9 @@ export function IsiGambar({
   onRasio?: (rasio: number) => void;
 }) {
   const [warna, setWarna] = useState(() => alas.get(g.src) ?? null);
-  const [tampil, setTampil] = useState(false);
   const kecil = petak(g);
+  // Gambar yang pernah tampil tidak memakai kerangka lagi saat digulir kembali.
+  const [tampil, setTampil] = useState(() => !penuh && kecil !== undefined && alas.has(g.src));
   const utuh = !penuh && (warna !== null || g.pakai.some((p) => p.tempat === "Merek"));
   const muat = utuh ? "object-contain p-[10%]" : "object-cover";
 
@@ -77,8 +95,10 @@ export function IsiGambar({
         alas.set(g.src, null);
       }
     }
-    setWarna(alas.get(g.src) ?? null);
-    setTampil(true);
+    antre(() => {
+      setWarna(alas.get(g.src) ?? null);
+      setTampil(true);
+    });
   }
 
   if (g.hilang) {

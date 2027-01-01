@@ -12,11 +12,10 @@ import {
   FolderLibraryIcon,
   ImageUploadIcon,
   Search01Icon,
-  Tick02Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { AnimatePresence, LayoutGroup, motion, MotionConfig } from "motion/react";
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { AnimatePresence, motion, MotionConfig } from "motion/react";
+import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { toast } from "sonner";
 import { ikonHapus } from "@/components/ui/sonner";
 import { jenisGambar } from "../../_pelanggan/gambar";
@@ -24,6 +23,7 @@ import { gayaTombolIkon, gayaTombolLain, gayaTombolUtama } from "../components/b
 import { DashboardPageHeading } from "../components/dashboard-page-heading";
 import { Rangka, Tulang } from "../components/rangka";
 import { Segmen } from "../components/segmen";
+import { DaftarUbin, type KelompokUbin } from "./daftar-ubin";
 import {
   alamatGambar,
   albumBuatan,
@@ -42,7 +42,9 @@ import {
 import { IsiGambar } from "./isi-gambar";
 import { KipasGambar, type NamaLukisan } from "./kipas-gambar";
 import { gayaFokus, ikonTempat, LihatGambar } from "./lihat-gambar";
+import { Luncuran, pulangKePetak } from "./luncuran";
 import { PilihAlbum } from "./pilih-album";
+import { idUbin, Ubin, type AksiUbin } from "./ubin";
 import { isiGambar, useGaleri, type BentukGambar } from "./use-galeri";
 import { buatZip, namaBerkas } from "./zip";
 
@@ -76,8 +78,7 @@ const lukisanUnggah: NamaLukisan[] = ["teh", "toko", "piring", "logo", "pemandan
 /** Kurang dari ini, sisa barisnya menjadi area unggah. */
 const SEDIKIT = 8;
 const TERBARU = 24;
-/** Petak yang ditambahkan tiap kali guliran mendekati akhir. */
-const SEKALI_MUAT = 24;
+const belumAda: GambarGaleri[] = [];
 
 /** Isi galeri. Tanpa `pilih` menjadi halaman kelola, dengan `pilih` menjadi pemilih gambar. */
 export function Galeri({ pilih }: { pilih?: ModePilih }) {
@@ -86,44 +87,69 @@ export function Galeri({ pilih }: { pilih?: ModePilih }) {
   const [album, setAlbum] = useState<Album | null>(null);
   const [cari, setCari] = useState("");
   const [urutan, setUrutan] = useState<Urutan>("baru");
-  const [batas, setBatas] = useState(SEKALI_MUAT);
   // Album yang sedang diisi dengan gambar dari galeri.
   const [tujuan, setTujuan] = useState<IdAlbum | null>(null);
   const [yakin, setYakin] = useState(false);
   const [modePilih, setModePilih] = useState(false);
   // `null` selama belum diubah: yang dipilih adalah gambar yang sudah terpasang.
   const [pilihan, setPilihan] = useState<string[] | null>(null);
-  const [lihat, setLihat] = useState<{ src: string; tepi: CSSProperties } | null>(null);
+  const [lihat, setLihat] = useState<{
+    src: string;
+    tepi: CSSProperties;
+    petak?: DOMRect;
+  } | null>(null);
   const [kabar, setKabar] = useState<{ teks: string; urungkan?: () => void } | null>(null);
   const [menyiapkan, setMenyiapkan] = useState(false);
   const [seret, setSeret] = useState(false);
   const akar = useRef<HTMLDivElement>(null);
-  const gulir = useRef<HTMLDivElement>(null);
+  /** Wadah isi galeri. Di jendela pilih, ini juga yang bergulir. */
+  const wadah = useRef<HTMLDivElement>(null);
   const masukan = useRef<HTMLInputElement>(null);
   const rasio = useRef(new Map<string, number>());
 
-  const semua = gambar ?? [];
+  const semua = gambar ?? belumAda;
   const diSampah = album === "Tempat sampah";
   const sumber = diSampah ? sampah : semua;
   const namaAlbum = (id: Album | null) => daftarAlbum.find((a) => a.id === id)?.nama;
-  const dipilih =
-    pilihan ??
-    (pilih?.terpasang ?? []).flatMap(
-      (a) => semua.find((g) => alamatGambar(g).includes(a))?.src ?? [],
-    );
-  const terpilih = sumber.filter((g) => dipilih.includes(g.src));
+  const terpasang = pilih?.terpasang;
+  const dipilih = useMemo(
+    () =>
+      pilihan ??
+      (terpasang ?? []).flatMap((a) => semua.find((g) => alamatGambar(g).includes(a))?.src ?? []),
+    [pilihan, terpasang, semua],
+  );
+  const nomor = useMemo(() => new Map(dipilih.map((src, i) => [src, i + 1])), [dipilih]);
+  const terpilih = useMemo(() => sumber.filter((g) => nomor.has(g.src)), [sumber, nomor]);
   const memilih = Boolean(pilih) || modePilih || diSampah || dipilih.length > 0;
   const kosong = gambar !== null && semua.length === 0 && sibuk === 0 && !diSampah;
   const sedikit = semua.length + sibuk < SEDIKIT;
   const diAlbum = album === null && !cari.trim();
-  const tampil = diSampah
-    ? saringGaleri(sampah, "Semua", cari)
-    : urutGaleri(
-        saringGaleri(semua, album ?? "Semua", cari).filter(
-          (g) => !tujuan || !g.album.includes(tujuan),
-        ),
-        diAlbum ? "baru" : urutan,
-      );
+  const tampil = useMemo(
+    () =>
+      diSampah
+        ? saringGaleri(sampah, "Semua", cari)
+        : urutGaleri(
+            saringGaleri(semua, album ?? "Semua", cari).filter(
+              (g) => !tujuan || !g.album.includes(tujuan),
+            ),
+            diAlbum ? "baru" : urutan,
+          ),
+    [diSampah, sampah, semua, album, cari, tujuan, diAlbum, urutan],
+  );
+  const kelompok = useMemo<KelompokUbin[]>(() => {
+    const hasil =
+      diSampah || urutan === "nama" ? [{ judul: "", isi: tampil }] : kelompokTanggal(tampil);
+    return hasil.length > 0 ? hasil : [{ judul: "", isi: [] }];
+  }, [diSampah, urutan, tampil]);
+  const tumpukan = useMemo(
+    () =>
+      [...albumGaleri.map((id) => ({ id, nama: id })), ...daftarAlbum].map((a) => {
+        const isi = saringGaleri(semua, a.id);
+        return { ...a, jumlah: isi.length, atas: isi.slice(0, 3).reverse() };
+      }),
+    [semua, daftarAlbum],
+  );
+  const semuaTerpilih = (target: readonly GambarGaleri[]) => target.every((g) => nomor.has(g.src));
   const terbuka = semua.find((g) => g.src === lihat?.src);
 
   useEffect(() => {
@@ -188,13 +214,12 @@ export function Galeri({ pilih }: { pilih?: ModePilih }) {
     const asal = album;
     setAlbum(ke);
     setCari("");
-    setBatas(SEKALI_MUAT);
     setTujuan(null);
     // Pilihan boleh dikumpulkan dari beberapa album, tetapi tidak dicampur dengan isi tempat sampah.
     if (diSampah || ke === "Tempat sampah" || tujuan) selesaiMemilih();
     requestAnimationFrame(() => {
-      const wadah = gulir.current ?? akar.current?.closest("main");
-      wadah?.scrollTo({ top: 0, behavior: "instant" });
+      const gulir = pilih ? wadah.current : akar.current?.closest("main");
+      gulir?.scrollTo({ top: 0, behavior: "instant" });
       akar.current
         ?.querySelector<HTMLElement>(fokus ?? (ke ? "[data-kembali]" : `[data-album="${asal}"]`))
         ?.focus({ preventScroll: true });
@@ -211,22 +236,28 @@ export function Galeri({ pilih }: { pilih?: ModePilih }) {
 
   /** Memilih semuanya, atau melepasnya bila semuanya sudah terpilih. */
   function tandaiSemua(target: readonly GambarGaleri[]) {
-    const src = target.map((g) => g.src);
+    const src = new Set(target.map((g) => g.src));
     setModePilih(true);
     setPilihan(
-      src.every((x) => dipilih.includes(x))
-        ? dipilih.filter((x) => !src.includes(x))
+      semuaTerpilih(target)
+        ? dipilih.filter((x) => !src.has(x))
         : [...new Set([...dipilih, ...src])],
     );
   }
 
-  function tekan(g: GambarGaleri) {
-    if (memilih) return ubahPilihan(g.src);
+  function petakDari(src: string) {
+    const g = semua.find((x) => x.src === src);
+    return g && wadah.current?.querySelector<HTMLElement>(`[data-ubin="${CSS.escape(idUbin(g))}"]`);
+  }
+
+  function tekan(src: string) {
+    if (memilih) return ubahPilihan(src);
     // Menutupi area kerja saja, jadi sidebar tetap terlihat.
     const r = akar.current?.closest("main")?.getBoundingClientRect();
     const lebar = window.matchMedia("(min-width: 768px)").matches;
     setLihat({
-      src: g.src,
+      src,
+      petak: petakDari(src)?.getBoundingClientRect(),
       tepi:
         r && lebar
           ? {
@@ -237,6 +268,13 @@ export function Galeri({ pilih }: { pilih?: ModePilih }) {
             }
           : { inset: 0 },
     });
+  }
+
+  function tutup() {
+    const besar = document.querySelector("[data-panggung]")?.getBoundingClientRect();
+    const petak = lihat && petakDari(lihat.src);
+    setLihat(null);
+    if (besar && petak) pulangKePetak(petak, besar);
   }
 
   function selesaiMemilih() {
@@ -362,25 +400,33 @@ export function Galeri({ pilih }: { pilih?: ModePilih }) {
     }
   }
 
-  // Letak petak hanya diukur ulang saat susunannya berubah, bukan tiap petak bertambah.
-  const susunan = [album, urutan, cari, tampil.length, sibuk, lihat?.src].join("|");
-  const ubin = (g: GambarGaleri, i: number, melayang = true) => (
+  const kerja = useRef({ tekan, tandai: ubahPilihan, buang, bukaAlbum, semua });
+  useEffect(() => {
+    kerja.current = { tekan, tandai: ubahPilihan, buang, bukaAlbum, semua };
+  });
+  const [aksi] = useState<AksiUbin>(() => ({
+    tekan: (src) => kerja.current.tekan(src),
+    tandai: (src) => kerja.current.tandai(src),
+    hapus: (src) => void kerja.current.buang(kerja.current.semua.filter((g) => g.src === src)),
+    rasio: (src, r) => rasio.current.set(src, r),
+  }));
+  const [bukaTumpukan] = useState(() => (id: Album) => kerja.current.bukaAlbum(id));
+  const pemilih = pilih && (pilih.maks > 1 ? "banyak" : "satu");
+  const ubin = (g: GambarGaleri, letak?: number, jumlah?: number) => (
     <Ubin
+      aksi={aksi}
       g={g}
-      i={i}
+      jumlah={jumlah}
       key={g.src}
-      melayang={melayang}
+      letak={letak}
       memilih={memilih}
-      nomor={dipilih.indexOf(g.src) + 1}
-      onHapus={() => void buang([g])}
-      onRasio={(r) => rasio.current.set(g.src, r)}
-      onTandai={() => ubahPilihan(g.src)}
-      onTekan={() => tekan(g)}
-      pemilih={pilih && { banyak: pilih.maks > 1 }}
+      nomor={nomor.get(g.src) ?? 0}
+      pemilih={pemilih}
       sisa={diSampah ? sisaHari(g.dibuang!) : undefined}
-      susunan={susunan}
     />
   );
+  const tampilan = [album, tujuan, urutan, cari].join("|");
+  const susunan = [tampilan, gambar === null, tampil.length, sibuk].join("|");
   const memuat = Array.from({ length: Math.min(sibuk, TERBARU) }, (_, i) => (
     <li aria-hidden="true" className="aspect-square" key={`muat-${i}`}>
       <Tulang className="size-full rounded-[14px]" />
@@ -402,14 +448,35 @@ export function Galeri({ pilih }: { pilih?: ModePilih }) {
 
   /** Kolom yang masih kosong di baris terakhir, diisi area unggah. */
   const sisa = (kolom: number) => kolom - ((semua.length + sibuk) % kolom);
-  const ditumpuk = new Set<string>();
-  // Dikelompokkan seluruhnya, baru dibatasi, supaya jumlah tiap tanggalnya benar.
-  const kelompok: { judul: string; isi: GambarGaleri[] }[] =
-    diSampah || urutan === "nama" ? [{ judul: "", isi: tampil }] : kelompokTanggal(tampil);
-  if (kelompok.length === 0) kelompok.push({ judul: "", isi: [] });
-  let letak = 0;
   const kolomDaftar =
     tampil.length <= 8 ? "grid-cols-2 @2xl:grid-cols-4" : "grid-cols-3 @2xl:grid-cols-6 @6xl:grid-cols-8";
+  const kepalaKelompok = (k: number) => {
+    const { judul, isi: anggota } = kelompok[k]!;
+    if (!judul && (k > 0 || diSampah)) return null;
+    return (
+      <div className="mb-2.5 flex min-h-8 flex-wrap items-center gap-x-2.5 gap-y-2">
+        <h2 className="text-sm leading-6 font-semibold text-ink">{judul}</h2>
+        {judul && kelompok.length > 1 ? (
+          <span className="text-[13px] text-muted tabular-nums">{anggota.length}</span>
+        ) : null}
+        {memilih && !pilih && judul && kelompok.length > 1 ? (
+          <button className={gayaTautan} onClick={() => tandaiSemua(anggota)} type="button">
+            {semuaTerpilih(anggota) ? "Lepas" : "Pilih"}
+            <span className="sr-only"> semua dari {judul}</span>
+          </button>
+        ) : null}
+        {k === 0 && tampil.length > 1 && !diSampah ? (
+          <Segmen
+            className="ml-auto"
+            label="Urutkan"
+            nilai={urutan}
+            onUbah={setUrutan}
+            pilihan={pilihanUrutan}
+          />
+        ) : null}
+      </div>
+    );
+  };
   const isi =
     gambar === null ? (
       <RangkaGaleri />
@@ -431,15 +498,9 @@ export function Galeri({ pilih }: { pilih?: ModePilih }) {
           </div>
         )}
         <ul className="grid grid-cols-2 gap-x-3.5 gap-y-5 @2xl:grid-cols-4 @2xl:gap-x-5">
-          {[...albumGaleri.map((id) => ({ id, nama: id })), ...daftarAlbum].map(({ id, nama }) => (
-            <li key={id}>
-              <TumpukanAlbum
-                gambar={saringGaleri(semua, id)}
-                id={id}
-                nama={nama}
-                onBuka={() => bukaAlbum(id)}
-                sudah={ditumpuk}
-              />
+          {tumpukan.map((a) => (
+            <li key={a.id}>
+              <TumpukanAlbum {...a} onBuka={bukaTumpukan} />
             </li>
           ))}
           {!pilih && daftarAlbum.length % 4 > 0 ? (
@@ -485,10 +546,7 @@ export function Galeri({ pilih }: { pilih?: ModePilih }) {
           }`}
         >
           {memuat}
-          <AnimatePresence mode="popLayout">
-            {/* Gambar yang sudah ada di tumpukan terbang dari sana, bukan dari petaknya. */}
-            {semua.slice(0, TERBARU).map((g, i) => ubin(g, i + 4, !ditumpuk.has(g.src)))}
-          </AnimatePresence>
+          {semua.slice(0, TERBARU).map((g) => ubin(g))}
           {sedikit ? (
             <li
               className="@container/unggah col-[span_var(--sempit)] @2xl:col-[span_var(--lebar)]"
@@ -500,69 +558,28 @@ export function Galeri({ pilih }: { pilih?: ModePilih }) {
         </ul>
       </>
     ) : tampil.length + sibuk > 0 ? (
-      <>
-        {kelompok.map(({ judul, isi: anggota }, k) => {
-          const mulai = letak;
-          letak += anggota.length;
-          if (mulai >= batas) return null;
-          return (
-            <section aria-label={judul} className={k ? "mt-7" : ""} key={judul}>
-              {judul || (k === 0 && !diSampah) ? (
-                <div className="mb-2.5 flex min-h-8 flex-wrap items-center gap-x-2.5 gap-y-2">
-                  <h2 className="text-sm leading-6 font-semibold text-ink">{judul}</h2>
-                  {judul && kelompok.length > 1 ? (
-                    <span className="text-[13px] text-muted tabular-nums">{anggota.length}</span>
-                  ) : null}
-                  {memilih && !pilih && judul && kelompok.length > 1 ? (
-                    <button
-                      className={gayaTautan}
-                      onClick={() => tandaiSemua(anggota)}
-                      type="button"
-                    >
-                      {anggota.every((g) => dipilih.includes(g.src)) ? "Lepas" : "Pilih"}
-                      <span className="sr-only"> semua dari {judul}</span>
-                    </button>
-                  ) : null}
-                  {k === 0 && tampil.length > 1 && !diSampah ? (
-                    <Segmen
-                      className="ml-auto"
-                      label="Urutkan"
-                      nilai={urutan}
-                      onUbah={(u) => {
-                        setUrutan(u);
-                        setBatas(SEKALI_MUAT);
-                      }}
-                      pilihan={pilihanUrutan}
-                    />
-                  ) : null}
-                </div>
-              ) : null}
-              <ul className={`grid gap-1.5 @2xl:gap-2.5 ${kolomDaftar}`}>
-                {k === 0 ? memuat : null}
-                <AnimatePresence mode="popLayout">
-                  {anggota.slice(0, batas - mulai).map((g, i) => ubin(g, mulai + i))}
-                </AnimatePresence>
-                {albumBuatan(album) && !memilih && tampil.length < 8 && k === kelompok.length - 1 ? (
-                  <li
-                    className="@container/unggah col-[span_var(--sempit)] flex min-h-24 @2xl:col-[span_var(--lebar)]"
-                    style={
-                      {
-                        "--sempit": 2 - (anggota.length % 2),
-                        "--lebar": 4 - (anggota.length % 4),
-                      } as CSSProperties
-                    }
-                  >
-                    {areaUnggah}
-                  </li>
-                ) : null}
-              </ul>
-            </section>
-          );
-        })}
-        {tampil.length > batas ? (
-          <MuatLagi key={batas} onTampak={() => setBatas(batas + SEKALI_MUAT)} />
-        ) : null}
-      </>
+      <DaftarUbin
+        akhir={
+          albumBuatan(album) && !memilih && tampil.length < 8 ? (
+            <li
+              className="@container/unggah col-[span_var(--sempit)] flex min-h-24 @2xl:col-[span_var(--lebar)]"
+              style={
+                {
+                  "--sempit": 2 - ((kelompok.at(-1)?.isi.length ?? 0) % 2),
+                  "--lebar": 4 - ((kelompok.at(-1)?.isi.length ?? 0) % 4),
+                } as CSSProperties
+              }
+            >
+              {areaUnggah}
+            </li>
+          ) : null
+        }
+        kelompok={kelompok}
+        kepala={kepalaKelompok}
+        kolom={kolomDaftar}
+        muat={memuat}
+        ubin={ubin}
+      />
     ) : (
       <div className="m-auto grid justify-items-center py-16 text-center">
         {cari.trim() ? null : (
@@ -626,7 +643,6 @@ export function Galeri({ pilih }: { pilih?: ModePilih }) {
 
   return (
     <MotionConfig reducedMotion="user" transition={luncur}>
-      <LayoutGroup>
         <div
           className={`relative flex flex-col ${
             pilih ? "min-h-0 flex-1" : "min-h-[calc(100dvh-57px)] px-5 pt-4 md:min-h-[calc(100dvh-8px)] sm:px-6"
@@ -687,7 +703,6 @@ export function Galeri({ pilih }: { pilih?: ModePilih }) {
                   className={`h-8 w-full rounded-full border border-[#d8d8d8] bg-white pr-3 pl-9 text-[13px] text-ink placeholder:text-[#707070] max-md:h-10 max-md:text-base [&::-webkit-search-cancel-button]:cursor-pointer ${gayaFokus}`}
                   onChange={(e) => {
                     setCari(e.target.value);
-                    setBatas(SEKALI_MUAT);
                   }}
                   placeholder="Cari gambar"
                   type="search"
@@ -702,7 +717,7 @@ export function Galeri({ pilih }: { pilih?: ModePilih }) {
                 onClick={() => tandaiSemua(tampil)}
                 type="button"
               >
-                {tampil.every((g) => dipilih.includes(g.src)) ? "Lepas semua" : "Pilih semua"}
+                {semuaTerpilih(tampil) ? "Lepas semua" : "Pilih semua"}
               </button>
             ) : null}
             {diSampah && sampah.length > 0 ? (
@@ -806,16 +821,21 @@ export function Galeri({ pilih }: { pilih?: ModePilih }) {
           ) : null}
 
           {pilih ? (
-            <motion.div
-              className="@container flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4 pt-1 pb-6 md:px-6"
-              layoutScroll
-              ref={gulir}
+            <div
+              className="@container relative flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4 pt-1 pb-6 md:px-6"
+              ref={wadah}
             >
-              {isi}
+              <Luncuran susunan={susunan} tampilan={tampilan} wadah={wadah}>
+                {isi}
+              </Luncuran>
               {bilah ? <div className="h-16 shrink-0" /> : null}
-            </motion.div>
+            </div>
           ) : (
-            <div className="@container flex flex-1 flex-col pb-6">{isi}</div>
+            <div className="@container relative flex flex-1 flex-col pb-6" ref={wadah}>
+              <Luncuran susunan={susunan} tampilan={tampilan} wadah={wadah}>
+                {isi}
+              </Luncuran>
+            </div>
           )}
 
           <AnimatePresence>
@@ -969,7 +989,7 @@ export function Galeri({ pilih }: { pilih?: ModePilih }) {
             onGeser={(n) => {
               const k = tampil.findIndex((g) => g.src === lihat?.src);
               const ke = tampil[(k + n + tampil.length) % tampil.length];
-              if (lihat && ke) setLihat({ ...lihat, src: ke.src });
+              if (lihat && ke) setLihat({ ...lihat, src: ke.src, petak: undefined });
             }}
             onHapus={(g) => void buang([g])}
             onNama={galeri.gantiNama}
@@ -978,160 +998,36 @@ export function Galeri({ pilih }: { pilih?: ModePilih }) {
               const { src } = await galeri.simpanPotongan(g, hasil);
               rasio.current.set(src, bitmap.width / bitmap.height);
               bitmap.close();
-              setLihat((kini) => kini && { ...kini, src });
+              setLihat((kini) => kini && { ...kini, src, petak: undefined });
               beriKabar("Tersimpan sebagai gambar baru");
             }}
-            onTutup={() => setLihat(null)}
+            onTutup={tutup}
             onUnduh={(g) => void unduh([g])}
+            petak={lihat?.petak}
             rasio={rasio.current}
             siapkan={galeri.siapkan}
             tepi={lihat?.tepi}
           />
         )}
-      </LayoutGroup>
     </MotionConfig>
   );
 }
 
-function Ubin({
-  g,
-  i,
-  nomor,
-  memilih,
-  pemilih,
-  melayang,
-  sisa,
-  susunan,
-  onTekan,
-  onTandai,
-  onHapus,
-  onRasio,
-  ref,
-}: {
-  g: GambarGaleri;
-  i: number;
-  nomor: number;
-  memilih: boolean;
-  pemilih?: { banyak: boolean };
-  melayang: boolean;
-  /** Hari sebelum terhapus selamanya, hanya di tempat sampah. */
-  sisa?: number;
-  susunan: string;
-  onTekan: () => void;
-  onTandai: () => void;
-  onHapus: () => void;
-  onRasio: (rasio: number) => void;
-  ref?: React.Ref<HTMLLIElement>;
-}) {
-  const terpilih = nomor > 0;
-  const bulat =
-    "absolute top-2 grid size-7 place-items-center rounded-full shadow-[0_1px_4px_rgba(0,0,0,0.2)] transition-[opacity,scale,background-color,color] duration-150 motion-reduce:transition-none";
-  const saatDisorot =
-    "pointer-fine:scale-80 pointer-fine:opacity-0 group-hover/ubin:scale-100 group-hover/ubin:opacity-100 focus-visible:scale-100 focus-visible:opacity-100";
-  const tanda = (
-    <span
-      aria-hidden="true"
-      className={`${bulat} left-2 text-xs font-semibold tabular-nums ${
-        terpilih
-          ? "bg-accent text-white"
-          : `bg-white/95 text-[#8a8a8a] ${memilih && !pemilih ? "" : saatDisorot}`
-      } ${!memilih || (pemilih && !terpilih) ? "pointer-coarse:hidden" : ""}`}
-    >
-      {terpilih && pemilih?.banyak ? (
-        nomor
-      ) : (
-        <HugeiconsIcon icon={Tick02Icon} size={15} strokeWidth={2} />
-      )}
-    </span>
-  );
-  return (
-    <motion.li
-      animate={{ opacity: 1, scale: 1 }}
-      className="group/ubin relative aspect-square min-w-0"
-      exit={{ opacity: 0, scale: 0.5, transition: { duration: 0.2 } }}
-      // Petak tambahan dimuat di bawah layar, jadi animasi masuknya tidak pernah terlihat.
-      initial={i < SEKALI_MUAT && { opacity: 0, scale: 0.86 }}
-      layoutDependency={susunan}
-      layoutId={melayang ? `gambar-${g.src}` : undefined}
-      ref={ref}
-      transition={{ ...luncur, delay: Math.min(i, 20) * 0.012, layout: luncur }}
-    >
-      <button
-        aria-label={g.nama}
-        aria-pressed={memilih ? terpilih : undefined}
-        className={`relative block size-full cursor-pointer overflow-hidden rounded-[14px] bg-[#f1f1f1] p-0 ${gayaFokus}`}
-        onClick={onTekan}
-        type="button"
-      >
-        <IsiGambar
-          className="transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/ubin:scale-[1.035] motion-reduce:transition-none"
-          g={g}
-          onRasio={onRasio}
-          sizes="200px"
-        />
-        <span
-          className={`pointer-events-none absolute inset-0 rounded-[14px] transition-shadow duration-200 motion-reduce:transition-none ${
-            terpilih ? "shadow-[inset_0_0_0_3px_#35684a,inset_0_0_0_5px_#fff]" : ""
-          }`}
-        />
-        {sisa === undefined ? (
-          <span className="pointer-events-none absolute bottom-2 left-2 max-w-[calc(100%-16px)] translate-y-1.5 truncate rounded-full bg-white/95 px-2.5 py-0.5 text-xs leading-[18px] font-medium text-ink opacity-0 transition-[opacity,translate] duration-200 group-hover/ubin:translate-y-0 group-hover/ubin:opacity-100 pointer-coarse:hidden motion-reduce:transition-none">
-            {g.nama}
-          </span>
-        ) : (
-          <span className="pointer-events-none absolute bottom-2 left-2 rounded-full bg-white/95 px-2.5 py-0.5 text-xs leading-[18px] font-medium text-ink tabular-nums">
-            {sisa} hari lagi
-          </span>
-        )}
-      </button>
-      {pemilih || memilih ? (
-        <span className="pointer-events-none">{tanda}</span>
-      ) : (
-        <button
-          aria-label={`Pilih ${g.nama}`}
-          className={`group/tanda absolute top-2 left-2 size-7 cursor-pointer rounded-full ${saatDisorot} pointer-coarse:hidden ${gayaFokus}`}
-          onClick={onTandai}
-          type="button"
-        >
-          <span
-            aria-hidden="true"
-            className="grid size-7 place-items-center rounded-full bg-white/95 text-[#8a8a8a] shadow-[0_1px_4px_rgba(0,0,0,0.2)] transition-colors group-hover/tanda:text-accent"
-          >
-            <HugeiconsIcon icon={Tick02Icon} size={15} strokeWidth={2} />
-          </span>
-        </button>
-      )}
-      {memilih && !pemilih ? null : (
-        <button
-          aria-label={`Hapus ${g.nama}`}
-          className={`${bulat} ${saatDisorot} right-2 cursor-pointer bg-white/95 text-[#8f2b2b] before:absolute before:-inset-2 hover:bg-[#b93434] hover:text-white ${gayaFokus} ${pemilih ? "" : "pointer-coarse:hidden"}`}
-          onClick={onHapus}
-          title="Hapus"
-          type="button"
-        >
-          <HugeiconsIcon aria-hidden="true" icon={Delete02Icon} size={15} strokeWidth={1.6} />
-        </button>
-      )}
-    </motion.li>
-  );
-}
-
 /** Tiga gambar terbaru bertumpuk, dan menyebar saat disorot. */
-function TumpukanAlbum({
+const TumpukanAlbum = memo(function TumpukanAlbum({
   id,
   nama,
-  gambar,
-  sudah,
+  jumlah,
+  atas,
   onBuka,
 }: {
   id: (typeof albumGaleri)[number] | IdAlbum;
   nama: string;
-  gambar: GambarGaleri[];
-  /** Gambar yang sudah tampil di tumpukan sebelumnya, karena satu gambar bisa di dua album. */
-  sudah: Set<string>;
-  onBuka: () => void;
+  jumlah: number;
+  /** Paling banyak tiga gambar. Yang terakhir berada paling atas. */
+  atas: GambarGaleri[];
+  onBuka: (id: Album) => void;
 }) {
-  const atas = gambar.slice(0, 3).reverse();
   const keterangan = (
     <span className="flex items-center gap-2 px-[9%]">
       <HugeiconsIcon
@@ -1143,7 +1039,7 @@ function TumpukanAlbum({
       />
       <span className="min-w-0 truncate text-sm leading-5 font-semibold text-ink">{nama}</span>
       <span className="ml-auto shrink-0 text-[13px] leading-5 text-muted tabular-nums">
-        {gambar.length}<span className="sr-only"> gambar</span>
+        {jumlah}<span className="sr-only"> gambar</span>
       </span>
     </span>
   );
@@ -1154,7 +1050,7 @@ function TumpukanAlbum({
       <Wadah
         className={`group/kipas block w-full text-left ${albumBuatan(id) ? `cursor-pointer rounded-2xl ${gayaFokus}` : ""}`}
         data-album={id}
-        {...(albumBuatan(id) ? { onClick: onBuka, type: "button" } : {})}
+        {...(albumBuatan(id) ? { onClick: () => onBuka(id), type: "button" } : {})}
       >
         <span className="relative mb-2.5 block aspect-[1.08] @6xl:aspect-[1.3]">
           <span className="absolute inset-x-[9%] top-[11%] bottom-[3%] grid place-items-center overflow-hidden rounded-2xl bg-[#f5f5f5]">
@@ -1169,23 +1065,21 @@ function TumpukanAlbum({
     <motion.button
       className={`block w-full cursor-pointer rounded-2xl text-left ${gayaFokus}`}
       data-album={id}
-      onClick={onBuka}
+      onClick={() => onBuka(id)}
       type="button"
       whileHover="sebar"
     >
       <span className="relative mb-2.5 block aspect-[1.08] @6xl:aspect-[1.3]">
         {atas.map((g, j) => {
           const n = [-1, 1, 0][j + 3 - atas.length]!;
-          const pertama = !sudah.has(g.src);
-          sudah.add(g.src);
           return (
             <motion.span
               animate={{ opacity: 1, scale: n ? 0.95 : 1, rotate: n * 4, x: n * 9, y: n ? -5 : 0 }}
               className="absolute inset-x-[9%] top-[11%] bottom-[3%] overflow-hidden rounded-2xl bg-[#f1f1f1] shadow-[0_0_0_3px_#fff,0_4px_14px_rgba(0,0,0,0.13)]"
+              data-tumpuk={idUbin(g)}
               initial={{ opacity: 0, scale: 0.86, rotate: 0, x: 0, y: 14 }}
               key={g.src}
-              layoutId={pertama ? `gambar-${g.src}` : undefined}
-              transition={{ ...pegas, layout: luncur }}
+              transition={pegas}
               // Yang belakang naik sambil menyebar, supaya sudutnya tidak menutupi judul.
               variants={{ sebar: { rotate: n * 7, x: n * 20, y: n ? -17 : 0 } }}
             >
@@ -1197,7 +1091,7 @@ function TumpukanAlbum({
       {keterangan}
     </motion.button>
   );
-}
+});
 
 function NamaAlbum({ nama: awal, onNama }: { nama: string; onNama: (nama: string) => void }) {
   const [nama, setNama] = useState(awal);
@@ -1219,27 +1113,6 @@ function NamaAlbum({ nama: awal, onNama }: { nama: string; onNama: (nama: string
       value={nama}
     />
   );
-}
-
-/** Menambah petak sebelum guliran sampai di akhir daftar. */
-function MuatLagi({ onTampak }: { onTampak: () => void }) {
-  const tanda = useRef<HTMLDivElement>(null);
-  const tampak = useRef(onTampak);
-  useEffect(() => {
-    tampak.current = onTampak;
-  });
-  useEffect(() => {
-    const el = tanda.current!;
-    let wadah = el.parentElement;
-    while (wadah && !/auto|scroll/.test(getComputedStyle(wadah).overflowY)) wadah = wadah.parentElement;
-    const pengamat = new IntersectionObserver(
-      ([e]) => e?.isIntersecting && tampak.current(),
-      { root: wadah, rootMargin: "800px" },
-    );
-    pengamat.observe(el);
-    return () => pengamat.disconnect();
-  }, []);
-  return <div aria-hidden="true" className="h-px" ref={tanda} />;
 }
 
 function GaleriKosong({ onUnggah }: { onUnggah: () => void }) {

@@ -15,10 +15,11 @@ import {
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AnimatePresence, motion } from "motion/react";
-import { useState, type CSSProperties } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { gayaTombolIkon } from "../components/bagian-formulir";
 import { tanggalUnggah, type AlbumBuatan, type GambarGaleri, type IdAlbum } from "./galeri";
 import { IsiGambar } from "./isi-gambar";
+import { terbangDariPetak } from "./luncuran";
 import { PakaiUntuk } from "./pakai-untuk";
 import { PilihAlbum } from "./pilih-album";
 import { PotongGambar } from "./potong-gambar";
@@ -39,6 +40,7 @@ export function LihatGambar({
   gambar,
   album,
   tepi,
+  petak,
   rasio,
   onGeser,
   onTutup,
@@ -54,6 +56,8 @@ export function LihatGambar({
   gambar: GambarGaleri | undefined;
   album: readonly AlbumBuatan[];
   tepi: CSSProperties | undefined;
+  /** Tempat petaknya saat ditekan, asal gambar besarnya melayang. */
+  petak: DOMRect | undefined;
   rasio: Map<string, number>;
   onGeser: (arah: number) => void;
   onTutup: () => void;
@@ -113,17 +117,9 @@ export function LihatGambar({
               ) : (
                 <>
                   <div className="relative grid min-h-0 min-w-0 place-items-center overflow-hidden bg-[#f5f5f5] p-4 [--tinggi:38dvh] md:px-16 md:py-8 md:[--tinggi:calc(100dvh-90px)]">
-                    <motion.div
-                      className="relative overflow-hidden rounded-[14px] bg-[#ebebeb]"
-                      key={gambar.src}
-                      layoutId={`gambar-${gambar.src}`}
-                      style={{
-                        aspectRatio: rasio.get(gambar.src) ?? 1,
-                        width: `min(100%, calc(var(--tinggi) * ${rasio.get(gambar.src) ?? 1}))`,
-                      }}
-                    >
+                    <Panggung key={gambar.src} petak={petak} rasio={rasio.get(gambar.src) ?? 1}>
                       <IsiGambar alt={gambar.nama} g={gambar} penuh sizes="900px" />
-                    </motion.div>
+                    </Panggung>
                     <button
                       aria-label="Gambar sebelumnya"
                       className={`${panah} left-3 ${gayaFokus}`}
@@ -243,6 +239,34 @@ export function LihatGambar({
         ) : null}
       </AnimatePresence>
     </Dialog.Root>
+  );
+}
+
+function Panggung({
+  petak,
+  rasio,
+  children,
+}: {
+  petak: DOMRect | undefined;
+  rasio: number;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (petak) terbangDariPetak(ref.current!, petak);
+    else ref.current!.animate([{ opacity: 0 }, { opacity: 1 }], 200);
+    // Hanya saat gambarnya mulai tampil.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return (
+    <div
+      className="relative overflow-hidden rounded-[14px] bg-[#ebebeb]"
+      data-panggung=""
+      ref={ref}
+      style={{ aspectRatio: rasio, width: `min(100%, calc(var(--tinggi) * ${rasio}))` }}
+    >
+      {children}
+    </div>
   );
 }
 

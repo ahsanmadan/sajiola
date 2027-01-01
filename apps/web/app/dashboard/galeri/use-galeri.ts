@@ -145,7 +145,12 @@ export function useGaleri(terpasang: readonly string[] = []) {
   }
   function ganti(baru: readonly BerkasTersimpan[]) {
     const peta = new Map(baru.map((b) => [b.kunci, b]));
-    ubahBerkas((kini) => kini.map((b) => ({ ...b, ...peta.get(b.kunci) })));
+    ubahBerkas((kini) =>
+      kini.map((b) => {
+        const isi = peta.get(b.kunci);
+        return isi ? { ...b, ...isi } : b;
+      }),
+    );
   }
 
   useEffect(() => {
@@ -154,6 +159,7 @@ export function useGaleri(terpasang: readonly string[] = []) {
     /** Gambar lama belum punya versi kecil dan sidik. Dibuat sekali di belakang layar. */
     async function lengkapi() {
       let siap: BerkasTersimpan[] = [];
+      let akhir = 0;
       for (const b of terkini.current.filter((x) => !x.kecil)) {
         if (batal) return;
         try {
@@ -170,9 +176,11 @@ export function useGaleri(terpasang: readonly string[] = []) {
         } catch {
           // Petaknya tetap memakai gambar ukuran penuh.
         }
-        if (siap.length >= 8 && !batal) {
+        // Paling sering sekali sedetik, karena tiap perubahan menyusun ulang seluruh galeri.
+        if (siap.length > 0 && performance.now() - akhir > 1000 && !batal) {
           ganti(siap);
           siap = [];
+          akhir = performance.now();
         }
       }
       if (siap.length > 0 && !batal) ganti(siap);
@@ -207,7 +215,7 @@ export function useGaleri(terpasang: readonly string[] = []) {
         isi = isi.map((b) => diselamatkan.get(b.kunci) ?? b);
         const lewat = isi.filter((b) => b.dibuang && sisaHari(b.dibuang) === 0);
         if (lewat.length > 0) {
-          isi = isi.filter((b) => !lewat.includes(b));
+          isi = isi.filter((b) => !b.dibuang || sisaHari(b.dibuang) > 0);
           await musnahkanBerkas(lewat, new Set([...dijaga, ...isi.flatMap(alamatGambar)]));
         }
       } catch {
@@ -291,8 +299,9 @@ export function useGaleri(terpasang: readonly string[] = []) {
   /** Ke tempat sampah. Gambar yang masih dipakai dilewati. */
   async function buang(pilihan: readonly GambarGaleri[]) {
     const dijaga = yangDijaga();
-    const ditahan = pilihan.filter((g) => alamatGambar(g).some((a) => dijaga.has(a)));
-    const dihapus = pilihan.filter((g) => !ditahan.includes(g));
+    const dipakai = (g: GambarGaleri) => alamatGambar(g).some((a) => dijaga.has(a));
+    const ditahan = pilihan.filter(dipakai);
+    const dihapus = pilihan.filter((g) => !dipakai(g));
     const dibuang = Date.now();
     ganti(await ubahDiGaleri(dihapus.flatMap((g) => g.kunci), (b) => ({ ...b, dibuang })));
     return { dihapus, ditahan, urungkan: () => pulihkan(dihapus) };
@@ -302,9 +311,9 @@ export function useGaleri(terpasang: readonly string[] = []) {
   async function musnahkan(pilihan: readonly GambarGaleri[]) {
     const kunci = new Set(pilihan.flatMap((g) => g.kunci));
     const target = terkini.current.filter((b) => b.dibuang && kunci.has(b.kunci));
-    const sisa = terkini.current.filter((b) => !target.includes(b));
+    const sisa = terkini.current.filter((b) => !b.dibuang || !kunci.has(b.kunci));
     await musnahkanBerkas(target, new Set([...yangDijaga(), ...sisa.flatMap(alamatGambar)]));
-    ubahBerkas((kini) => kini.filter((b) => !target.includes(b) && !kunci.has(b.kunci)));
+    ubahBerkas((kini) => kini.filter((b) => !kunci.has(b.kunci)));
   }
 
   async function gantiNama(g: GambarGaleri, nama: string) {

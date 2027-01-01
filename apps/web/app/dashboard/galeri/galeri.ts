@@ -110,6 +110,7 @@ export function saringGaleri(gambar: readonly GambarGaleri[], album: Album, cari
     ) {
       return false;
     }
+    if (kata.length === 0) return true;
     const teks = [g.nama, ...g.pakai.flatMap((p) => [p.tempat, p.nama])]
       .join(" ")
       .toLocaleLowerCase("id-ID");
@@ -117,10 +118,14 @@ export function saringGaleri(gambar: readonly GambarGaleri[], album: Album, cari
   });
 }
 
+// Dibuat sekali, karena menyiapkannya untuk tiap gambar terasa berat di galeri besar.
+const abjad = new Intl.Collator("id-ID", { numeric: true });
+const bulan = new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric" });
+
 /** Gambar tanpa tanggal selalu di belakang. */
 export function urutGaleri(gambar: readonly GambarGaleri[], urutan: Urutan) {
   return [...gambar].sort((a, b) => {
-    if (urutan === "nama") return a.nama.localeCompare(b.nama, "id-ID", { numeric: true });
+    if (urutan === "nama") return abjad.compare(a.nama, b.nama);
     if (!a.dibuat || !b.dibuat) return Number(!a.dibuat) - Number(!b.dibuat);
     return urutan === "baru" ? b.dibuat - a.dibuat : a.dibuat - b.dibuat;
   });
@@ -138,7 +143,7 @@ export function kelompokTanggal(gambar: readonly GambarGaleri[], kini = new Date
         ? "Hari ini"
         : selisih === 1
           ? "Kemarin"
-          : t.toLocaleDateString("id-ID", { month: "long", year: "numeric" });
+          : bulan.format(t);
     const akhir = hasil.at(-1);
     if (akhir?.judul === judul) akhir.isi.push(g);
     else hasil.push({ judul, isi: [g] });
