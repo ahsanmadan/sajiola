@@ -6,6 +6,7 @@ import {
   useSidebar,
 } from "@animate-ui/react/primitives/sidebar";
 import {
+  Album02Icon,
   ChartLineData01Icon,
   Home01Icon,
   Notification03Icon,
@@ -43,6 +44,7 @@ const navItems = [
   { href: "/dashboard/pesanan", label: "Pesanan", icon: ShoppingBag01Icon },
   { href: "/dashboard/langganan", label: "Langganan", icon: RepeatIcon },
   { href: "/dashboard/menu", label: "Menu dan Porsi", icon: RiceBowl01Icon },
+  { href: "/dashboard/galeri", label: "Galeri", icon: Album02Icon },
   { href: "/dashboard/pelanggan", label: "Pelanggan", icon: UserGroupIcon },
   { href: "/dashboard/laporan", label: "Laporan", icon: ChartLineData01Icon },
 ];

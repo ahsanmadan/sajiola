@@ -35,6 +35,7 @@ import { useMenuCatalog, type MenuCollectionCondition, type MenuCollectionRecord
 import { KapsulSimpan } from "../components/kapsul-simpan";
 import { Segmen } from "../components/segmen";
 import { RangkaFormulir } from "../components/rangka";
+import { PilihGambar } from "../galeri/pilih-gambar";
 
 const MenuDescriptionEditor = dynamic(() => import("./menu-description-editor"), {
   ssr: false,
@@ -140,7 +141,7 @@ export function MenuCollectionForm({ collectionId }: { collectionId?: string }) 
   const [initialized, setInitialized] = useState(false);
   const [missing, setMissing] = useState(false);
   const [titleError, setTitleError] = useState("");
-  const [imageError, setImageError] = useState("");
+  const [pilihBuka, setPilihBuka] = useState(false);
   const { buka: menuPickerOpen, pemicu: tombolMenu, bukaLayar, tutupLayar } = useLayarPenuh();
   const [seoEditing, setSeoEditing] = useState(false);
   const [itemView, setItemView] = useState<"grid" | "list">("grid");
@@ -266,30 +267,6 @@ export function MenuCollectionForm({ collectionId }: { collectionId?: string }) 
     ]);
   }
 
-  function readImage(file?: File) {
-    if (!file) return;
-    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
-      setImageError("Gunakan gambar PNG, JPG, atau WebP.");
-      return;
-    }
-    if (file.size > 400 * 1024) {
-      setImageError("Ukuran gambar maksimal 400 KB.");
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      const imageDataUrl = typeof reader.result === "string" ? reader.result : undefined;
-      if (!imageDataUrl) {
-        setImageError("Gambar tidak dapat dibaca.");
-        return;
-      }
-      setImageError("");
-      setFields((current) => ({ ...current, imageDataUrl }));
-    };
-    reader.onerror = () => setImageError("Gambar tidak dapat dibaca.");
-    reader.readAsDataURL(file);
-  }
-
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const title = fields.title.trim();
@@ -360,7 +337,6 @@ export function MenuCollectionForm({ collectionId }: { collectionId?: string }) 
           setFields(initialFields);
           setSelectedMenuIds(initialSelectedMenuIds);
           setTitleError("");
-          setImageError("");
         }}
         tampil={dirty}
       />
@@ -516,9 +492,12 @@ export function MenuCollectionForm({ collectionId }: { collectionId?: string }) 
         <div className="grid min-w-0 grid-cols-1 content-start gap-4">
           <section aria-label="Informasi koleksi" className="grid grid-cols-1 gap-4 sm:grid-cols-[128px_minmax(0,1fr)]">
             <div>
-              <label
-                className="grid aspect-square cursor-pointer place-items-center overflow-hidden rounded-[18px] border border-line bg-[#fafafa] text-center text-xs text-muted hover:bg-[#f5f5f5] focus-within:outline-2 focus-within:outline-accent"
-                htmlFor="collection-image"
+              <button
+                aria-haspopup="dialog"
+                aria-label={fields.imageDataUrl ? "Ganti gambar koleksi" : undefined}
+                className="grid aspect-square w-full cursor-pointer place-items-center overflow-hidden rounded-[18px] border border-line bg-[#fafafa] text-center text-xs text-muted hover:bg-[#f5f5f5] focus-visible:outline-2 focus-visible:outline-accent"
+                onClick={() => setPilihBuka(true)}
+                type="button"
               >
                 {fields.imageDataUrl ? (
                   <Image
@@ -535,16 +514,17 @@ export function MenuCollectionForm({ collectionId }: { collectionId?: string }) 
                     Tambah gambar
                   </span>
                 )}
-              </label>
-              <input
-                accept="image/png,image/jpeg,image/webp"
-                className="sr-only"
-                id="collection-image"
-                onChange={(event) => {
-                  readImage(event.target.files?.[0]);
-                  event.currentTarget.value = "";
+              </button>
+              <PilihGambar
+                bentuk="data"
+                buka={pilihBuka}
+                maks={1}
+                onSelesai={([gambar]) => {
+                  update("imageDataUrl", gambar?.src);
+                  setPilihBuka(false);
                 }}
-                type="file"
+                onTutup={() => setPilihBuka(false)}
+                terpasang={fields.imageDataUrl ? [fields.imageDataUrl] : []}
               />
               {fields.imageDataUrl ? (
                 <button
@@ -556,7 +536,6 @@ export function MenuCollectionForm({ collectionId }: { collectionId?: string }) 
                   Hapus gambar
                 </button>
               ) : null}
-              {imageError ? <p className="mt-1 text-xs text-[#a33535]" role="alert">{imageError}</p> : null}
             </div>
             <div className="min-w-0">
               <label className="block text-[13px] leading-5 font-medium text-[#606060]" htmlFor="collection-title">

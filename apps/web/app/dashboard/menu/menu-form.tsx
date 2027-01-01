@@ -46,9 +46,9 @@ import {
   type StockAdjustment,
   type MenuImage,
 } from "./menu-catalog";
-import { simpanKePustaka } from "../../_pelanggan/gambar";
+import { simpanKeGaleri } from "../../_pelanggan/gambar";
 import { maxPhotos, MenuPhotos, readPhotos } from "./menu-photos";
-import { PilihFoto } from "./pilih-foto";
+import { PilihGambar } from "../galeri/pilih-gambar";
 import { KapsulSimpan } from "../components/kapsul-simpan";
 import { RangkaFormulir } from "../components/rangka";
 
@@ -753,9 +753,11 @@ export function MenuForm({ menuId }: { menuId?: string }) {
     setFields((current) => ({ ...current, photos: [...current.photos, ...photos].slice(0, maxPhotos) }));
     setPhotoBusy((count) => count - chosen.length);
     setImageError(error || (files.length > room ? `Maksimal ${maxPhotos} foto.` : ""));
-    // Fotonya sudah terpasang di formulir, jadi gagal masuk pustaka tidak perlu menghentikan apa pun.
+    // Fotonya sudah terpasang di formulir, jadi gagal masuk galeri tidak perlu menghentikan apa pun.
     const kini = Date.now();
-    simpanKePustaka(photos.map((p, i) => ({ src: p.src, nama: p.name, dibuat: kini + i }))).catch(() => {});
+    photos.forEach((p, i) => {
+      simpanKeGaleri({ src: p.src, nama: p.name, dibuat: kini + i }).catch(() => {});
+    });
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -3187,16 +3189,23 @@ export function MenuForm({ menuId }: { menuId?: string }) {
 
       </form>
 
-      <PilihFoto
+      <PilihGambar
+        bentuk="data"
         buka={pilihFotoBuka}
-        foto={fields.photos}
-        menus={menus}
-        onSelesai={(photos) => {
-          update("photos", photos);
+        maks={maxPhotos}
+        onSelesai={(gambar) => {
+          update(
+            "photos",
+            gambar.map(
+              ({ src, nama }) =>
+                fields.photos.find((p) => p.src === src) ?? { src, name: nama, alt: "" },
+            ),
+          );
           setImageError("");
           setPilihFotoBuka(false);
         }}
         onTutup={() => setPilihFotoBuka(false)}
+        terpasang={fields.photos.map((p) => p.src)}
       />
         <PanelSamping
           buka={historyOpen}

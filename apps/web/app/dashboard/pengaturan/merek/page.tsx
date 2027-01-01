@@ -11,14 +11,13 @@ import {
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AnimatePresence, motion } from "motion/react";
 import Image from "next/image";
-import { useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { toast } from "sonner";
-import { jenisGambar, simpanGambar } from "@/app/_pelanggan/gambar";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { kontras, turunkanWarna } from "@/app/_pelanggan/warna";
 import { nomorWa } from "@/app/toko/bagian/kontak-toko";
 import { batasAturan, muatAturan, simpanAturan } from "../../../_usaha/aturan-usaha";
 import { ID_USAHA } from "../../../_usaha/pengaturan-usaha";
 import { Segmen } from "../../components/segmen";
+import { PilihGambar } from "../../galeri/pilih-gambar";
 import { BilahSimpan } from "../../toko-online/bilah-simpan";
 import { muatIdentitas, simpanIdentitas } from "../../toko-online/data";
 import { HalamanPengaturan } from "../components/kerangka";
@@ -68,21 +67,7 @@ const terbaca = (latar: string) =>
 export default function PengaturanMerek() {
   const { isi, ubah, berubah, buang, selesai } = useDraf(muat);
   const [galat, setGalat] = useState<string | null>(null);
-  const [mengunggah, setMengunggah] = useState(false);
-  const berkas = useRef<HTMLInputElement>(null);
-
-  async function unggah(file: File | undefined) {
-    if (!file) return;
-    setMengunggah(true);
-    try {
-      ubah({ logo: await simpanGambar(file, 600) });
-    } catch {
-      toast.error("Logo belum terpasang. Pakai PNG, JPG, atau WebP sampai 10 MB.");
-    } finally {
-      setMengunggah(false);
-      if (berkas.current) berkas.current.value = "";
-    }
-  }
+  const [pilihBuka, setPilihBuka] = useState(false);
 
   function simpan() {
     if (!isi) return false;
@@ -114,8 +99,8 @@ export default function PengaturanMerek() {
                 />
                 <div>
                   <div className="flex flex-wrap gap-2">
-                    <TombolPil disabled={mengunggah} onClick={() => berkas.current?.click()}>
-                      {mengunggah ? "Memasang" : isi.logo ? "Ganti logo" : "Pasang logo"}
+                    <TombolPil onClick={() => setPilihBuka(true)}>
+                      {isi.logo ? "Ganti logo" : "Pasang logo"}
                     </TombolPil>
                     {isi.logo ? (
                       <TombolPil garis onClick={() => ubah({ logo: "" })}>
@@ -124,13 +109,16 @@ export default function PengaturanMerek() {
                     ) : null}
                   </div>
                   <p className="mt-1.5 text-[13px] leading-5 text-[#616161]">PNG, JPG, atau WebP</p>
-                  <input
-                    accept={jenisGambar.join(",")}
-                    aria-label="Berkas logo"
-                    className="hidden"
-                    onChange={(e) => void unggah(e.target.files?.[0])}
-                    ref={berkas}
-                    type="file"
+                  <PilihGambar
+                    bentuk="idb"
+                    buka={pilihBuka}
+                    maks={1}
+                    onSelesai={([gambar]) => {
+                      if (gambar) ubah({ logo: gambar.src });
+                      setPilihBuka(false);
+                    }}
+                    onTutup={() => setPilihBuka(false)}
+                    terpasang={isi.logo ? [isi.logo] : []}
                   />
                 </div>
               </div>

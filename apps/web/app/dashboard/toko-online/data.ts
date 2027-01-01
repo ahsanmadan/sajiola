@@ -6,7 +6,10 @@ import { ID_USAHA } from "../../_usaha/pengaturan-usaha";
 
 const contoh = cariToko(ID_USAHA)!.halaman;
 
-const halamanTerbit = () => muatSimpanan(ID_USAHA, contoh).terbit ?? contoh;
+/** Draf dan terbitan beranda toko. Hanya dipanggil di browser. */
+export const muatToko = () => muatSimpanan(ID_USAHA, contoh);
+
+const halamanTerbit = () => muatToko().terbit ?? contoh;
 
 /** Nama di kepala toko yang sedang terbit. Hanya dipanggil di browser. */
 export const namaToko = () => halamanTerbit().kepala.atur.nama ?? "Toko Anda";

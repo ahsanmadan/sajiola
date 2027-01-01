@@ -719,7 +719,7 @@ function readInventoryHistory(value: unknown): InventoryAdjustment[] | null {
   return entries;
 }
 
-function readCatalog(): ReadResult {
+export function readCatalog(): ReadResult {
   try {
     const raw = window.localStorage.getItem(storageKey);
     if (!raw) return { catalog: initialCatalog, writable: true, warning: "" };

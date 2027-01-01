@@ -16,10 +16,7 @@ import {
   type AksesToko,
 } from "@/app/_pelanggan/akses-toko";
 import {
-  BERKAS_MAKSIMAL,
   GambarToko,
-  jenisGambar,
-  simpanGambar,
 } from "@/app/_pelanggan/gambar";
 import {
   ID_USAHA,
@@ -36,6 +33,7 @@ import {
   type PreferensiToko,
 } from "../../../_usaha/preferensi-toko";
 import { DashboardPageHeading } from "../../components/dashboard-page-heading";
+import { PilihGambar } from "../../galeri/pilih-gambar";
 import { Kartu, Sakelar } from "../../pengaturan/components/potongan";
 import { BilahSimpan } from "../bilah-simpan";
 import { namaToko } from "../data";
@@ -124,20 +122,6 @@ export function Preferensi() {
     return true;
   }
 
-  async function pilihGambar(berkas: File | undefined) {
-    if (!berkas) return;
-    if (!jenisGambar.includes(berkas.type) || berkas.size > BERKAS_MAKSIMAL) {
-      toast.error("Pakai gambar PNG, JPG, atau WebP paling besar 10 MB.");
-      return;
-    }
-    try {
-      const gambarBagikan = await simpanGambar(berkas, 1200);
-      setIsi((kini) => kini && { ...kini, gambarBagikan });
-    } catch {
-      toast.error("Gambar belum tersimpan. Coba gambar lain.");
-    }
-  }
-
   return (
     <MotionConfig reducedMotion="user">
       {kepala}
@@ -221,7 +205,7 @@ export function Preferensi() {
               judul={isi.judulBagikan.trim() || toko.nama}
               keterangan={isi.deskripsiBagikan}
               onHapus={() => ubah({ gambarBagikan: "" })}
-              onPilih={(berkas) => void pilihGambar(berkas)}
+              onPilih={(gambarBagikan) => ubah({ gambarBagikan })}
             />
             <div className="grid content-start gap-2">
               <Isian
@@ -288,9 +272,10 @@ function PratinjauTautan({
   gambar: string;
   judul: string;
   keterangan: string;
-  onPilih: (berkas: File | undefined) => void;
+  onPilih: (gambar: string) => void;
   onHapus: () => void;
 }) {
+  const [buka, setBuka] = useState(false);
   const saatDisorot =
     "transition-[opacity,background-color,box-shadow] pointer-fine:opacity-0 group-hover/gambar:opacity-100 group-focus-within/gambar:opacity-100";
   return (
@@ -312,22 +297,27 @@ function PratinjauTautan({
             weight="light"
           />
         )}
-        <label
-          className={`absolute inset-0 flex cursor-pointer justify-center has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-[#101010] ${gambar ? "items-center" : "items-end pb-[16%]"}`}
+        <button
+          aria-haspopup="dialog"
+          className={`absolute inset-0 flex cursor-pointer justify-center focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#101010] ${gambar ? "items-center" : "items-end pb-[16%]"}`}
+          onClick={() => setBuka(true)}
+          type="button"
         >
           <span className={`${pilTerang} ${gambar ? saatDisorot : ""}`}>
             {gambar ? "Ganti gambar" : "Tambahkan gambar"}
           </span>
-          <input
-            accept={jenisGambar.join(",")}
-            className="sr-only"
-            onChange={(e) => {
-              onPilih(e.target.files?.[0]);
-              e.target.value = "";
-            }}
-            type="file"
-          />
-        </label>
+        </button>
+        <PilihGambar
+          bentuk="idb"
+          buka={buka}
+          maks={1}
+          onSelesai={([pilihan]) => {
+            if (pilihan) onPilih(pilihan.src);
+            setBuka(false);
+          }}
+          onTutup={() => setBuka(false)}
+          terpasang={gambar ? [gambar] : []}
+        />
         {gambar ? (
           <button
             className={`absolute top-2 right-2 ${pilTerang} ${saatDisorot}`}

@@ -3,7 +3,6 @@
 import Image, { type ImageProps } from "next/image";
 import { useEffect, useState } from "react";
 import { ID_USAHA } from "../_usaha/pengaturan-usaha";
-import type { BerkasFoto } from "../dashboard/menu/pustaka-foto";
 
 const NAMA_BASIS = "sajiola-gambar-toko";
 const LEMARI = "gambar";
@@ -73,24 +72,52 @@ export const ambilBlob = (nilai: string) =>
 export const hapusBlob = (nilai: string) =>
   jalankan("readwrite", (lemari) => lemari.delete(nilai.slice(4)));
 
-/* Pustaka foto menu, di lemari yang sama dengan awalan nama sendiri. */
-const AWALAN_PUSTAKA = `pustaka-menu:${ID_USAHA}:`;
+/** Mengembalikan gambar yang dihapus ke alamat semula. */
+export const kembalikanBlob = (nilai: string, isi: Blob) =>
+  jalankan("readwrite", (lemari) => lemari.put(isi, nilai.slice(4)));
 
-export const muatPustaka = () =>
-  jalankan<BerkasFoto[]>("readonly", (lemari) =>
-    lemari.getAll(IDBKeyRange.bound(AWALAN_PUSTAKA, `${AWALAN_PUSTAKA}\uffff`)),
-  );
+/* Galeri usaha: semua gambar yang pernah diunggah, di lemari yang sama. */
 
-export async function simpanKePustaka(daftar: BerkasFoto[]) {
-  for (const b of daftar) {
-    await jalankan("readwrite", (lemari) =>
-      lemari.put(b, `${AWALAN_PUSTAKA}${crypto.randomUUID()}`),
-    );
-  }
+export interface BerkasGambar {
+  /** Alamat `idb:` atau `data:`. */
+  src: string;
+  /** Alamat lain untuk gambar yang sama, karena menu dan toko menyimpannya berbeda. */
+  salinan?: string[];
+  nama: string;
+  /** Waktu diunggah, atau 0 bila tidak diketahui. */
+  dibuat: number;
+}
+export type BerkasTersimpan = BerkasGambar & { kunci: string };
+
+// Dulu hanya untuk foto menu. Awalannya tetap supaya unggahan lama ikut terbaca.
+const AWALAN_GALERI = `pustaka-menu:${ID_USAHA}:`;
+
+export async function muatGaleri(): Promise<BerkasTersimpan[]> {
+  const rentang = IDBKeyRange.bound(AWALAN_GALERI, `${AWALAN_GALERI}\uffff`);
+  let kunci: IDBRequest<IDBValidKey[]> | undefined;
+  const isi = await jalankan<BerkasGambar[]>("readonly", (lemari) => {
+    kunci = lemari.getAllKeys(rentang);
+    return lemari.getAll(rentang);
+  });
+  return isi.map((b, i) => ({ ...b, kunci: String(kunci!.result[i]) }));
 }
 
-// shortcut: gambar yang tidak dipakai lagi belum dibersihkan, tambahkan saat
-// pindah ke penyimpanan server.
+/** Kunci tetap untuk gambar lama, supaya tidak tercatat dua kali. */
+export const kunciLama = (src: string) =>
+  `${AWALAN_GALERI}lama:${src.length}:${src.slice(-80)}`;
+
+export async function simpanKeGaleri(
+  { src, salinan, nama, dibuat }: BerkasGambar,
+  kunci = `${AWALAN_GALERI}${crypto.randomUUID()}`,
+): Promise<BerkasTersimpan> {
+  const isi = { src, nama, dibuat, ...(salinan?.length ? { salinan } : {}) };
+  await jalankan("readwrite", (lemari) => lemari.put(isi, kunci));
+  return { ...isi, kunci };
+}
+
+export const hapusDariGaleri = (kunci: string) =>
+  jalankan("readwrite", (lemari) => lemari.delete(kunci));
+
 export const simpanGambar = async (berkas: File, sisi = 1800) =>
   simpanBlob((await kecilkanGambar(berkas, sisi)).hasil);
 

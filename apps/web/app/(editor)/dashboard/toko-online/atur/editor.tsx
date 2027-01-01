@@ -51,6 +51,7 @@ import { PanelTema } from "./panel-tema";
 import { fokus, TombolIkon } from "./potongan";
 import { TambahBagian } from "./tambah-bagian";
 import { RangkaToko } from "@/app/_pelanggan/rangka";
+import { jagaGambar } from "@/app/dashboard/galeri/use-galeri";
 import { Tulang } from "@/components/ui/rangka";
 
 const contoh = cariToko(ID_USAHA)!.halaman;
@@ -152,6 +153,11 @@ export function Editor() {
   }, []);
 
   const halaman = r.kini;
+  // Gambar di perubahan yang belum disimpan, termasuk yang bisa diurungkan, tidak boleh terhapus.
+  useEffect(() => {
+    jagaGambar([r.lalu, r.kini, r.nanti]);
+    return () => jagaGambar(null);
+  }, [r]);
   const kena = ubahan.cari(halaman, pilihan);
   const temaBuka = pilihan === PANEL_TEMA;
   const terbit = simpanan?.terbit ?? null;

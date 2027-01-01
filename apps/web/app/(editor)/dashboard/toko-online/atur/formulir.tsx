@@ -15,11 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/animate-ui/select";
-import {
-  jenisGambar,
-  simpanGambar,
-  useGambar,
-} from "@/app/_pelanggan/gambar";
+import { useGambar } from "@/app/_pelanggan/gambar";
 import {
   definisiBagian,
   definisiBlok,
@@ -35,6 +31,7 @@ import {
   type Temuan,
 } from "@/app/_pelanggan/ubah-halaman";
 import { variabelWarna, type WarnaToko } from "@/app/_pelanggan/warna";
+import { PilihGambar } from "@/app/dashboard/galeri/pilih-gambar";
 import { fokus, isian, PilihanJajar, TombolIkon } from "./potongan";
 
 const labelLatar: Record<Latar, { label: string; warna: string }> = {
@@ -99,49 +96,19 @@ function BidangGambar({
   nilai: string;
   onUbah: (nilai: string) => void;
 }) {
-  const id = useId();
   const alamat = useGambar(nilai);
-  const [proses, setProses] = useState(false);
-  const [galat, setGalat] = useState("");
-
-  async function pasang(berkas: File) {
-    setGalat("");
-    setProses(true);
-    try {
-      onUbah(await simpanGambar(berkas));
-    } catch {
-      setGalat(
-        "Gambar belum tersimpan. Pakai PNG, JPG, atau WebP di bawah 10 MB, dan pastikan penyimpanan browser tidak penuh.",
-      );
-    } finally {
-      setProses(false);
-    }
-  }
+  const [buka, setBuka] = useState(false);
 
   return (
     <div>
       <p className="mb-1.5 text-[13px] leading-5 font-medium">{label}</p>
-      <input
-        accept={jenisGambar.join(",")}
-        aria-describedby={galat ? `${id}-galat` : undefined}
-        className="peer sr-only"
-        disabled={proses}
-        id={id}
-        onChange={(e) => {
-          const berkas = e.target.files?.[0];
-          // Dikosongkan supaya berkas yang sama bisa dipilih lagi.
-          e.target.value = "";
-          if (berkas) void pasang(berkas);
-        }}
-        type="file"
-      />
-      <label
-        className="flex min-h-24 cursor-pointer items-center justify-center overflow-hidden rounded-xl border border-dashed border-[#8a8a8a] bg-[#f7f7f7] text-[13px] font-semibold text-[#1f5e9e] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#101010] hover:bg-[#f0f0f0]"
-        htmlFor={id}
+      <button
+        aria-haspopup="dialog"
+        className={`flex min-h-24 w-full cursor-pointer items-center justify-center overflow-hidden rounded-xl border border-dashed border-[#8a8a8a] bg-[#f7f7f7] text-[13px] font-semibold text-[#1f5e9e] hover:bg-[#f0f0f0] ${fokus}`}
+        onClick={() => setBuka(true)}
+        type="button"
       >
-        {proses ? (
-          "Mengolah gambar"
-        ) : alamat ? (
+        {alamat ? (
           // Pratinjau kecil dari berkas di perangkat, jadi tidak perlu dioptimalkan.
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -155,15 +122,27 @@ function BidangGambar({
             Pilih {label.toLowerCase()}
           </span>
         )}
-      </label>
+      </button>
+      <PilihGambar
+        bentuk="idb"
+        buka={buka}
+        maks={1}
+        onSelesai={([gambar]) => {
+          if (gambar) onUbah(gambar.src);
+          setBuka(false);
+        }}
+        onTutup={() => setBuka(false)}
+        terpasang={nilai ? [nilai] : []}
+      />
       {nilai ? (
         <div className="mt-1.5 flex gap-4 text-[13px]">
-          <label
-            className="cursor-pointer font-semibold text-[#1f5e9e] hover:underline"
-            htmlFor={id}
+          <button
+            className={`cursor-pointer rounded font-semibold text-[#1f5e9e] hover:underline ${fokus}`}
+            onClick={() => setBuka(true)}
+            type="button"
           >
             Ganti
-          </label>
+          </button>
           <button
             className={`cursor-pointer rounded font-semibold text-[#b42318] hover:underline ${fokus}`}
             onClick={() => onUbah("")}
@@ -175,15 +154,6 @@ function BidangGambar({
       ) : null}
       {bantuan ? (
         <p className="mt-1 text-[12px] leading-4 text-[#5c5c5c]">{bantuan}</p>
-      ) : null}
-      {galat ? (
-        <p
-          className="mt-1 text-[12px] leading-4 text-[#b42318]"
-          id={`${id}-galat`}
-          role="alert"
-        >
-          {galat}
-        </p>
       ) : null}
     </div>
   );
