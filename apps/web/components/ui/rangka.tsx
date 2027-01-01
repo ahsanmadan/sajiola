@@ -5,7 +5,7 @@ export function Tulang({ className = "" }: { className?: string }) {
   return (
     <span
       aria-hidden="true"
-      className={`rangka-tulang block rounded-md ${className}`}
+      className={`rangka-tulang block [:where(&)]:rounded-md ${className}`}
     />
   );
 }
