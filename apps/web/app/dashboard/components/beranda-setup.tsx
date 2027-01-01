@@ -3,12 +3,13 @@
 import { Plus, X } from "@phosphor-icons/react";
 import Image from "next/image";
 import Link from "next/link";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
+import { Maskot } from "../asisten/maskot";
 import type { IdLangkah, IdTugas } from "./langkah-beranda";
-import { RangkaBeranda } from "./rangka";
 import type { useBeranda } from "./use-beranda";
+import { RangkaBeranda } from "./rangka";
 
 const focusRing =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
@@ -483,6 +484,43 @@ const gerakIlustrasi =
 const KOLOM = 3;
 const tombolPil = `inline-flex h-8 cursor-pointer items-center rounded-full border border-line bg-white px-3.5 text-xs leading-4 font-medium text-ink transition-colors duration-150 hover:bg-black/5 motion-reduce:transition-none ${focusRing}`;
 
+/** Satu ruas per langkah. Terisi bergiliran saat terlihat, lalu satu per satu tiap langkah beres. */
+function RuasLangkah({ selesai, jumlah }: { selesai: number; jumlah: number }) {
+  const wadah = useRef<HTMLDivElement>(null);
+  const terlihat = useInView(wadah, { once: true });
+  const tenang = useReducedMotion();
+  const terisi = terlihat || tenang;
+  return (
+    <div
+      aria-labelledby="langkah-selesai"
+      aria-valuemax={jumlah}
+      aria-valuemin={0}
+      aria-valuenow={selesai}
+      className="flex shrink-0 gap-[3px] max-sm:min-w-0 max-sm:flex-1 max-sm:shrink"
+      ref={wadah}
+      role="progressbar"
+    >
+      {Array.from({ length: jumlah }, (_, i) => (
+        <span
+          className="h-[18px] w-[7px] overflow-hidden rounded-[4px] bg-white/15 max-sm:w-auto max-sm:flex-1"
+          key={i}
+        >
+          <motion.span
+            animate={{ scaleY: terisi && i < selesai ? 1 : 0 }}
+            className="block h-full origin-bottom rounded-[4px] bg-[#9fe64a]"
+            initial={false}
+            transition={{
+              delay: tenang ? 0 : i * 0.045,
+              duration: tenang ? 0 : 0.4,
+              ease: [0.22, 1, 0.36, 1],
+            }}
+          />
+        </span>
+      ))}
+    </div>
+  );
+}
+
 export function BerandaSetup({ isi, aturTutup }: ReturnType<typeof useBeranda>) {
   const [semua, setSemua] = useState(false);
   const [status, setStatus] = useState("");
@@ -607,19 +645,28 @@ export function BerandaSetup({ isi, aturTutup }: ReturnType<typeof useBeranda>) 
       )}
       <div className="mt-6 flex min-h-8 flex-wrap items-center justify-center gap-x-4 gap-y-3">
         {selesai < jumlah ? (
-          <p className="text-[13px] text-muted tabular-nums">
-            {selesai} dari {jumlah} langkah awal selesai
-          </p>
-        ) : null}
-        {tersisa.length > kuota ? (
-          <button
-            aria-expanded={semua}
-            className={tombolPil}
-            onClick={() => setSemua(!semua)}
-            type="button"
-          >
-            {semua ? "Tampilkan lebih sedikit" : `Tampilkan ${tersisa.length - kuota} lainnya`}
-          </button>
+          <div className="flex max-w-full items-center gap-x-3.5 gap-y-2.5 rounded-full bg-[linear-gradient(100deg,#0a0a0a_45%,#2c4a10)] py-2 pr-2 pl-2.5 text-white shadow-[0_8px_28px_rgba(0,0,0,0.2)] max-sm:w-full max-sm:max-w-[340px] max-sm:flex-wrap max-sm:rounded-[26px] max-sm:p-3">
+            <Maskot className="w-[42px] shrink-0" />
+            <div className="min-w-0 text-[13px] leading-[1.35] max-sm:basis-[calc(100%-3.5rem)]">
+              <p className="font-medium tabular-nums" id="langkah-selesai">
+                {selesai} dari {jumlah} langkah awal selesai
+              </p>
+              <p className="truncate text-[#b9c4bc]">
+                {tersisa[0] ? langkah[tersisa[0]].judul : "Langkah lainnya kamu tutup"}
+              </p>
+            </div>
+            <RuasLangkah jumlah={jumlah} selesai={selesai} />
+            {tersisa.length > kuota ? (
+              <button
+                aria-expanded={semua}
+                className="h-8 shrink-0 cursor-pointer rounded-full bg-white px-3.5 text-[13px] font-medium text-ink transition-colors duration-150 hover:bg-[#e9f5cf] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9fe64a] motion-reduce:transition-none max-md:h-10"
+                onClick={() => setSemua(!semua)}
+                type="button"
+              >
+                {semua ? "Tampilkan lebih sedikit" : `Tampilkan ${tersisa.length - kuota} lainnya`}
+              </button>
+            ) : null}
+          </div>
         ) : null}
         {ditutup.length > 0 ? (
           <button
