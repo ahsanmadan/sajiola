@@ -3,20 +3,24 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 const { ambilBergantian, bacaKunci } = await import("./kunci.ts");
 
+const SEHARI = Date.now() + 864e5;
 /** Server tiruan: jawaban tiap kunci, dan catatan kunci yang dipakai. */
-function tiruan(jawaban, habis = []) {
+function tiruan(jawaban, habis = [], hari = {}) {
   const dipakai = [];
+  const ditanya = [];
   const ambil = async (alamat, isi) => {
     const k = isi.headers.get("authorization").slice(7);
     if (alamat.endsWith("/free-tier")) {
-      return Response.json({ exhausted: habis.includes(k), reset_at: new Date(Date.now() + 864e5).toISOString() });
+      ditanya.push(k);
+      const reset_at = hari[k] === null ? null : new Date(hari[k] ?? SEHARI).toISOString();
+      return Response.json({ exhausted: habis.includes(k), reset_at });
     }
     dipakai.push(k);
     assert.equal(isi.body, "isi");
     const [status, headers] = jawaban[k] ?? [200];
     return new Response("x", { status, headers });
   };
-  return { ambil, dipakai };
+  return { ambil, dipakai, ditanya };
 }
 const kirim = (kunci, ambil) => ambilBergantian(kunci, ambil)("https://contoh.test", { method: "POST", body: "isi" });
 
@@ -52,4 +56,21 @@ test("semua habis: kegagalan terakhir diteruskan, lalu tetap dicoba lagi", async
   assert.equal((await kirim(["e1", "e2"], ambil)).status, 402);
   await kirim(["e1", "e2"], ambil);
   assert.deepEqual(dipakai, ["e1", "e2", "e1", "e2"]);
+});
+
+test("yang paling cepat reset dipakai dulu, yang belum berjadwal paling akhir", async () => {
+  const hari = { g1: null, g2: SEHARI + 5e8, g3: SEHARI };
+  const { ambil, dipakai, ditanya } = tiruan({ g3: [402] }, [], hari);
+  await kirim(["g1", "g2", "g3"], ambil);
+  await kirim(["g1", "g2", "g3"], ambil);
+  assert.deepEqual(dipakai, ["g3", "g2", "g2"]);
+  assert.deepEqual(ditanya, ["g1", "g2", "g3"]);
+});
+
+test("jadwal yang gagal dibaca tidak menghalangi jawaban", async () => {
+  const ambil = async (alamat) => {
+    if (alamat.endsWith("/free-tier")) throw new Error("putus");
+    return new Response("x");
+  };
+  assert.equal((await kirim(["h1", "h2"], ambil)).status, 200);
 });

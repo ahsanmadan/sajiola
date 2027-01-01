@@ -1,4 +1,4 @@
-/** Beberapa kunci dipisah koma. Yang pertama dipakai lebih dulu. */
+/** Beberapa kunci dipisah koma. */
 export const bacaKunci = (isi: string | undefined) => [
   ...new Set((isi ?? "").split(",").map((k) => k.trim()).filter(Boolean)),
 ];
@@ -9,19 +9,41 @@ const ISTIRAHAT = 60 * 60_000;
 const SIBUK_SEBENTAR = 5 * 60_000;
 const istirahatSampai = new Map<string, number>();
 
-/** Kapan kuota akun pemilik kunci kembali, atau `null` bila belum habis. */
-async function kuotaKembali(kunci: string, ambil: typeof fetch) {
+/** Jadwal reset tiap kunci yang sudah diketahui, ditanyakan lagi setelah `sampai`. */
+const jadwal = new Map<string, { reset: number; sampai: number }>();
+
+/** Kuota gratis akun pemilik kunci. Tanpa waktu reset, `reset` tak hingga. */
+async function bacaKuota(kunci: string, ambil: typeof fetch) {
   try {
     const jawaban = await ambil(ALAMAT_KUOTA, {
       headers: new Headers({ Authorization: `Bearer ${kunci}` }),
       signal: AbortSignal.timeout(5000),
     });
     const kuota = (await jawaban.json()) as { exhausted?: unknown; reset_at?: unknown };
-    const kembali = Date.parse(String(kuota.reset_at));
-    return kuota.exhausted === true && kembali > 0 ? kembali : null;
+    return { habis: kuota.exhausted === true, reset: Date.parse(String(kuota.reset_at)) || Infinity };
   } catch {
-    return null;
+    return { habis: false, reset: Infinity };
   }
+}
+
+/** Yang paling cepat reset dipakai dulu, supaya sisa kuotanya tidak hangus. */
+async function urutkan(kunci: string[], ambil: typeof fetch, kini: number) {
+  if (kunci.length < 2) return kunci;
+  await Promise.all(
+    kunci.map(async (k) => {
+      if ((jadwal.get(k)?.sampai ?? 0) > kini) return;
+      const { reset } = await bacaKuota(k, ambil);
+      // Jadwal yang tidak diketahui atau sudah lewat ditanyakan lagi sejam kemudian.
+      jadwal.set(
+        k,
+        reset > kini && reset < Infinity
+          ? { reset, sampai: reset }
+          : { reset: Infinity, sampai: kini + ISTIRAHAT },
+      );
+    }),
+  );
+  const reset = (k: string) => jadwal.get(k)?.reset ?? Infinity;
+  return kunci.toSorted((a, b) => (reset(a) === reset(b) ? 0 : reset(a) - reset(b)));
 }
 
 /** Lama kunci tidak dipakai, atau `null` bila kegagalannya bukan karena kuncinya. */
@@ -31,17 +53,17 @@ async function lamaHabis(jawaban: Response, kunci: string, ambil: typeof fetch, 
   const tunggu = jawaban.headers.get("retry-after") ?? "";
   const lama = /^\d+$/.test(tunggu) ? Number(tunggu) * 1000 : Date.parse(tunggu) - kini;
   if (lama > SIBUK_SEBENTAR) return lama;
-  const kembali = await kuotaKembali(kunci, ambil);
-  return kembali && kembali > kini ? kembali - kini : null;
+  const { habis, reset } = await bacaKuota(kunci, ambil);
+  return habis && reset > kini && reset < Infinity ? reset - kini : null;
 }
 
-/** `fetch` yang pindah ke kunci berikutnya saat satu kunci habis atau ditolak. */
+/** `fetch` yang mendahulukan kunci paling cepat reset, dan pindah saat kuncinya habis atau ditolak. */
 export function ambilBergantian(kunci: string[], ambil: typeof fetch = fetch): typeof fetch {
   return async (alamat, isi) => {
     const kini = Date.now();
     const segar = kunci.filter((k) => (istirahatSampai.get(k) ?? 0) <= kini);
     // Semua sedang istirahat: tetap dicoba, siapa tahu kuotanya sudah kembali.
-    const antrean = segar.length ? segar : kunci;
+    const antrean = await urutkan(segar.length ? segar : kunci, ambil, kini);
     for (const [i, k] of antrean.entries()) {
       const headers = new Headers(isi?.headers);
       headers.set("Authorization", `Bearer ${k}`);
