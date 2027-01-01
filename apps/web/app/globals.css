@@ -223,7 +223,7 @@
   color: transparent;
 }
 
-/* Maskot asisten: mengikuti kursor, berkedip, berpikir, bicara, lalu mengedip senang. */
+/* Maskot asisten: mengikuti kursor, berkedip, berpikir, bicara, lalu tertawa senang. */
 .maskot {
   overflow: visible;
 }
@@ -231,6 +231,11 @@
 .maskot * {
   transform-box: fill-box;
   transform-origin: center;
+}
+
+.maskot .maskot-badan {
+  transform-origin: bottom;
+  animation: maskot-napas 3.4s ease-in-out infinite;
 }
 
 .maskot-wajah {
@@ -242,47 +247,83 @@
   animation: maskot-kedip 5.2s ease-in-out infinite;
 }
 
-.maskot-kedip {
+.maskot-terbuka,
+.maskot-tertawa,
+.maskot-mulut,
+.maskot-titik {
+  transition: opacity 150ms ease-out;
+}
+
+.maskot-tertawa,
+.maskot-mulut,
+.maskot-titik {
   opacity: 0;
 }
 
-.maskot-mulut {
-  transform-origin: top !important;
+.maskot .maskot-mulut {
+  transform-origin: top;
 }
 
-.maskot[data-suasana="berpikir"] .maskot-wajah {
-  animation: maskot-lirik 2.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+/* Browser tanpa properti `d` tetap melihat badan bulat, hanya tanpa ekor balon. */
+.maskot-kulit {
+  transition: d 500ms cubic-bezier(0.34, 1.36, 0.64, 1);
 }
 
-.maskot[data-suasana="berpikir"] .maskot-mulut {
-  transform: scale(0.5, 0.45);
-  transition: transform 200ms ease-out;
+.maskot[data-suasana="berpikir"] .maskot-badan {
+  animation: maskot-miring 2.2s ease-in-out infinite;
 }
 
-.maskot[data-suasana="berpikir"] .maskot-telinga {
-  animation: maskot-telinga 1.2s ease-in-out infinite;
+.maskot[data-suasana="berpikir"] .maskot-terbuka {
+  opacity: 0;
+}
+
+.maskot[data-suasana="berpikir"] .maskot-titik {
+  opacity: 1;
+}
+
+.maskot[data-suasana="berpikir"] .maskot-titik circle {
+  animation: maskot-titik 900ms ease-in-out infinite;
+}
+
+.maskot[data-suasana="berpikir"] .maskot-titik circle:nth-child(2) {
+  animation-delay: 140ms;
+}
+
+.maskot[data-suasana="berpikir"] .maskot-titik circle:nth-child(3) {
+  animation-delay: 280ms;
+}
+
+.maskot[data-suasana="bicara"] .maskot-kulit {
+  d: path(
+    "M100 22C164 22 186 46 186 94C186 142 160 164 108 165C92 165 70 184 44 190C52 176 54 168 48 156C24 144 14 126 14 94C14 46 36 22 100 22Z"
+  );
 }
 
 .maskot[data-suasana="bicara"] .maskot-mulut {
-  animation: maskot-bicara 520ms ease-in-out infinite;
+  opacity: 1;
+  animation: maskot-bicara 340ms ease-in-out infinite alternate;
 }
 
-.maskot[data-suasana="bicara"] .maskot-kepala {
-  animation: maskot-angguk 1.6s ease-in-out infinite;
-}
-
-.maskot[data-suasana="senang"] .maskot-kepala {
+.maskot[data-suasana="senang"] .maskot-badan {
   animation: maskot-lompat 620ms cubic-bezier(0.34, 1.36, 0.64, 1);
 }
 
-.maskot:hover .maskot-mata-kanan,
-.maskot[data-suasana="senang"] .maskot-mata-kanan {
+.maskot:not([data-suasana="berpikir"]):hover .maskot-terbuka,
+.maskot[data-suasana="senang"] .maskot-terbuka {
   opacity: 0;
 }
 
-.maskot:hover .maskot-kedip,
-.maskot[data-suasana="senang"] .maskot-kedip {
+.maskot:not([data-suasana="berpikir"]):hover .maskot-tertawa,
+.maskot:not([data-suasana="berpikir"]):hover .maskot-mulut,
+.maskot[data-suasana="senang"] .maskot-tertawa,
+.maskot[data-suasana="senang"] .maskot-mulut {
   opacity: 1;
+}
+
+@keyframes maskot-napas {
+  50% {
+    transform: scale(1.015, 0.98);
+  }
 }
 
 @keyframes maskot-kedip {
@@ -301,47 +342,40 @@
   }
 }
 
-@keyframes maskot-lirik {
+@keyframes maskot-miring {
   0%,
   100% {
-    transform: translate(-44px, -34px);
+    transform: rotate(-4deg);
   }
 
   50% {
-    transform: translate(44px, -34px);
+    transform: rotate(4deg);
   }
 }
 
-@keyframes maskot-telinga {
-  50% {
-    fill: #d9f7ae;
+@keyframes maskot-titik {
+  40% {
+    transform: translateY(-16px);
+  }
+
+  75% {
+    transform: none;
   }
 }
 
 @keyframes maskot-bicara {
-  0%,
-  100% {
-    transform: scaleY(1);
-  }
-
-  30% {
-    transform: scale(0.8, 0.35);
-  }
-
-  65% {
-    transform: scale(0.92, 1.25);
-  }
-}
-
-@keyframes maskot-angguk {
-  50% {
-    transform: translateY(-12px) rotate(-1.5deg);
+  from {
+    transform: scaleY(0.25);
   }
 }
 
 @keyframes maskot-lompat {
-  40% {
-    transform: translateY(-64px) rotate(5deg);
+  20% {
+    transform: scale(1.07, 0.9);
+  }
+
+  60% {
+    transform: translateY(-20px) scale(0.97, 1.04);
   }
 }
 

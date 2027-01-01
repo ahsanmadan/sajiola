@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 
 export type Suasana = "diam" | "berpikir" | "bicara" | "senang";
 
 /**
- * Maskot yang sama dengan sajiola-maskot.png, digambar per bagian supaya bisa bergerak.
- * Geraknya ada di globals.css, di sini hanya arah pandangannya.
+ * Gelembung Sajiola: matanya jadi tiga titik saat berpikir, badannya jadi balon obrolan
+ * saat bicara. Geraknya ada di globals.css, di sini hanya arah pandangannya.
  */
 export function Maskot({
   suasana = "diam",
@@ -16,6 +16,7 @@ export function Maskot({
   className?: string;
 }) {
   const gambar = useRef<SVGSVGElement>(null);
+  const warna = useId();
 
   useEffect(() => {
     let bingkai = 0;
@@ -30,8 +31,8 @@ export function Maskot({
         const dy = event.clientY - (k.top + k.height / 2);
         const jarak = Math.hypot(dx, dy);
         const kuat = Math.min(1, jarak / 160) / (jarak || 1);
-        svg.style.setProperty("--lihat-x", `${(dx * kuat * 46).toFixed(1)}px`);
-        svg.style.setProperty("--lihat-y", `${(dy * kuat * 30).toFixed(1)}px`);
+        svg.style.setProperty("--lihat-x", `${(dx * kuat * 10).toFixed(1)}px`);
+        svg.style.setProperty("--lihat-y", `${(dy * kuat * 8).toFixed(1)}px`);
       });
     };
     window.addEventListener("pointermove", lihat, { passive: true });
@@ -48,56 +49,50 @@ export function Maskot({
       data-suasana={suasana}
       fill="none"
       ref={gambar}
-      viewBox="190 326 874 622"
+      viewBox="10 10 180 180"
     >
-      <g className="maskot-kepala">
-        <rect fill="#006325" height="256" rx="98" width="196" x="203" y="545" />
-        <rect fill="#006325" height="256" rx="98" width="196" x="855" y="545" />
-        <rect className="maskot-telinga" fill="#9fe64a" height="198" rx="70" width="140" x="227" y="574" />
-        <rect className="maskot-telinga" fill="#9fe64a" height="198" rx="70" width="140" x="886" y="574" />
+      <defs>
+        <linearGradient id={warna} x1="0" x2="1" y1="0" y2="1">
+          <stop stopColor="#dcfa8c" />
+          <stop offset="0.55" stopColor="#9fe64a" />
+          <stop offset="1" stopColor="#4fae3e" />
+        </linearGradient>
+      </defs>
+      <g className="maskot-badan">
         <path
-          d="M627 339c190 0 348 132 348 322 0 184-138 274-348 274S279 845 279 661c0-190 158-322 348-322Z"
-          fill="#006a28"
-        />
-        <path d="M627 371c130 0 236 58 276 129H351c40-71 146-129 276-129Z" fill="#9fe64a" />
-        <path
-          d="M627 408c150 0 262 60 300 150H327c38-90 150-150 300-150Z"
-          fill="#004d1c"
-        />
-        <path
-          d="M627 425c205 0 324 92 324 246 0 158-120 241-324 241S302 829 302 671c0-154 120-246 325-246Z"
-          fill="#fbfbfb"
+          className="maskot-kulit"
+          d="M100 16C158 16 184 42 184 100C184 158 158 184 100 184C42 184 16 158 16 100C16 42 42 16 100 16Z"
+          fill={`url(#${warna})`}
         />
         <path
-          d="M627 499c170 0 254 54 254 172 0 124-92 180-254 180s-255-56-255-180c0-118 85-172 255-172Z"
-          fill="#003f18"
+          d="M44 66c6-14 16-22 32-26"
+          stroke="#fff"
+          strokeLinecap="round"
+          strokeOpacity="0.75"
+          strokeWidth="10"
         />
-        <g className="maskot-wajah" fill="#fff">
-          <rect className="maskot-mata" height="112" rx="34" width="68" x="459" y="605" />
-          <rect
-            className="maskot-mata maskot-mata-kanan"
-            height="112"
-            rx="34"
-            width="68"
-            x="731"
-            y="605"
-          />
-          <path
-            className="maskot-kedip"
-            d="M802 645c-42 0-70 14-79 38 32-4 58 2 82 16"
+        <g className="maskot-wajah" fill="#0e2a18">
+          <g className="maskot-terbuka">
+            <rect className="maskot-mata" height="44" rx="11" width="22" x="63" y="76" />
+            <rect className="maskot-mata" height="44" rx="11" width="22" x="115" y="76" />
+          </g>
+          <g
+            className="maskot-tertawa"
             fill="none"
-            stroke="#fff"
+            stroke="#0e2a18"
             strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="21"
-          />
-          <path
-            className="maskot-mulut"
-            d="M588 712h78c10 0 16 6 16 15 0 30-24 53-55 53s-55-23-55-53c0-9 6-15 16-15Z"
-          />
+            strokeWidth="9"
+          >
+            <path d="M59 103q15-24 30 0" />
+            <path d="M111 103q15-24 30 0" />
+          </g>
+          <path className="maskot-mulut" d="M84 134h32a16 17 0 0 1-32 0z" />
         </g>
-        <path d="M954 778c-14 56-48 84-104 92" stroke="#003f18" strokeLinecap="round" strokeWidth="27" />
-        <ellipse className="maskot-mik" cx="819" cy="872" fill="#003f18" rx="42" ry="37" />
+        <g className="maskot-titik" fill="#0e2a18">
+          <circle cx="60" cy="100" r="13" />
+          <circle cx="100" cy="100" r="13" />
+          <circle cx="140" cy="100" r="13" />
+        </g>
       </g>
     </svg>
   );
