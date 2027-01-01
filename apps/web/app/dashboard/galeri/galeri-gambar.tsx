@@ -2,13 +2,12 @@
 
 import { Dialog } from "@base-ui/react/dialog";
 import {
-  Add01Icon,
   Album02Icon,
   ArrowLeft01Icon,
   ArrowRight01Icon,
   Cancel01Icon,
   Delete02Icon,
-  ImageAdd02Icon,
+  ImageUploadIcon,
   PaintBoardIcon,
   RiceBowl01Icon,
   Search01Icon,
@@ -259,7 +258,7 @@ export function Galeri({ pilih }: { pilih?: ModePilih }) {
       onClick={() => masukan.current?.click()}
       type="button"
     >
-      <HugeiconsIcon aria-hidden="true" icon={ImageAdd02Icon} size={22} strokeWidth={1.5} />
+      <HugeiconsIcon aria-hidden="true" icon={ImageUploadIcon} size={24} strokeWidth={1.5} />
       {teks}
     </button>
   );
@@ -437,12 +436,19 @@ export function Galeri({ pilih }: { pilih?: ModePilih }) {
             ) : null}
             {gambar !== null && !kosong ? (
               <button
-                className={`${pilih ? gayaTombolLain : gayaTombolUtama} gap-1.5`}
+                aria-label="Unggah gambar"
+                className={`${pilih ? gayaTombolLain : gayaTombolUtama} group/unggah w-11 px-0!`}
                 onClick={() => masukan.current?.click()}
+                title="Unggah gambar"
                 type="button"
               >
-                <HugeiconsIcon aria-hidden="true" icon={Add01Icon} size={15} strokeWidth={1.6} />
-                Unggah
+                <HugeiconsIcon
+                  aria-hidden="true"
+                  className="transition-transform duration-200 group-hover/unggah:-translate-y-0.5 motion-reduce:transition-none"
+                  icon={ImageUploadIcon}
+                  size={20}
+                  strokeWidth={1.6}
+                />
               </button>
             ) : null}
             {pilih ? (
@@ -947,7 +953,7 @@ function GaleriKosong({ onUnggah }: { onUnggah: () => void }) {
         Foto menu, spanduk, dan logo cukup diunggah sekali.
       </span>
       <span className="mt-5 inline-flex h-9 items-center gap-1.5 rounded-full bg-[#101010] px-4.5 text-[13px] font-medium text-white transition-colors group-hover/kosong:bg-[#303030] max-md:h-11 motion-reduce:transition-none">
-        <HugeiconsIcon aria-hidden="true" icon={Add01Icon} size={16} strokeWidth={1.7} />
+        <HugeiconsIcon aria-hidden="true" icon={ImageUploadIcon} size={18} strokeWidth={1.6} />
         Unggah gambar
       </span>
     </button>
