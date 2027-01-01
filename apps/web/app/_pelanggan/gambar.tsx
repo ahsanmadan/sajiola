@@ -2,6 +2,8 @@
 
 import Image, { type ImageProps } from "next/image";
 import { useEffect, useState } from "react";
+import { ID_USAHA } from "../_usaha/pengaturan-usaha";
+import type { BerkasFoto } from "../dashboard/menu/pustaka-foto";
 
 const NAMA_BASIS = "sajiola-gambar-toko";
 const LEMARI = "gambar";
@@ -70,6 +72,22 @@ export const ambilBlob = (nilai: string) =>
 
 export const hapusBlob = (nilai: string) =>
   jalankan("readwrite", (lemari) => lemari.delete(nilai.slice(4)));
+
+/* Pustaka foto menu, di lemari yang sama dengan awalan nama sendiri. */
+const AWALAN_PUSTAKA = `pustaka-menu:${ID_USAHA}:`;
+
+export const muatPustaka = () =>
+  jalankan<BerkasFoto[]>("readonly", (lemari) =>
+    lemari.getAll(IDBKeyRange.bound(AWALAN_PUSTAKA, `${AWALAN_PUSTAKA}\uffff`)),
+  );
+
+export async function simpanKePustaka(daftar: BerkasFoto[]) {
+  for (const b of daftar) {
+    await jalankan("readwrite", (lemari) =>
+      lemari.put(b, `${AWALAN_PUSTAKA}${crypto.randomUUID()}`),
+    );
+  }
+}
 
 // shortcut: gambar yang tidak dipakai lagi belum dibersihkan, tambahkan saat
 // pindah ke penyimpanan server.

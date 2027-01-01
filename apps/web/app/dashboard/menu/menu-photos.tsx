@@ -95,7 +95,7 @@ export function MenuPhotos({
     <>
       <ul aria-label="Foto menu" className="mt-3 flex flex-wrap gap-2">
         {photos.map((photo, index) => (
-          <li className="group relative size-[82px]" key={`${index}-${photo.src.length}`}>
+          <li className="group/terpasang relative size-[82px]" key={`${index}-${photo.src.length}`}>
             <button
               aria-label={`Lihat foto ${photo.name}`}
               className={`size-full cursor-pointer overflow-hidden rounded-xl bg-white shadow-[0_0_0_1px_rgba(0,0,0,0.07),0_2px_8px_rgba(0,0,0,0.08)] ${focusRing}`}
@@ -106,11 +106,11 @@ export function MenuPhotos({
               type="button"
             >
               <Image alt={photo.alt || photo.name} className="size-full object-contain" height={82} src={photo.src} unoptimized width={82} />
-              <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-xl bg-black/0 transition-colors duration-150 group-hover:bg-black/45 motion-reduce:transition-none" />
+              <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-xl bg-black/0 transition-colors duration-150 group-hover/terpasang:bg-black/45 motion-reduce:transition-none" />
             </button>
             <button
               aria-label={`Hapus foto ${photo.name}`}
-              className={`absolute bottom-1 left-1 grid size-7 cursor-pointer place-items-center rounded-lg bg-black/55 text-white transition-opacity duration-150 hover:bg-black/80 motion-reduce:transition-none md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100 ${focusRing}`}
+              className={`absolute bottom-1 left-1 grid size-7 cursor-pointer place-items-center rounded-lg bg-black/55 text-white transition-opacity duration-150 hover:bg-black/80 motion-reduce:transition-none md:opacity-0 md:group-focus-within/terpasang:opacity-100 md:group-hover/terpasang:opacity-100 ${focusRing}`}
               onClick={() => remove(index)}
               type="button"
             >

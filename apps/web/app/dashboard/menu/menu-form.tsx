@@ -46,7 +46,9 @@ import {
   type StockAdjustment,
   type MenuImage,
 } from "./menu-catalog";
+import { simpanKePustaka } from "../../_pelanggan/gambar";
 import { maxPhotos, MenuPhotos, readPhotos } from "./menu-photos";
+import { PilihFoto } from "./pilih-foto";
 import { KapsulSimpan } from "../components/kapsul-simpan";
 import { RangkaFormulir } from "../components/rangka";
 
@@ -333,6 +335,7 @@ export function MenuForm({ menuId }: { menuId?: string }) {
   const [fieldsMenuId, setFieldsMenuId] = useState<string>();
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [imageError, setImageError] = useState("");
+  const [pilihFotoBuka, setPilihFotoBuka] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(0);
   const [dragging, setDragging] = useState(false);
   const [saveBarShakeKey, setSaveBarShakeKey] = useState(0);
@@ -351,7 +354,6 @@ export function MenuForm({ menuId }: { menuId?: string }) {
   const [packageCreateOpen, setPackageCreateOpen] = useState(false);
   const [deliveryAreasOpen, setDeliveryAreasOpen] = useState(false);
   const [hsCodeOpen, setHsCodeOpen] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const stickyHeaderSentinelRef = useRef<HTMLDivElement>(null);
   const dirty = !sameFields(fields, savedFields);
   const primaryLocationId = locations.find((location) => location.isPrimary)?.id ?? locations[0]?.id ?? "";
@@ -742,7 +744,6 @@ export function MenuForm({ menuId }: { menuId?: string }) {
   }
 
   async function pilihFoto(files: File[]) {
-    if (fileInputRef.current) fileInputRef.current.value = "";
     const room = maxPhotos - fields.photos.length - photoBusy;
     if (files.length === 0 || room <= 0) return;
     const chosen = files.slice(0, room);
@@ -752,6 +753,9 @@ export function MenuForm({ menuId }: { menuId?: string }) {
     setFields((current) => ({ ...current, photos: [...current.photos, ...photos].slice(0, maxPhotos) }));
     setPhotoBusy((count) => count - chosen.length);
     setImageError(error || (files.length > room ? `Maksimal ${maxPhotos} foto.` : ""));
+    // Fotonya sudah terpasang di formulir, jadi gagal masuk pustaka tidak perlu menghentikan apa pun.
+    const kini = Date.now();
+    simpanKePustaka(photos.map((p, i) => ({ src: p.src, nama: p.name, dibuat: kini + i }))).catch(() => {});
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -1017,7 +1021,6 @@ export function MenuForm({ menuId }: { menuId?: string }) {
     setErrors({});
     setImageError("");
     setEditorRevision((revision) => revision + 1);
-    if (fileInputRef.current) fileInputRef.current.value = "";
   }
 
   if (!ready) {
@@ -1292,16 +1295,16 @@ export function MenuForm({ menuId }: { menuId?: string }) {
             {fields.photos.length || photoBusy ? (
               <MenuPhotos
                 busy={photoBusy}
-                onAdd={() => fileInputRef.current?.click()}
+                onAdd={() => setPilihFotoBuka(true)}
                 onChange={(photos) => update("photos", photos)}
                 photos={fields.photos}
               />
             ) : (
               <button
-                aria-label="Unggah gambar, video, atau model 3D"
+                aria-haspopup="dialog"
                 className="group/media-upload relative mt-3 flex h-[148px] w-full flex-col items-center overflow-hidden rounded-[20px] border border-[#e8e8e8] bg-[#f7f7f7] shadow-[0_2px_12px_rgba(0,0,0,0.03)] transition-[background-color,scale] duration-[150ms,350ms] ease-[cubic-bezier(0,0,0.58,1)] hover:scale-[1.015] hover:bg-[#f2f2f2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:scale-100 motion-reduce:transition-none"
                 data-slot="menu-media-upload"
-                onClick={() => fileInputRef.current?.click()}
+                onClick={() => setPilihFotoBuka(true)}
                 type="button"
               >
                 <span
@@ -1374,20 +1377,10 @@ export function MenuForm({ menuId }: { menuId?: string }) {
                   </span>
                 </span>
                 <span className="relative text-[13px] leading-5 text-[#606060]">
-                  Unggah gambar, video, atau model 3D
+                  Tambah foto menu
                 </span>
               </button>
             )}
-            <input
-              accept="image/png,image/jpeg,image/webp"
-              multiple
-              aria-label="Foto menu"
-              className="sr-only"
-              onChange={(event) => pilihFoto(Array.from(event.target.files ?? []))}
-              ref={fileInputRef}
-              tabIndex={-1}
-              type="file"
-            />
             {imageError ? (
               <p className="mt-2 text-xs text-[#a33535]" role="alert">
                 {imageError}
@@ -3187,6 +3180,17 @@ export function MenuForm({ menuId }: { menuId?: string }) {
 
       </form>
 
+      <PilihFoto
+        buka={pilihFotoBuka}
+        foto={fields.photos}
+        menus={menus}
+        onSelesai={(photos) => {
+          update("photos", photos);
+          setImageError("");
+          setPilihFotoBuka(false);
+        }}
+        onTutup={() => setPilihFotoBuka(false)}
+      />
         <PanelSamping
           buka={historyOpen}
           judul="Riwayat inventaris"
