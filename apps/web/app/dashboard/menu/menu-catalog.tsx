@@ -175,6 +175,8 @@ type MenuCatalogContextValue = Catalog & {
   saveLocations: (locations: MenuLocation[]) => boolean;
   addMenu: (menu: Omit<MenuRecord, "id">, adjustments?: StockAdjustment[]) => MenuRecord;
   updateMenu: (id: string, menu: Omit<MenuRecord, "id">, adjustments?: StockAdjustment[]) => boolean;
+  /** Mengurungkan menu yang baru dibuat. `false` bila menunya sudah tidak ada. */
+  removeMenu: (id: string) => boolean;
   updateStocks: (
     changes: Array<{
       menuId: string;
@@ -1057,6 +1059,15 @@ export function MenuCatalogProvider({ children }: { children: ReactNode }) {
     return true;
   }
 
+  function removeMenu(id: string) {
+    if (!catalog.menus.some((item) => item.id === id)) return false;
+    return commit({
+      ...catalog,
+      menus: catalog.menus.filter((item) => item.id !== id),
+      inventoryHistory: catalog.inventoryHistory.filter((event) => event.menuId !== id),
+    });
+  }
+
   function updateStocks(
     changes: Array<{
       menuId: string;
@@ -1220,6 +1231,7 @@ export function MenuCatalogProvider({ children }: { children: ReactNode }) {
         saveLocations,
         addMenu,
         updateMenu,
+        removeMenu,
         updateStocks,
         setMenusStatus,
         importMenus,

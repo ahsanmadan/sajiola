@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { PERISTIWA } from "../notifikasi/use-notifikasi";
 
 export const factCategories = [
   { id: "usaha", label: "Tentang usaha", suggestions: ["Cerita usaha", "Jam operasional", "Kontak pemesanan"] },
@@ -47,7 +48,7 @@ function isAgenticFact(value: unknown): value is AgenticFact {
   );
 }
 
-function readFacts() {
+export function readFacts() {
   try {
     const raw = window.localStorage.getItem(factsStorageKey);
     if (!raw) return { facts: [] as AgenticFact[], writable: true, warning: "" };
@@ -74,6 +75,17 @@ function readFacts() {
   }
 }
 
+/** `false` bila simpanannya rusak, penuh, atau diblokir. */
+export function writeFacts(facts: AgenticFact[]) {
+  if (!readFacts().writable) return false;
+  try {
+    window.localStorage.setItem(factsStorageKey, JSON.stringify(facts));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function useAgenticFacts() {
   const [facts, setFacts] = useState<AgenticFact[]>([]);
   const [ready, setReady] = useState(false);
@@ -86,6 +98,18 @@ export function useAgenticFacts() {
     setWritable(result.writable);
     setWarning(result.warning);
     setReady(true);
+
+    // Fakta juga bisa ditambah asisten atau tab lain.
+    const refresh = () => {
+      const latest = readFacts();
+      if (latest.writable) setFacts(latest.facts);
+    };
+    window.addEventListener("storage", refresh);
+    window.addEventListener(PERISTIWA, refresh);
+    return () => {
+      window.removeEventListener("storage", refresh);
+      window.removeEventListener(PERISTIWA, refresh);
+    };
   }, []);
 
   function save(next: AgenticFact[]) {
