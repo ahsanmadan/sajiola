@@ -1,4 +1,4 @@
-import type { Halaman } from "@/app/_pelanggan/halaman";
+import { bacaHalaman, type Halaman } from "@/app/_pelanggan/halaman";
 import { muatSimpanan, simpanHalaman } from "@/app/_pelanggan/simpanan-halaman";
 import type { WarnaToko } from "@/app/_pelanggan/warna";
 import { cariToko } from "@/app/toko/components/data-toko";
@@ -26,6 +26,17 @@ export function muatIdentitas(): IdentitasToko {
     logo: kepala.atur.logo ?? "",
     warna: tema.warna,
   };
+}
+
+/**
+ * Toko yang terbit sudah diubah dari contohnya. Nama, logo, dan warna tidak
+ * dihitung, karena bisa diganti dari Pengaturan tanpa membuka editor.
+ */
+export function tokoDiatur(): boolean {
+  const { terbit } = muatSimpanan(ID_USAHA, contoh);
+  const inti = (h: Halaman | null) =>
+    h && JSON.stringify([h.pengumuman, h.bagian, h.tema.huruf, h.tema.gerak]);
+  return terbit !== null && inti(terbit) !== inti(bacaHalaman(contoh));
 }
 
 /**

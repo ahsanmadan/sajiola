@@ -3,7 +3,11 @@
 import { Plus, X } from "@phosphor-icons/react";
 import Image from "next/image";
 import Link from "next/link";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useRef, useState } from "react";
+import { toast } from "sonner";
+import type { IdLangkah, IdTugas } from "./langkah-beranda";
+import type { useBeranda } from "./use-beranda";
 
 const focusRing =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
@@ -18,8 +22,8 @@ type Langkah = {
   judul: string;
   keterangan: string;
   ilustrasi: Ilustrasi[];
-  aksi?: string;
-  href?: string;
+  aksi: string;
+  href: string;
   tambah?: boolean;
 };
 
@@ -32,12 +36,13 @@ const geserKananAtas =
 const geserKiriBawah =
   "group-hover/card:-translate-x-[7px] group-hover/card:translate-y-[7px]";
 
-const langkah: Langkah[] = [
-  {
+const langkah: Record<IdLangkah, Langkah> = {
+  menu: {
     judul: "Tambahkan menu untuk dijual",
     keterangan:
       "Cukup nama menu, jumlah porsi, dan harga untuk mulai menerima pesanan. Lengkapi detailnya nanti.",
     aksi: "Tambah menu",
+    href: "/dashboard/menu/baru",
     tambah: true,
     ilustrasi: [
       {
@@ -66,12 +71,240 @@ const langkah: Langkah[] = [
         gerak: geserKananAtas,
       },
     ],
-    href: "/dashboard/menu/baru",
   },
-  {
-    judul: "Atur paket langganan",
+  kontak: {
+    judul: "Lengkapi kontak usaha",
     keterangan:
-      "Tentukan pilihan paket dan jadwal pengantarannya supaya pelanggan bisa berlangganan.",
+      "Isi alamat dan nomor telepon atau email supaya pelanggan tahu cara menghubungimu.",
+    aksi: "Lengkapi kontak",
+    href: "/dashboard/pengaturan",
+    ilustrasi: [
+      {
+        src: "/assets/beranda-v2/event-amplop.png",
+        posisi: "left-[216px] -top-[6px] z-0 h-[50px] w-[66px] rotate-[10deg] blur-[2px]",
+        gerak: geserKananAtas,
+      },
+      {
+        src: "/assets/beranda-v2/customer-bubble.png",
+        posisi: "left-[82px] top-[22px] z-30 h-[92px] w-[120px] rotate-[-4deg]",
+        gerak: geserKiriAtas,
+      },
+      {
+        src: "/assets/beranda-v2/customer-pin.png",
+        posisi: "left-[214px] top-[64px] z-20 h-[62px] w-[46px] rotate-[8deg]",
+        gerak: geserKananBawah,
+      },
+      {
+        src: "/assets/beranda-v2/customer-kartu-2.png",
+        posisi: "left-[10px] top-[78px] z-20 h-[48px] w-[70px] rotate-[-8deg]",
+        gerak: geserKiriBawah,
+      },
+    ],
+  },
+  pengiriman: {
+    judul: "Atur area dan ongkir",
+    keterangan:
+      "Tentukan daerah yang kamu antar dan ongkirnya supaya pelanggan langsung tahu biayanya.",
+    aksi: "Atur pengiriman",
+    href: "/dashboard/pengaturan/pengiriman",
+    ilustrasi: [
+      {
+        src: "/assets/beranda-v2/report-pesawat.png",
+        posisi: "left-[222px] -top-[4px] z-0 h-[52px] w-[60px] rotate-[8deg] blur-[2px]",
+        gerak: geserKananAtas,
+      },
+      {
+        src: "/assets/beranda-cutouts/subscription-delivery-tote.png",
+        posisi: "left-[82px] top-[8px] z-30 h-[124px] w-[124px] rotate-[-3deg]",
+        gerak: geserKiriAtas,
+      },
+      {
+        src: "/assets/beranda-v2/customer-pin.png",
+        posisi: "left-[28px] top-[16px] z-20 h-[66px] w-[48px] rotate-[-8deg]",
+        gerak: geserKiriBawah,
+      },
+      {
+        src: "/assets/beranda-v2/report-koin.png",
+        posisi: "left-[222px] top-[80px] z-20 h-[46px] w-[44px] rotate-[8deg]",
+        gerak: geserKananBawah,
+      },
+    ],
+  },
+  layanan: {
+    judul: "Nyalakan layanan katering",
+    keterangan:
+      "Pesanan baru hanya masuk kalau Katering Langganan atau Katering Acara sudah Aktif.",
+    aksi: "Pilih layanan",
+    href: "/dashboard/pengaturan",
+    ilustrasi: [
+      {
+        src: "/assets/beranda-v2/subs-panah.png",
+        posisi: "left-[218px] -top-[10px] z-0 h-[60px] w-[62px] rotate-[12deg] blur-[2px]",
+        gerak: geserKananAtas,
+      },
+      {
+        src: "/assets/beranda-cutouts/event-chafing-dish.png",
+        posisi: "left-[120px] top-[22px] z-30 h-[112px] w-[126px] rotate-[3deg]",
+        gerak: geserKananBawah,
+      },
+      {
+        src: "/assets/beranda-cutouts/subscription-meal-box-stack.png",
+        posisi: "left-[26px] top-[10px] z-20 h-[112px] w-[108px] rotate-[-6deg]",
+        gerak: geserKiriAtas,
+      },
+    ],
+  },
+  toko: {
+    judul: "Atur tampilan toko",
+    keterangan:
+      "Ganti foto, tulisan, dan susunan halaman yang dilihat pelanggan, lalu terbitkan.",
+    aksi: "Buka toko online",
+    href: "/dashboard/toko-online",
+    ilustrasi: [
+      {
+        src: "/assets/beranda-v2/menu-daun-pisang.png",
+        posisi: "-left-[8px] top-[88px] z-0 h-[56px] w-[65px] rotate-[8deg] blur-[2px]",
+        gerak: geserKiriBawah,
+      },
+      {
+        src: "/assets/beranda-cutouts/customer-phone-menu.png",
+        posisi: "left-[82px] top-[4px] z-30 h-[132px] w-[124px] rotate-[-4deg]",
+        gerak: geserKananAtas,
+      },
+      {
+        src: "/assets/beranda-cutouts/menu-piring-utama.png",
+        posisi: "left-[192px] top-[60px] z-20 h-[76px] w-[80px] rotate-[6deg]",
+        gerak: geserKananBawah,
+      },
+      {
+        src: "/assets/beranda-cutouts/menu-es-teh.png",
+        posisi: "left-[22px] top-[10px] z-20 h-[78px] w-[74px] rotate-[-8deg]",
+        gerak: geserKiriAtas,
+      },
+    ],
+  },
+  merek: {
+    judul: "Pasang logo usaha",
+    keterangan:
+      "Logo tampil di kepala toko supaya pelanggan mengenali usahamu.",
+    aksi: "Pasang logo",
+    href: "/dashboard/pengaturan/merek",
+    ilustrasi: [
+      {
+        src: "/assets/beranda-v2/event-amplop.png",
+        posisi: "-left-[6px] top-[88px] z-0 h-[48px] w-[62px] rotate-[-8deg] blur-[2px]",
+        gerak: geserKiriBawah,
+      },
+      {
+        src: "/assets/beranda-v2/event-pita.png",
+        posisi: "left-[92px] top-[18px] z-30 h-[102px] w-[102px] rotate-[-4deg]",
+        gerak: geserKiriAtas,
+      },
+      {
+        src: "/assets/beranda-v2/menu-kotak-nasi.png",
+        posisi: "left-[204px] top-[66px] z-20 h-[62px] w-[62px] rotate-[8deg]",
+        gerak: geserKananBawah,
+      },
+      {
+        src: "/assets/beranda-v2/menu-rantang.png",
+        posisi: "left-[28px] top-[8px] z-20 h-[74px] w-[50px] rotate-[-8deg]",
+        gerak: geserKananAtas,
+      },
+    ],
+  },
+  kapasitas: {
+    judul: "Tentukan kapasitas dapur",
+    keterangan:
+      "Isi jumlah porsi yang sanggup dimasak dalam sehari sebagai patokan menerima pesanan.",
+    aksi: "Atur kapasitas",
+    href: "/dashboard/pengaturan",
+    ilustrasi: [
+      {
+        src: "/assets/beranda-v2/menu-sambal.png",
+        posisi: "left-[226px] -top-[6px] z-0 h-[54px] w-[60px] rotate-[8deg] blur-[2px]",
+        gerak: geserKananAtas,
+      },
+      {
+        src: "/assets/beranda-cutouts/menu-piring-utama.png",
+        posisi: "left-[78px] top-[8px] z-30 h-[126px] w-[130px] rotate-[-3deg]",
+        gerak: geserKiriAtas,
+      },
+      {
+        src: "/assets/beranda-cutouts/menu-sayur-asem.png",
+        posisi: "left-[200px] top-[66px] z-20 h-[74px] w-[76px] rotate-[6deg]",
+        gerak: geserKananBawah,
+      },
+      {
+        src: "/assets/beranda-v2/subs-sendok.png",
+        posisi: "left-[20px] top-[34px] z-20 h-[62px] w-[58px] rotate-[-14deg]",
+        gerak: geserKiriBawah,
+      },
+    ],
+  },
+  pelanggan: {
+    judul: "Kumpulkan data pelanggan",
+    keterangan:
+      "Simpan data pelanggan supaya pesanan dan langganan berikutnya lebih cepat dibuat.",
+    aksi: "Tambah pelanggan",
+    href: "/dashboard/pelanggan/baru",
+    ilustrasi: [
+      {
+        src: "/assets/beranda-v2/customer-bubble.png",
+        posisi: "left-[220px] -top-[8px] z-0 h-[46px] w-[62px] rotate-[10deg] blur-[2px]",
+        gerak: geserKiriBawah,
+      },
+      {
+        src: "/assets/beranda-v2/customer-pin.png",
+        posisi: "left-[107px] top-[20px] z-30 h-[100px] w-[70px] rotate-[-4deg]",
+        gerak: geserKananAtas,
+      },
+      {
+        src: "/assets/beranda-v2/customer-kartu.png",
+        posisi: "left-[16px] top-[22px] z-20 h-[52px] w-[80px] rotate-[-7deg]",
+        gerak: geserKananBawah,
+      },
+      {
+        src: "/assets/beranda-v2/customer-kartu-2.png",
+        posisi: "left-[196px] top-[76px] z-20 h-[52px] w-[72px] rotate-[6deg]",
+        gerak: geserKiriAtas,
+      },
+    ],
+  },
+  kebijakan: {
+    judul: "Tulis kebijakan toko",
+    keterangan:
+      "Jelaskan aturan pembatalan dan pengiriman. Contoh isiannya sudah tersedia.",
+    aksi: "Tulis kebijakan",
+    href: "/dashboard/pengaturan/kebijakan",
+    ilustrasi: [
+      {
+        src: "/assets/beranda-v2/report-kaca.png",
+        posisi: "left-[222px] -top-[4px] z-0 h-[60px] w-[58px] rotate-[10deg] blur-[2px]",
+        gerak: geserKananAtas,
+      },
+      {
+        src: "/assets/beranda-v2/report-papan.png",
+        posisi: "left-[106px] top-[16px] z-30 h-[108px] w-[72px] rotate-[-5deg]",
+        gerak: geserKiriAtas,
+      },
+      {
+        src: "/assets/beranda-v2/event-amplop.png",
+        posisi: "left-[196px] top-[78px] z-20 h-[46px] w-[64px] rotate-[8deg]",
+        gerak: geserKananBawah,
+      },
+      {
+        src: "/assets/beranda-v2/event-kardus.png",
+        posisi: "left-[18px] top-[56px] z-20 h-[62px] w-[66px] rotate-[-7deg]",
+        gerak: geserKiriBawah,
+      },
+    ],
+  },
+  langganan: {
+    judul: "Catat langganan pertama",
+    keterangan:
+      "Pilih pelanggan, paket, dan hari kirimnya. Jadwal pengantarannya disusun otomatis.",
+    aksi: "Buat langganan",
+    href: "/dashboard/langganan/baru",
     ilustrasi: [
       {
         src: "/assets/beranda-v2/subs-panah.png",
@@ -100,11 +333,12 @@ const langkah: Langkah[] = [
       },
     ],
   },
-  {
+  acara: {
     judul: "Catat pesanan acara",
     keterangan:
       "Simpan pesanan acara beserta jumlah porsi dan tanggal pengantarannya.",
     aksi: "Buat pesanan",
+    href: "/dashboard/pesanan/draf/baru",
     ilustrasi: [
       {
         src: "/assets/beranda-v2/event-pita.png",
@@ -127,40 +361,11 @@ const langkah: Langkah[] = [
         gerak: geserKananBawah,
       },
     ],
-    href: "/dashboard/pesanan/draf/baru",
   },
-  {
-    judul: "Kumpulkan data pelanggan",
-    keterangan:
-      "Simpan data pelanggan supaya pesanan dan langganan berikutnya lebih cepat dibuat.",
-    aksi: "Tambah pelanggan",
-    ilustrasi: [
-      {
-        src: "/assets/beranda-v2/customer-bubble.png",
-        posisi: "left-[220px] -top-[8px] z-0 h-[46px] w-[62px] rotate-[10deg] blur-[2px]",
-        gerak: geserKiriBawah,
-      },
-      {
-        src: "/assets/beranda-v2/customer-pin.png",
-        posisi: "left-[107px] top-[20px] z-30 h-[100px] w-[70px] rotate-[-4deg]",
-        gerak: geserKananAtas,
-      },
-      {
-        src: "/assets/beranda-v2/customer-kartu.png",
-        posisi: "left-[16px] top-[22px] z-20 h-[52px] w-[80px] rotate-[-7deg]",
-        gerak: geserKananBawah,
-      },
-      {
-        src: "/assets/beranda-v2/customer-kartu-2.png",
-        posisi: "left-[196px] top-[76px] z-20 h-[52px] w-[72px] rotate-[6deg]",
-        gerak: geserKiriAtas,
-      },
-    ],
-    href: "/dashboard/pelanggan/baru",
-  },
-  {
+  laporan: {
     judul: "Pantau laporan usaha",
-    keterangan: "Lihat nilai pesanan, porsi, dan menu terlaris dari satu halaman.",
+    keterangan:
+      "Lihat nilai pesanan, porsi, dan menu terlaris dari satu halaman.",
     aksi: "Buka laporan",
     href: "/dashboard/laporan",
     ilustrasi: [
@@ -191,25 +396,131 @@ const langkah: Langkah[] = [
       },
     ],
   },
-];
+};
+
+const tugas: Record<IdTugas, Pick<Langkah, "aksi" | "ilustrasi">> = {
+  pesanan: {
+    aksi: "Tinjau pesanan",
+    ilustrasi: [
+      {
+        src: "/assets/beranda-v2/event-amplop.png",
+        posisi: "left-[216px] -top-[4px] z-0 h-[48px] w-[64px] rotate-[10deg] blur-[2px]",
+        gerak: geserKananAtas,
+      },
+      {
+        src: "/assets/beranda-v2/menu-kotak-nasi.png",
+        posisi: "left-[90px] top-[20px] z-30 h-[102px] w-[106px] rotate-[-4deg]",
+        gerak: geserKiriAtas,
+      },
+      {
+        src: "/assets/beranda-v2/report-papan.png",
+        posisi: "left-[24px] top-[20px] z-20 h-[78px] w-[52px] rotate-[-8deg]",
+        gerak: geserKiriBawah,
+      },
+      {
+        src: "/assets/beranda-v2/customer-bubble.png",
+        posisi: "left-[206px] top-[78px] z-20 h-[46px] w-[60px] rotate-[6deg]",
+        gerak: geserKananBawah,
+      },
+    ],
+  },
+  kiriman: {
+    aksi: "Lihat hari ini",
+    ilustrasi: [
+      {
+        src: "/assets/beranda-v2/report-pesawat.png",
+        posisi: "left-[222px] -top-[4px] z-0 h-[52px] w-[60px] rotate-[8deg] blur-[2px]",
+        gerak: geserKananAtas,
+      },
+      {
+        src: "/assets/beranda-cutouts/subscription-delivery-tote.png",
+        posisi: "left-[82px] top-[8px] z-30 h-[124px] w-[124px] rotate-[-3deg]",
+        gerak: geserKiriAtas,
+      },
+      {
+        src: "/assets/beranda-v2/subs-kotak.png",
+        posisi: "left-[14px] top-[58px] z-20 h-[66px] w-[66px] rotate-[-7deg]",
+        gerak: geserKiriBawah,
+      },
+      {
+        src: "/assets/beranda-v2/customer-pin.png",
+        posisi: "left-[222px] top-[64px] z-20 h-[62px] w-[46px] rotate-[8deg]",
+        gerak: geserKananBawah,
+      },
+    ],
+  },
+  tandai: {
+    aksi: "Tandai kiriman",
+    ilustrasi: [
+      {
+        src: "/assets/beranda-v2/report-kaca.png",
+        posisi: "left-[222px] top-[82px] z-0 h-[56px] w-[54px] rotate-[-10deg] blur-[2px]",
+        gerak: geserKiriBawah,
+      },
+      {
+        src: "/assets/beranda-cutouts/subscription-calendar.png",
+        posisi: "left-[76px] top-[4px] z-30 h-[132px] w-[136px] rotate-[-4deg]",
+        gerak: geserKananAtas,
+      },
+      {
+        src: "/assets/beranda-v2/report-papan.png",
+        posisi: "left-[20px] top-[28px] z-20 h-[78px] w-[52px] rotate-[-9deg]",
+        gerak: geserKiriAtas,
+      },
+    ],
+  },
+  dicek: {
+    aksi: "Periksa",
+    ilustrasi: langkah.langganan.ilustrasi,
+  },
+};
 
 const gerakIlustrasi =
   "opacity-95 transition-[translate,rotate,scale,opacity] duration-[1100ms] [transition-timing-function:cubic-bezier(0.2,0.8,0,1)] group-hover/card:opacity-100 motion-reduce:transition-none motion-reduce:translate-none!";
 
-export function BerandaSetup() {
-  const [disembunyikan, setDisembunyikan] = useState<string[]>([]);
+/** Baris di layar lebar selalu penuh. Sisanya dibuka lewat tombol. */
+const KOLOM = 3;
+const tombolPil = `inline-flex h-8 cursor-pointer items-center rounded-full border border-line bg-white px-3.5 text-xs leading-4 font-medium text-ink transition-colors duration-150 hover:bg-black/5 motion-reduce:transition-none ${focusRing}`;
+
+export function BerandaSetup({ isi, aturTutup }: ReturnType<typeof useBeranda>) {
+  const [semua, setSemua] = useState(false);
   const [status, setStatus] = useState("");
   const statusRef = useRef<HTMLParagraphElement>(null);
-  const terlihat = langkah.filter((item) => !disembunyikan.includes(item.judul));
+  const tenang = useReducedMotion();
+  if (!isi) return null;
 
-  function sembunyikan(judul: string) {
-    setDisembunyikan((sebelumnya) => [...sebelumnya, judul]);
-    setStatus(`${judul} disembunyikan untuk sesi ini.`);
-    statusRef.current?.focus();
+  const { tersisa, ditutup, selesai, semua: jumlah } = isi.langkah;
+  const kuota = (isi.tugas.length > KOLOM ? 3 : 2) * KOLOM - isi.tugas.length;
+  const kartu: (Langkah & { id: string; tutup?: IdLangkah })[] = [
+    ...isi.tugas.map((t) => ({ ...tugas[t.id], ...t, id: `tugas-${t.id}` })),
+    ...(semua ? tersisa : tersisa.slice(0, kuota)).map((id) => ({
+      ...langkah[id],
+      id,
+      tutup: id,
+    })),
+  ];
+
+  function kabarkan(pesan: string) {
+    setStatus(pesan);
+    statusRef.current?.focus({ preventScroll: true });
+  }
+
+  function ubah(id: IdLangkah[], tutup: boolean) {
+    if (aturTutup(id, tutup)) return true;
+    toast.error("Belum tersimpan. Penyimpanan browser penuh atau diblokir.");
+    return false;
+  }
+
+  function sembunyikan(id: IdLangkah) {
+    if (!ubah([id], true)) return;
+    kabarkan("");
+    toast(`${langkah[id].judul} ditutup.`, {
+      action: { label: "Urungkan", onClick: () => ubah([id], false) },
+    });
   }
 
   return (
-    <section aria-label="Langkah awal katering">
+    <section aria-label="Tugas dan langkah awal katering">
       <p
         aria-live="polite"
         className="sr-only"
@@ -219,87 +530,108 @@ export function BerandaSetup() {
       >
         {status}
       </p>
-      {terlihat.length ? (
-        <ul className="grid grid-cols-1 justify-items-center gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {terlihat.map((item) => (
-            <li
-              className="group/card relative flex h-[344px] w-full max-w-[300px] flex-col rounded-[20px] border border-line p-[7px]"
-              key={item.judul}
-            >
-              <div
-                aria-hidden="true"
-                className="relative h-[140px] w-full overflow-hidden rounded-[13px] bg-[#f5f6f7]"
+      {kartu.length ? (
+        <ul className="relative grid grid-cols-1 justify-items-center gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <AnimatePresence initial={false} mode="popLayout">
+            {kartu.map((item, urutan) => (
+              <motion.li
+                animate={{ opacity: 1, scale: 1 }}
+                className="group/card relative flex h-[344px] w-full max-w-[300px] flex-col rounded-[20px] border border-line bg-white p-[7px]"
+                exit={{ opacity: 0, scale: tenang ? 1 : 0.96 }}
+                initial={{ opacity: 0, scale: tenang ? 1 : 0.96 }}
+                key={item.id}
+                layout={tenang ? false : "position"}
+                transition={{ duration: tenang ? 0 : 0.35, ease: [0.22, 1, 0.36, 1] }}
               >
-                {item.ilustrasi.map((ilustrasi) => (
-                  <Image
-                    alt=""
-                    className={`absolute object-contain ${gerakIlustrasi} ${ilustrasi.posisi} ${ilustrasi.gerak}`}
-                    height={600}
-                    key={ilustrasi.src}
-                    src={ilustrasi.src}
-                    width={600}
-                  />
-                ))}
-                {item.tambah ? (
-                  <div
-                    aria-hidden="true"
-                    className="absolute left-[232px] top-[10px] z-40 grid size-[40px] place-items-center rounded-[12px] border-[1.5px] border-dashed border-[#c4cad3] bg-white text-muted"
-                  >
-                    <Plus size={20} />
-                  </div>
-                ) : null}
-              </div>
-              <div className="min-h-0 flex-1 px-3 pt-3">
-                <h3 className="text-[15px] font-medium leading-[1.25] text-ink">
-                  {item.judul}
-                </h3>
-                <p className="mt-1.5 text-[13px] leading-[1.375] text-muted">
-                  {item.keterangan}
-                </p>
-              </div>
-              <div className="flex h-10 shrink-0 items-start px-3">
-                {item.href ? (
+                <div
+                  aria-hidden="true"
+                  className="relative h-[140px] w-full overflow-hidden rounded-[13px] bg-[#f5f6f7]"
+                >
+                  {item.ilustrasi.map((ilustrasi) => (
+                    <Image
+                      alt=""
+                      className={`absolute object-contain ${gerakIlustrasi} ${ilustrasi.posisi} ${ilustrasi.gerak}`}
+                      height={600}
+                      key={ilustrasi.src}
+                      loading={urutan < KOLOM ? "eager" : "lazy"}
+                      src={ilustrasi.src}
+                      width={600}
+                    />
+                  ))}
+                  {item.tambah ? (
+                    <div
+                      aria-hidden="true"
+                      className="absolute left-[190px] top-[14px] z-40 grid size-[40px] place-items-center rounded-[12px] border-[1.5px] border-dashed border-[#c4cad3] bg-white text-muted"
+                    >
+                      <Plus size={20} />
+                    </div>
+                  ) : null}
+                </div>
+                <div className="min-h-0 flex-1 px-3 pt-3">
+                  <h3 className="text-[15px] font-medium leading-[1.25] text-ink">
+                    {item.judul}
+                  </h3>
+                  <p className="mt-1.5 text-[13px] leading-[1.375] text-muted">
+                    {item.keterangan}
+                  </p>
+                </div>
+                <div className="flex h-10 shrink-0 items-start px-3">
                   <Link
                     className={`inline-flex h-7 items-center rounded-full border border-line px-3 text-xs leading-4 font-medium text-ink no-underline hover:bg-black/5 ${focusRing}`}
                     href={item.href}
                   >
                     {item.aksi}
                   </Link>
-                ) : (
-                  <span className="inline-flex h-7 items-center rounded-full border border-line bg-[#fafafa] px-3 text-xs leading-4 font-medium text-muted">
-                    Segera hadir
-                  </span>
-                )}
-              </div>
-              <button
-                aria-label={`Sembunyikan ${item.judul}`}
-                className={`absolute top-4 right-4 grid size-6 place-items-center rounded-full border-0 bg-white/80 p-0 text-ink shadow-[0_2px_8px_rgba(0,0,0,0.12)] transition-opacity focus-visible:opacity-100 sm:opacity-0 group-focus-within/card:opacity-100 group-hover/card:opacity-100 ${focusRing}`}
-                onClick={() => sembunyikan(item.judul)}
-                type="button"
-              >
-                <X aria-hidden="true" size={16} />
-              </button>
-            </li>
-          ))}
+                </div>
+                {item.tutup ? (
+                  <button
+                    aria-label={`Tutup ${item.judul}`}
+                    className={`absolute top-4 right-4 z-50 grid size-6 cursor-pointer place-items-center rounded-full border-0 bg-white/80 p-0 text-ink shadow-[0_2px_8px_rgba(0,0,0,0.12)] transition-opacity focus-visible:opacity-100 sm:opacity-0 group-focus-within/card:opacity-100 group-hover/card:opacity-100 ${focusRing}`}
+                    onClick={() => sembunyikan(item.tutup!)}
+                    type="button"
+                  >
+                    <X aria-hidden="true" size={16} />
+                  </button>
+                ) : null}
+              </motion.li>
+            ))}
+          </AnimatePresence>
         </ul>
       ) : (
-        <div className="flex flex-col items-center gap-3 py-8 text-center">
-          <p className="text-sm text-muted">
-            Semua langkah disembunyikan untuk sesi ini.
+        <p className="py-6 text-center text-sm text-muted">
+          {ditutup.length > 0
+            ? "Langkah yang tersisa kamu tutup. Pesanan dan kiriman tetap muncul di sini."
+            : "Semua langkah awal sudah selesai. Pesanan dan kiriman yang perlu diurus muncul di sini."}
+        </p>
+      )}
+      <div className="mt-6 flex min-h-8 flex-wrap items-center justify-center gap-x-4 gap-y-3">
+        {selesai < jumlah ? (
+          <p className="text-[13px] text-muted tabular-nums">
+            {selesai} dari {jumlah} langkah awal selesai
           </p>
+        ) : null}
+        {tersisa.length > kuota ? (
           <button
-            className={`rounded-full border border-line px-4 py-2 text-[13px] font-medium text-ink hover:bg-black/5 ${focusRing}`}
+            aria-expanded={semua}
+            className={tombolPil}
+            onClick={() => setSemua(!semua)}
+            type="button"
+          >
+            {semua ? "Tampilkan lebih sedikit" : `Tampilkan ${tersisa.length - kuota} lainnya`}
+          </button>
+        ) : null}
+        {ditutup.length > 0 ? (
+          <button
+            className={tombolPil}
             onClick={() => {
-              setDisembunyikan([]);
-              setStatus("Semua langkah ditampilkan kembali.");
-              statusRef.current?.focus();
+              if (ubah(ditutup, false)) kabarkan("Langkah yang ditutup tampil lagi.");
             }}
             type="button"
           >
-            Tampilkan lagi
+            Tampilkan {ditutup.length} yang ditutup
           </button>
-        </div>
-      )}
+        ) : null}
+      </div>
     </section>
   );
 }

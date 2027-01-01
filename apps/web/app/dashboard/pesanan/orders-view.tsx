@@ -55,8 +55,10 @@ export function OrdersView() {
 
   useEffect(() => {
     muat();
-    // Tautan dari notifikasi langsung membuka pesanannya.
-    setTerbuka(new URLSearchParams(window.location.search).get("buka"));
+    // Tautan dari notifikasi dan Beranda langsung membuka pesanan atau saringannya.
+    const alamat = new URLSearchParams(window.location.search);
+    setTerbuka(alamat.get("buka"));
+    setTampilan(tampilanPesanan.find((t) => t === alamat.get("tampil")) ?? "Semua");
     window.addEventListener("storage", muat);
     return () => window.removeEventListener("storage", muat);
   }, [muat]);

@@ -8,6 +8,7 @@ import {
   X,
 } from "@phosphor-icons/react";
 import Image from "next/image";
+import Link from "next/link";
 import {
   useEffect,
   useRef,
@@ -16,7 +17,9 @@ import {
   type MouseEvent,
 } from "react";
 import { Popover as AnimatePopover } from "@animate-ui/react/primitives/radix-ui";
+import { useUsaha } from "../pengaturan/components/use-draf";
 import { BerandaSetup } from "./beranda-setup";
+import { useBeranda } from "./use-beranda";
 
 type LampiranLokal = {
   id: number;
@@ -225,6 +228,8 @@ function IkonUkuranPanel({ besar }: { besar: boolean }) {
 }
 
 export function BerandaHome() {
+  const usaha = useUsaha();
+  const beranda = useBeranda();
   const [panelBuka, setPanelBuka] = useState(false);
   const [panelTerpasang, setPanelTerpasang] = useState(false);
   const [panelLebar, setPanelLebar] = useState(false);
@@ -365,7 +370,14 @@ export function BerandaHome() {
               Selamat datang di{" "}
               <span className="italic text-[#6b963d]">Sajiola</span>
               <br />
-              Mari siapkan Katering Anda
+              {beranda.isi?.beres ? "Mari kelola" : "Mari siapkan"}{" "}
+              <Link
+                aria-label={`${usaha?.nama || "Katering Anda"}, ubah nama dan kontak usaha`}
+                className={`rounded-[4px] text-ink underline decoration-dotted decoration-[2px] underline-offset-[6px] transition-colors duration-150 hover:text-accent motion-reduce:transition-none ${usaha ? "" : "invisible"} ${focusRing}`}
+                href="/dashboard/pengaturan"
+              >
+                {usaha?.nama || "Katering Anda"}
+              </Link>
             </h1>
             {!panelBuka ? (
               <div className="mx-auto mt-[21px] w-full max-w-[620px]">
@@ -563,7 +575,7 @@ export function BerandaHome() {
               </div>
             ) : null}
             <div className="mx-auto mt-[72px] w-full max-w-[932px]">
-              <BerandaSetup />
+              <BerandaSetup {...beranda} />
             </div>
             </div>
           </div>
