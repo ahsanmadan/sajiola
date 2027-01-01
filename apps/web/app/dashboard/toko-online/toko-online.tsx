@@ -17,7 +17,7 @@ import { TokoOnlineIcon } from "../components/toko-online-icon";
 import { useMenuCatalog } from "../menu/menu-catalog";
 import { Akses } from "./akses";
 import { alamatEditor, bilahAtas, pilAbu, pilTerang } from "./gaya";
-import { KartuToko } from "./kartu-toko";
+import { KartuToko, RangkaKartuToko } from "./kartu-toko";
 import { PilihTema } from "./pilih-tema";
 import { Rangka, Tulang } from "../components/rangka";
 
@@ -108,7 +108,7 @@ export function TokoOnline() {
           </>
         ) : (
           <Rangka label="Memuat toko">
-            <Tulang className="aspect-[4/5] w-full rounded-[20px] sm:aspect-[4/3] md:aspect-[965/549]" />
+            <RangkaKartuToko />
             <Tulang className="mt-10 h-5 w-32" />
             <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               <Tulang className="aspect-square rounded-[20px]" />
