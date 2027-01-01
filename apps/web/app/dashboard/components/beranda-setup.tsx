@@ -7,7 +7,6 @@ import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/rea
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { ID_USAHA } from "../../_usaha/pengaturan-usaha";
-import { Maskot } from "../asisten/maskot";
 import type { IdLangkah, IdTugas } from "./langkah-beranda";
 import type { useBeranda } from "./use-beranda";
 import { RangkaBeranda } from "./rangka";
@@ -587,14 +586,24 @@ function PilLangkah({
             onClick={() => atur(false)}
             type="button"
           >
-            <Maskot className="w-6 shrink-0" />
+            <svg aria-hidden="true" className="size-5 shrink-0 -rotate-90" fill="none" viewBox="0 0 20 20">
+              <circle cx="10" cy="10" r="7.5" stroke="white" strokeOpacity="0.25" strokeWidth="3" />
+              <circle
+                cx="10"
+                cy="10"
+                pathLength={jumlah}
+                r="7.5"
+                stroke="#9fe64a"
+                strokeDasharray={`${selesai} ${jumlah}`}
+                strokeWidth="3"
+              />
+            </svg>
             <span className="tabular-nums">
               {selesai}/{jumlah}
             </span>
           </motion.button>
         ) : (
-          <motion.div key="penuh" {...gerak} className={`${gaya} gap-2.5 pr-1 pl-2.5`}>
-            <Maskot className="w-[26px] shrink-0" />
+          <motion.div key="penuh" {...gerak} className={`${gaya} gap-2.5 pr-1 pl-4`}>
             <p className="tabular-nums" id="langkah-selesai">
               {selesai} dari {jumlah}
               <span className="max-sm:sr-only"> langkah awal selesai</span>

@@ -202,6 +202,7 @@ export function Percakapan({
   children?: ReactNode;
 }) {
   const { pesan, sibuk, galat } = asisten;
+  const suasana = useSuasana(asisten);
   const wadah = useRef<HTMLDivElement>(null);
   const diBawah = useRef(true);
   const akhir = pesan.at(-1);
@@ -253,12 +254,15 @@ export function Percakapan({
               />
             ),
           )}
-          {keadaan ? (
-            <p className="flex items-center gap-2 text-[13px] leading-5" role="status">
-              <Maskot className="w-7 shrink-0" suasana="berpikir" />
-              <span className="asisten-kilau">{keadaan}</span>
-            </p>
-          ) : null}
+          {/* Satu-satunya maskot di obrolan: berpikir, bicara, lalu diam di bawah jawaban terakhir. */}
+          {galat || terputus ? null : (
+            <div className="flex items-center gap-2 text-[13px] leading-5">
+              <Maskot className="w-7 shrink-0" suasana={suasana} />
+              <p role="status">
+                {keadaan ? <span className="asisten-kilau">{keadaan}</span> : null}
+              </p>
+            </div>
+          )}
           {galat || terputus ? (
             <div className="grid justify-items-start gap-2 text-[13px] leading-5">
               <p className={galat ? "text-[#a33535]" : "text-muted"} role={galat ? "alert" : undefined}>
