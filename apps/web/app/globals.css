@@ -235,6 +235,57 @@
   color: transparent;
 }
 
+/* Motif dapur di belakang isi panel asisten. */
+.latar-bumbu {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  mask-image: linear-gradient(transparent 46px, #000 84px);
+  animation: latar-bumbu 500ms backwards;
+}
+
+.latar-bumbu > div {
+  position: absolute;
+  inset: 0;
+  opacity: 0.2;
+}
+
+.latar-bumbu > .sorot {
+  opacity: 0;
+  mask-image: radial-gradient(circle 84px at var(--x) var(--y), #000 30%, transparent);
+  transition: opacity 300ms;
+}
+
+.latar-bumbu > .menyala {
+  opacity: 0.85;
+}
+
+@keyframes latar-bumbu {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Di atas motif, tulisan obrolan butuh alas supaya tetap mudah dibaca. */
+.asisten-bermotif .asisten-pertanyaan {
+  background: #fff;
+}
+
+.asisten-bermotif .asisten-jawaban,
+.asisten-bermotif [role="log"] [role="status"]:not(:empty),
+.asisten-bermotif .asisten-kabar {
+  width: fit-content;
+  max-width: 100%;
+  border-radius: 18px 18px 18px 5px;
+  background: #fff;
+  padding: 10px 14px;
+}
+
+.asisten-bermotif [role="log"] [role="status"]:not(:empty) {
+  padding: 6px 12px;
+}
+
 /* Batang suara di tombol dikte selama mendengarkan. */
 .asisten-dengar {
   display: flex;
@@ -1011,6 +1062,7 @@ button:not(:disabled):active {
     background: var(--tulang, #e9ece9);
   }
 
+  .latar-bumbu,
   .asisten-dengar i {
     animation: none;
   }

@@ -131,7 +131,11 @@ function PesanAsisten({
   const tautan = mengalir ? [] : tautanDari(pesan);
   const isi = pesan.parts.map((b, i) => {
     if (b.type === "text") {
-      return b.text.trim() ? <Jawaban key={i} mengalir={mengalir} teks={b.text} /> : null;
+      return b.text.trim() ? (
+        <div className="asisten-jawaban grid gap-2.5" key={i}>
+          <Jawaban mengalir={mengalir} teks={b.text} />
+        </div>
+      ) : null;
     }
     const alat = panggilanDari(b);
     return alat && alat.state === "output-available" && alatSiapkanAda(alat.nama) ? (
@@ -240,7 +244,7 @@ export function Percakapan({
           {pesan.map((p) =>
             p.role === "user" ? (
               <p
-                className="beranda-saran-masuk ml-auto w-fit max-w-[85%] rounded-[18px] bg-[#f1f3ef] px-3.5 py-2 text-[13.5px] leading-[1.5] break-words whitespace-pre-wrap text-ink"
+                className="asisten-pertanyaan beranda-saran-masuk ml-auto w-fit max-w-[85%] rounded-[18px] bg-[#f1f3ef] px-3.5 py-2 text-[13.5px] leading-[1.5] break-words whitespace-pre-wrap text-ink"
                 key={p.id}
               >
                 {teksDari(p)}
@@ -265,7 +269,7 @@ export function Percakapan({
           )}
           {galat || terputus ? (
             <div className="grid justify-items-start gap-2 text-[13px] leading-5">
-              <p className={galat ? "text-[#a33535]" : "text-muted"} role={galat ? "alert" : undefined}>
+              <p className={`asisten-kabar ${galat ? "text-[#a33535]" : "text-muted"}`} role={galat ? "alert" : undefined}>
                 {galat ?? "Jawabannya terhenti di tengah."}
               </p>
               <button className={`${gayaTombolLain} gap-1.5`} onClick={asisten.ulangi} type="button">

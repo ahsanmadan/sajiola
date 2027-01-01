@@ -50,7 +50,7 @@ export function DaftarTerbaru({
 
   if (daftar.length === 0) {
     return (
-      <div className="grid h-full content-center justify-items-center gap-3 text-center">
+      <div className="grid justify-items-center gap-3 px-4 py-10 text-center">
         <ClockCounterClockwise aria-hidden="true" className="text-muted" size={24} />
         <h2 className="text-[16px] font-medium text-ink">Belum ada obrolan</h2>
         <p className="max-w-[260px] text-[13px] leading-5 text-muted">

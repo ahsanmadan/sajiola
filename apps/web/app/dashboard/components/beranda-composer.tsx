@@ -1,7 +1,10 @@
 "use client";
 
 import {
+  ArrowsInSimple,
+  ArrowsOutSimple,
   ArrowUp,
+  CaretDown,
   ClockCounterClockwise,
   NotePencil,
   Plus,
@@ -17,6 +20,7 @@ import {
 } from "react";
 import { Popover as AnimatePopover } from "@animate-ui/react/primitives/radix-ui";
 import { KabarDikte, TombolDikte, useDikte } from "../asisten/dikte";
+import { LatarBumbu } from "../asisten/latar-bumbu";
 import { Maskot } from "../asisten/maskot";
 import { Percakapan, TombolKirim, useSuasana } from "../asisten/percakapan";
 import { judulObrolan } from "../asisten/riwayat";
@@ -34,6 +38,8 @@ const focusRing =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 const iconButton = `grid size-8 shrink-0 cursor-pointer place-items-center rounded-lg border-0 bg-transparent p-0 text-ink hover:bg-black/5 active:bg-black/10 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent ${focusRing}`;
+
+const tombolKepala = `grid size-9 shrink-0 cursor-pointer place-items-center rounded-[10px] border-0 bg-transparent p-0 text-ink transition-colors hover:bg-[#17231b]/10 active:bg-[#17231b]/15 max-md:size-10 motion-reduce:transition-none [&>svg]:transition-transform [&>svg]:duration-300 motion-reduce:[&>svg]:transition-none ${focusRing}`;
 
 /** Awal kalimat, tinggal dilengkapi lalu dikirim. */
 const pintasan = [
@@ -131,29 +137,6 @@ function IkonPanel() {
   );
 }
 
-function IkonUkuranPanel({ besar }: { besar: boolean }) {
-  return (
-    <svg
-      aria-hidden="true"
-      className="size-[17px]"
-      fill="none"
-      stroke="currentColor"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      strokeWidth="1.5"
-      viewBox="0 0 18 18"
-    >
-      <path
-        d={
-          besar
-            ? "M3 6h3V3M15 6h-3V3M15 12h-3v3M3 12h3v3"
-            : "M6 3H3v3M12 3h3v3M15 12v3h-3M6 15H3v-3"
-        }
-      />
-    </svg>
-  );
-}
-
 export function BerandaHome() {
   const usaha = useUsaha();
   const beranda = useBeranda();
@@ -170,7 +153,7 @@ export function BerandaHome() {
   const [inputFokus, setInputFokus] = useState(false);
   const inputUtamaRef = useRef<HTMLTextAreaElement>(null);
   const inputPanelRef = useRef<HTMLTextAreaElement>(null);
-  const panelKembaliRef = useRef<HTMLButtonElement>(null);
+  const panelJudulRef = useRef<HTMLButtonElement>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const panelSebelumnyaBuka = useRef(false);
   // `isi` baru ada di browser, jadi deskripsi menu aman dibaca di sini.
@@ -197,7 +180,7 @@ export function BerandaHome() {
 
   useEffect(() => {
     if (panelBuka) {
-      if (panelTerbaru) panelKembaliRef.current?.focus();
+      if (panelTerbaru) panelJudulRef.current?.focus();
       else inputPanelRef.current?.focus();
     } else if (panelSebelumnyaBuka.current) {
       triggerRef.current?.focus();
@@ -547,7 +530,7 @@ export function BerandaHome() {
         <aside
           aria-hidden={!panelBuka}
           aria-label="Asisten Sajiola"
-          className={`flex h-[calc(100dvh-8px)] shrink-0 flex-col overflow-hidden rounded-[20px] border border-line bg-white shadow-[0_4px_20px_rgba(0,0,0,0.1)] transition-[width,flex-basis,opacity] duration-300 [transition-timing-function:cubic-bezier(0.2,0.8,0,1)] motion-reduce:transition-none ${
+          className={`asisten-bermotif relative isolate flex h-[calc(100dvh-8px)] shrink-0 flex-col overflow-hidden rounded-[20px] border border-line bg-[#e4eeda] shadow-[0_4px_20px_rgba(0,0,0,0.1)] transition-[width,flex-basis,opacity] duration-300 [transition-timing-function:cubic-bezier(0.2,0.8,0,1)] motion-reduce:transition-none ${
             panelBuka
               ? panelLebar
                 ? "min-w-0 flex-1 opacity-100"
@@ -556,100 +539,67 @@ export function BerandaHome() {
           } ${panelBuka ? "max-md:ml-0 max-md:h-[calc(100dvh-58px)] max-md:w-auto max-md:flex-1" : ""}`}
           id="beranda-sidekick-panel"
         >
-        <header className="flex h-14 shrink-0 items-center justify-between px-3">
-          {panelTerbaru ? (
-            <div className="flex items-center gap-1.5">
-              <button
-                aria-label="Kembali ke obrolan"
-                className={`${iconButton} rounded-full border border-line bg-white shadow-[0_1px_3px_rgba(0,0,0,0.06)]`}
-                onClick={() => setPanelTerbaru(false)}
-                ref={panelKembaliRef}
-                type="button"
-              >
-                <svg
-                  aria-hidden="true"
-                  className="size-[17px]"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="1.7"
-                  viewBox="0 0 20 20"
-                >
-                  <path d="M15.5 10H4.5m0 0 4.5-4.5M4.5 10 9 14.5" />
-                </svg>
-              </button>
-              <span className="px-1 text-[13px] font-medium text-ink">
-                Terbaru
+          <LatarBumbu />
+        <header className="flex h-14 shrink-0 items-center justify-between gap-2 pr-2 pl-1.5">
+          <h2 className="m-0 min-w-0">
+            <button
+              aria-expanded={panelTerbaru}
+              className={`flex h-9 max-w-full cursor-pointer items-center gap-1.5 rounded-[10px] border-0 bg-transparent px-2.5 text-[15px] font-medium tracking-[-0.01em] text-ink transition-colors hover:bg-[#17231b]/10 active:bg-[#17231b]/15 max-md:h-10 motion-reduce:transition-none ${focusRing}`}
+              onClick={() => setPanelTerbaru((sebelumnya) => !sebelumnya)}
+              ref={panelJudulRef}
+              title="Obrolan terbaru"
+              type="button"
+            >
+              <span className="truncate">
+                {asisten.pesan.length > 0 ? judulObrolan(asisten.pesan) : "Asisten Sajiola"}
               </span>
+              <span className="sr-only">, obrolan terbaru</span>
+              <CaretDown
+                aria-hidden="true"
+                className={`shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${panelTerbaru ? "rotate-180" : ""}`}
+                size={14}
+              />
+            </button>
+          </h2>
+          <div className="flex shrink-0 items-center">
+            {asisten.pesan.length > 0 ? (
               <button
                 aria-label="Obrolan baru"
-                className={`${iconButton} rounded-full border border-line bg-white shadow-[0_1px_3px_rgba(0,0,0,0.06)]`}
+                className={tombolKepala}
                 onClick={() => {
                   setPrompt("");
                   void asisten.baru();
                   setPanelTerbaru(false);
-                }}
-                type="button"
-              >
-                <Plus aria-hidden="true" size={17} />
-              </button>
-            </div>
-          ) : asisten.pesan.length > 0 ? (
-            <div className="flex min-w-0 flex-1 items-center gap-2 pr-2">
-              <button
-                aria-label="Obrolan terbaru"
-                className={`${iconButton} rounded-full border border-line bg-white shadow-[0_1px_3px_rgba(0,0,0,0.06)]`}
-                onClick={() => setPanelTerbaru(true)}
-                type="button"
-              >
-                <ClockCounterClockwise aria-hidden="true" size={17} />
-              </button>
-              <h2 className="min-w-0 truncate text-[13px] font-medium text-ink">
-                {judulObrolan(asisten.pesan)}
-              </h2>
-            </div>
-          ) : (
-            <button
-              aria-expanded={panelTerbaru}
-                className={`flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-line bg-white px-3 text-[13px] font-medium text-ink shadow-[0_1px_3px_rgba(0,0,0,0.06)] hover:bg-[#f7f7f7] active:bg-black/10 ${focusRing}`}
-              onClick={() => setPanelTerbaru(true)}
-              type="button"
-            >
-              <ClockCounterClockwise aria-hidden="true" size={18} />
-              Terbaru
-            </button>
-          )}
-          <div className="flex shrink-0 items-center gap-1.5">
-            {asisten.pesan.length > 0 && !panelTerbaru ? (
-              <button
-                aria-label="Obrolan baru"
-                className={`${iconButton} rounded-full border border-line bg-white shadow-[0_1px_3px_rgba(0,0,0,0.06)]`}
-                onClick={() => {
-                  void asisten.baru();
                   inputPanelRef.current?.focus();
                 }}
+                title="Obrolan baru"
                 type="button"
               >
-                <NotePencil aria-hidden="true" size={17} />
+                <NotePencil aria-hidden="true" size={19} />
               </button>
             ) : null}
             <button
               aria-label={panelLebar ? "Sembunyikan" : "Perluas"}
               aria-pressed={panelLebar}
-              className={`${iconButton} rounded-full border border-line bg-white shadow-[0_1px_3px_rgba(0,0,0,0.06)]`}
+              className={`${tombolKepala} hover:[&>svg]:scale-[1.18]`}
               onClick={() => setPanelLebar((sebelumnya) => !sebelumnya)}
+              title={panelLebar ? "Kecilkan" : "Perluas"}
               type="button"
             >
-              <IkonUkuranPanel besar={panelLebar} />
+              {panelLebar ? (
+                <ArrowsInSimple aria-hidden="true" size={19} />
+              ) : (
+                <ArrowsOutSimple aria-hidden="true" size={19} />
+              )}
             </button>
             <button
               aria-label="Tutup Asisten Sajiola"
-              className={`${iconButton} rounded-full border border-line bg-white shadow-[0_1px_3px_rgba(0,0,0,0.06)]`}
+              className={`${tombolKepala} hover:[&>svg]:rotate-90`}
               onClick={tutupPanel}
+              title="Tutup"
               type="button"
             >
-              <X aria-hidden="true" size={17} />
+              <X aria-hidden="true" size={19} />
             </button>
           </div>
         </header>
@@ -657,8 +607,9 @@ export function BerandaHome() {
         {panelTerbaru ? (
           <section
             aria-label="Obrolan terbaru"
-            className="min-h-0 flex-1 overflow-y-auto px-2 py-2"
+            className="min-h-0 flex-1 overflow-y-auto px-3 py-1"
           >
+            <div className="beranda-saran-masuk mx-auto max-w-[680px] rounded-[18px] bg-white p-1.5">
             <DaftarTerbaru
               aktif={asisten.pesan[0]?.id}
               onBuka={(obrolan) => {
@@ -669,13 +620,14 @@ export function BerandaHome() {
                 if (asisten.pesan[0]?.id === id) void asisten.baru();
               }}
             />
+            </div>
           </section>
         ) : (
           <Percakapan asisten={asisten} className="min-h-0 flex-1 px-4 py-4">
             <div className="mx-auto flex min-h-full max-w-[680px] flex-col justify-end gap-4">
               <div className="flex items-end gap-2.5">
                 <Maskot className="w-14 shrink-0" suasana={suasana} />
-                <h2 className="asisten-balon max-w-[200px] origin-bottom-left rounded-[20px] rounded-bl-md bg-[#f1f3ef] px-[17px] py-3 text-base leading-[22px] font-medium text-ink">
+                <h2 className="asisten-balon max-w-[200px] origin-bottom-left rounded-[20px] rounded-bl-md bg-white px-[17px] py-3 text-base leading-[22px] font-medium text-ink">
                   Dari mana sebaiknya kita mulai?
                 </h2>
               </div>
@@ -709,9 +661,9 @@ export function BerandaHome() {
           </Percakapan>
         )}
 
-        <footer className={`shrink-0 p-3 ${panelTerbaru ? "hidden" : ""}`}>
-          <KabarDikte className="mx-auto max-w-[704px] pb-3" dikte={dikte} />
-          <div className="mx-auto flex max-w-[704px] items-end gap-1 rounded-[24px] max-md:gap-0 border border-line bg-white p-1.5 shadow-[0_1px_3px_rgba(0,0,0,0.05)]">
+        <footer className="shrink-0 p-3">
+          <KabarDikte className="mx-auto mb-2 max-w-[704px] rounded-[20px] bg-white py-3 pr-3 pl-2" dikte={dikte} />
+          <div className="mx-auto flex max-w-[704px] items-end gap-1 rounded-[24px] max-md:gap-0 border border-white bg-white p-1.5 shadow-[0_4px_18px_rgba(53,104,74,0.14)] transition-colors focus-within:border-accent motion-reduce:transition-none">
             <MenuTambahan
               align="start"
               onPilih={pakaiPintasan}
