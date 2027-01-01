@@ -177,6 +177,18 @@
   animation: beranda-saran-masuk 200ms cubic-bezier(0.32, 0.72, 0, 1) both;
 }
 
+/* Sapaan dan saran asisten muncul seperti balon obrolan. */
+@keyframes asisten-balon {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.6);
+  }
+}
+
+.asisten-balon {
+  animation: asisten-balon 420ms cubic-bezier(0.34, 1.36, 0.64, 1) backwards;
+}
+
 /* Kerangka saat memuat. Warnanya lewat --tulang bila latarnya bukan putih. */
 @keyframes rangka-kilau {
   from {
@@ -972,7 +984,8 @@ button:not(:disabled):active {
     transition: none !important;
   }
 
-  .beranda-saran-masuk {
+  .beranda-saran-masuk,
+  .asisten-balon {
     animation: none;
   }
 

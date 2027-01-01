@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  ArrowUp,
   ClockCounterClockwise,
   Microphone,
   NotePencil,
@@ -237,6 +238,28 @@ export function BerandaHome() {
     if (!asisten.kirim(teks)) return;
     setPrompt("");
     tampilkanPanel();
+  }
+
+  /** Balon saran meluncur ke tempat pesannya di obrolan. */
+  function kirimSaran(event: MouseEvent<HTMLButtonElement>, teks: string) {
+    const asal = event.currentTarget.getBoundingClientRect();
+    kirim(teks);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    window.requestAnimationFrame(() => {
+      const pesan = document.querySelector("#beranda-sidekick-panel [role=log] > p");
+      if (!pesan) return;
+      const tujuan = pesan.getBoundingClientRect();
+      pesan.animate(
+        [
+          {
+            opacity: 1,
+            transform: `translate(${asal.right - tujuan.right}px, ${asal.top - tujuan.top}px)`,
+          },
+          { opacity: 1, transform: "none" },
+        ],
+        { duration: 420, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+      );
+    });
   }
 
   /** Dari kotak di tengah halaman selalu mulai obrolan baru. */
@@ -654,22 +677,35 @@ export function BerandaHome() {
           </section>
         ) : (
           <Percakapan asisten={asisten} className="min-h-0 flex-1 px-4 py-4">
-            <div className="mx-auto grid h-full max-w-[680px] content-center gap-5">
-              <div className="grid justify-items-center gap-3 text-center">
-                <Maskot className="w-24" suasana={suasana} />
-                <h2 className="max-w-[280px] text-[22px] leading-7 font-medium text-ink">
+            <div className="mx-auto flex min-h-full max-w-[680px] flex-col justify-end gap-4">
+              <div className="flex items-end gap-2.5">
+                <Maskot className="w-14 shrink-0" suasana={suasana} />
+                <h2 className="asisten-balon max-w-[200px] origin-bottom-left rounded-[20px] rounded-bl-md bg-[#f1f3ef] px-[17px] py-3 text-base leading-[22px] font-medium text-ink">
                   Dari mana sebaiknya kita mulai?
                 </h2>
               </div>
-              <ul aria-label="Saran pertanyaan" className="m-0 grid list-none gap-0.5 p-0">
-                {daftarSaran.map((saran) => (
-                  <li key={saran}>
+              <ul
+                aria-label="Saran pertanyaan"
+                className="m-0 flex list-none flex-col items-end gap-1.5 p-0 max-md:gap-2"
+              >
+                {daftarSaran.map((saran, index) => (
+                  <li
+                    className="asisten-balon max-w-full origin-bottom-right"
+                    key={saran}
+                    style={{ animationDelay: `${150 + index * 70}ms` }}
+                  >
+                    {/* Di ponsel bidang sentuhnya dilebihkan tanpa membesarkan balon. */}
                     <button
-                      className={`min-h-9 w-full cursor-pointer rounded-xl border-0 bg-transparent px-3 py-1.5 text-center text-[13px] leading-5 text-muted transition-colors hover:bg-[#f5f5f5] hover:text-ink max-md:min-h-11 motion-reduce:transition-none ${focusRing}`}
-                      onClick={() => kirim(saran)}
+                      className={`group/saran relative flex min-h-8 cursor-pointer items-center rounded-2xl rounded-br-[5px] border border-[#c9d6c4] bg-white px-3 py-1 text-left text-[12.5px] leading-[18px] font-medium text-[#2c4a36] transition-colors duration-200 hover:border-[#1d3a28] hover:bg-[#1d3a28] hover:text-white focus-visible:border-[#1d3a28] focus-visible:bg-[#1d3a28] focus-visible:text-white active:bg-[#14291c] max-md:min-h-9 max-md:before:absolute max-md:before:-inset-1 motion-reduce:transition-none ${focusRing}`}
+                      onClick={(event) => kirimSaran(event, saran)}
                       type="button"
                     >
                       {saran}
+                      <ArrowUp
+                        aria-hidden="true"
+                        className="ml-0 w-0 shrink-0 opacity-0 transition-[width,margin,opacity] duration-200 group-hover/saran:ml-1.5 group-hover/saran:w-3.5 group-hover/saran:opacity-100 group-focus-visible/saran:ml-1.5 group-focus-visible/saran:w-3.5 group-focus-visible/saran:opacity-100 motion-reduce:transition-none"
+                        size={14}
+                      />
                     </button>
                   </li>
                 ))}
