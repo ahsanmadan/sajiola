@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Combobox } from "@animate-ui/react/primitives/base-ui/combobox";
 import { toast } from "sonner";
 import {
@@ -339,7 +339,6 @@ export function MenuForm({ menuId }: { menuId?: string }) {
   const [photoBusy, setPhotoBusy] = useState(0);
   const [dragging, setDragging] = useState(false);
   const [saveBarShakeKey, setSaveBarShakeKey] = useState(0);
-  const [stickyHeaderRaised, setStickyHeaderRaised] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveFeedback, setSaveFeedback] = useState(false);
   const [editorRevision, setEditorRevision] = useState(0);
@@ -354,7 +353,6 @@ export function MenuForm({ menuId }: { menuId?: string }) {
   const [packageCreateOpen, setPackageCreateOpen] = useState(false);
   const [deliveryAreasOpen, setDeliveryAreasOpen] = useState(false);
   const [hsCodeOpen, setHsCodeOpen] = useState(false);
-  const stickyHeaderSentinelRef = useRef<HTMLDivElement>(null);
   const dirty = !sameFields(fields, savedFields);
   const primaryLocationId = locations.find((location) => location.isPrimary)?.id ?? locations[0]?.id ?? "";
   const currentInventoryLocationId =
@@ -420,17 +418,6 @@ export function MenuForm({ menuId }: { menuId?: string }) {
       setInventoryLocationId(primaryLocationId);
     }
   }, [inventoryLocationId, locations, primaryLocationId]);
-
-  useEffect(() => {
-    const sentinel = stickyHeaderSentinelRef.current;
-    if (!sentinel) return;
-
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry) setStickyHeaderRaised(!entry.isIntersecting);
-    });
-    observer.observe(sentinel);
-    return () => observer.disconnect();
-  }, []);
 
   useEffect(() => {
     if (ready && existing) {
@@ -1077,12 +1064,7 @@ export function MenuForm({ menuId }: { menuId?: string }) {
         sibuk={saving}
         tampil={dirty}
       />
-      <div aria-hidden="true" className="h-px -mb-px" ref={stickyHeaderSentinelRef} />
-      <div
-        className={`sticky top-0 z-40 bg-white pt-8 transition-shadow duration-150 motion-reduce:transition-none sm:pt-3 ${
-          stickyHeaderRaised ? "shadow-[0_4px_10px_rgba(0,0,0,0.06)]" : ""
-        }`}
-      >
+      <div className="kepala-lekat top-0 z-40 my-0 pt-8 pb-0 sm:pt-3">
       <header className="flex h-8 items-center gap-2">
         <button
           aria-label="Kembali ke Menu"

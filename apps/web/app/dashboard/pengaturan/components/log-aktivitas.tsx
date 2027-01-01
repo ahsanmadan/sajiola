@@ -389,7 +389,7 @@ export function HalamanLogAktivitas({
 
   return (
     <div className="masuk-halaman px-4 pt-4 pb-10">
-      <div className="flex items-center gap-2">
+      <div className="kepala-lekat flex items-center gap-2">
         <button
           aria-label="Kembali ke Umum"
           className="grid size-7 shrink-0 place-items-center rounded-full border border-[#e3e3e3] bg-white text-[#101010] shadow-[0_0_2px_rgba(0,0,0,0.24),0_1px_4px_rgba(0,0,0,0.06)] transition-colors hover:bg-[#f7f7f7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#101010]"

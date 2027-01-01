@@ -31,7 +31,7 @@ export function HalamanPengaturan({
       <div
         className={`masuk-halaman mx-auto w-full px-4 py-6 md:px-8 md:py-10 ${sempit ? "max-w-[784px]" : "max-w-[1112px]"}`}
       >
-        <header className="mb-6 flex min-h-8 flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <header className="kepala-lekat mb-6 flex min-h-8 flex-wrap items-center justify-between gap-x-6 gap-y-3 [--atas:1.5rem] md:[--atas:2.5rem]">
           <DashboardPageHeading
             icon={
               <HugeiconsIcon aria-hidden="true" icon={ikon} size={20} strokeWidth={1.5} />
@@ -40,11 +40,13 @@ export function HalamanPengaturan({
           />
           {siap ? aksi : null}
         </header>
-        {siap ? (
-          children
-        ) : (
-          rangka ?? <RangkaSetelan label="Memuat pengaturan" />
-        )}
+        <div className="-mt-3">
+          {siap ? (
+            children
+          ) : (
+            rangka ?? <RangkaSetelan label="Memuat pengaturan" />
+          )}
+        </div>
       </div>
     </MotionConfig>
   );

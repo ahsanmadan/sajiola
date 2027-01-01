@@ -5,7 +5,7 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { motion, useReducedMotion } from "motion/react";
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Popover as AnimatePopover } from "@animate-ui/react/primitives/radix-ui";
 import {
@@ -154,18 +154,6 @@ export function MenuCollectionForm({ collectionId }: { collectionId?: string }) 
   const gerakSusunan = { duration: diam ? 0 : 0.42, ease: [0.22, 1, 0.36, 1] as const };
   const [itemsPerPage, setItemsPerPage] = useState(60);
   const [activePopover, setActivePopover] = useState<CollectionPopover>(null);
-  const stickyHeaderSentinelRef = useRef<HTMLDivElement>(null);
-  const [stickyHeaderRaised, setStickyHeaderRaised] = useState(false);
-
-  useEffect(() => {
-    const sentinel = stickyHeaderSentinelRef.current;
-    if (!sentinel) return;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry) setStickyHeaderRaised(!entry.isIntersecting);
-    });
-    observer.observe(sentinel);
-    return () => observer.disconnect();
-  }, []);
 
   useEffect(() => {
     if (!ready) return;
@@ -340,12 +328,7 @@ export function MenuCollectionForm({ collectionId }: { collectionId?: string }) 
         }}
         tampil={dirty}
       />
-      <div aria-hidden="true" className="h-px -mb-px" ref={stickyHeaderSentinelRef} />
-      <div
-        className={`sticky top-0 z-40 bg-white pt-8 transition-shadow duration-150 motion-reduce:transition-none sm:pt-3 ${
-          stickyHeaderRaised ? "shadow-[0_4px_10px_rgba(0,0,0,0.06)]" : ""
-        }`}
-      >
+      <div className="kepala-lekat top-0 z-40 my-0 pt-8 pb-0 sm:pt-3">
       <header className="flex h-8 items-center gap-2">
         <Link
           aria-label="Kembali ke Koleksi"

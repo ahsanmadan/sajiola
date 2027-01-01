@@ -150,7 +150,7 @@ export function RincianHalaman({ id }: { id: string }) {
 
   return (
     <MotionConfig reducedMotion="user">
-      <header className="sticky top-0 z-20 flex min-h-14 flex-wrap items-center gap-2 border-b border-[#ebebeb] bg-white px-4 py-2 md:rounded-t-2xl">
+      <header className="kepala-lekat top-0 my-0 box-border flex min-h-14 flex-wrap items-center gap-2 px-4 py-2">
         <Link
           aria-label="Kembali ke daftar halaman"
           className={`grid size-8 place-items-center rounded-full text-[#101010] hover:bg-[#f2f2f2] max-md:size-11 ${fokus}`}

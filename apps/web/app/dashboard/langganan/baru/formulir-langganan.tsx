@@ -160,8 +160,6 @@ function IsiFormulir({ batas, kini }: { batas: DataLangganan["batas"]; kini: Dat
   const [revisi, setRevisi] = useState(0);
   const [galat, setGalat] = useState<GalatIsian | null>(null);
   const [saveBarShakeKey, setSaveBarShakeKey] = useState(0);
-  const [stickyHeaderRaised, setStickyHeaderRaised] = useState(false);
-  const stickyHeaderSentinelRef = useRef<HTMLDivElement>(null);
   const selesai = useRef(false);
 
   const dirty = JSON.stringify(isian) !== JSON.stringify(awal);
@@ -175,16 +173,6 @@ function IsiFormulir({ batas, kini }: { batas: DataLangganan["batas"]; kini: Dat
     () => perkiraanBaru(jatah, keIsiJadwal(isian.jadwal), batas, kini),
     [jatah, isian.jadwal, batas, kini],
   );
-
-  useEffect(() => {
-    const sentinel = stickyHeaderSentinelRef.current;
-    if (!sentinel) return;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry) setStickyHeaderRaised(!entry.isIntersecting);
-    });
-    observer.observe(sentinel);
-    return () => observer.disconnect();
-  }, []);
 
   useEffect(() => {
     if (!dirty) return;
@@ -329,12 +317,7 @@ function IsiFormulir({ batas, kini }: { batas: DataLangganan["batas"]; kini: Dat
         tampil={dirty}
       />
 
-      <div aria-hidden="true" className="h-px -mb-px" ref={stickyHeaderSentinelRef} />
-      <div
-        className={`sticky top-0 z-40 bg-white pt-8 transition-shadow duration-150 motion-reduce:transition-none sm:pt-3 ${
-          stickyHeaderRaised ? "shadow-[0_4px_10px_rgba(0,0,0,0.06)]" : ""
-        }`}
-      >
+      <div className="kepala-lekat top-0 z-40 my-0 pt-8 pb-0 sm:pt-3">
         <header className="flex h-8 items-center gap-2">
           <button
             aria-label="Kembali ke Langganan"

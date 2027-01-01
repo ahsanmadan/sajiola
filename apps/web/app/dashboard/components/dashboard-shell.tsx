@@ -37,6 +37,25 @@ export function DashboardShell({
   const mainRef = useRef<HTMLElement>(null);
   const pathnameAktif = useRef(pathname);
 
+  // Kepala halaman baru diberi bayangan setelah halamannya digulir.
+  useEffect(() => {
+    const main = mainRef.current;
+    if (!main) return;
+    // Di HP yang bergulir jendelanya, dan di atas area ini masih ada bilah atau daftar menu.
+    const tandai = () =>
+      main.toggleAttribute(
+        "data-tergulir",
+        main.scrollTop > 0 || main.getBoundingClientRect().top < 0,
+      );
+    tandai();
+    main.addEventListener("scroll", tandai, { passive: true });
+    window.addEventListener("scroll", tandai, { passive: true });
+    return () => {
+      main.removeEventListener("scroll", tandai);
+      window.removeEventListener("scroll", tandai);
+    };
+  }, []);
+
   useEffect(() => {
     const main = mainRef.current;
     if (!main) return;
@@ -73,9 +92,13 @@ export function DashboardShell({
   }, []);
 
   useLayoutEffect(() => {
+    // Isian yang difokus lewat Tab tidak boleh bersembunyi di balik kepala yang menempel.
+    const gulirHp = document.documentElement.classList;
     document.body.dataset.dashboard = "";
+    gulirHp.add("scroll-pt-16");
     return () => {
       delete document.body.dataset.dashboard;
+      gulirHp.remove("scroll-pt-16");
     };
   }, []);
 
@@ -142,7 +165,7 @@ export function DashboardShell({
         />
       ) : null}
       <main
-        className="relative min-w-0 flex-1 bg-white md:mb-1 md:ml-1 md:mr-1 md:mt-1 md:min-h-0 md:overflow-y-auto md:scroll-smooth md:rounded-2xl"
+        className="relative min-w-0 flex-1 scroll-pt-16 bg-white md:mb-1 md:ml-1 md:mr-1 md:mt-1 md:min-h-0 md:overflow-y-auto md:scroll-smooth md:rounded-2xl"
         ref={mainRef}
       >
         {/* Tempat bilah simpan, supaya di tengah area kerja dan ikut bergeser dengan sidebar. */}

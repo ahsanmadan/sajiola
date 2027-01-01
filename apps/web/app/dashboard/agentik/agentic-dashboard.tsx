@@ -125,7 +125,7 @@ export function AgenticDashboard({ developmentMode }: { developmentMode: boolean
 
   return (
     <div className="flex min-h-[calc(100dvh-0.5rem)] flex-col px-5 py-4 sm:px-6 sm:pb-5">
-      <header className="flex min-h-7 items-center">
+      <header className="kepala-lekat flex min-h-7 items-center">
         <DashboardPageHeading icon={<AgentikIcon aria-hidden="true" size={20} />} title="Agentik" />
       </header>
 

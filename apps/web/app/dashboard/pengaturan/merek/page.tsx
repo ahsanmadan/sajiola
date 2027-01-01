@@ -396,7 +396,7 @@ function Terpasang({ isi }: { isi: Isi }) {
   return (
     <section
       aria-label="Dipakai di"
-      className="min-w-0 overflow-hidden rounded-[28px] bg-[#eef2ee] p-5 max-lg:-order-1 max-md:rounded-[20px] max-md:p-3.5 lg:sticky lg:top-6"
+      className="min-w-0 overflow-hidden rounded-[28px] bg-[#eef2ee] p-5 max-lg:-order-1 max-md:rounded-[20px] max-md:p-3.5 lg:sticky lg:top-20"
       style={warna}
     >
       <div className="flex justify-center">

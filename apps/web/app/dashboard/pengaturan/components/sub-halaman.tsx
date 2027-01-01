@@ -43,7 +43,7 @@ export function SubHalaman({
         {induk}
       </button>
 
-      <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
+      <div className="kepala-lekat mt-0 flex flex-wrap items-start justify-between gap-3">
         <DashboardPageHeading icon={ikon} title={judul} />
         {aksi ? <div className="flex flex-wrap items-center gap-2">{aksi}</div> : null}
       </div>

@@ -220,7 +220,7 @@ export default function PengaturanCheckout() {
 
             <section
               aria-labelledby="judul-sembunyi"
-              className="rounded-[22px] border-[1.5px] border-dashed border-[#b9c1ba] p-5 lg:sticky lg:top-6 lg:min-h-50"
+              className="rounded-[22px] border-[1.5px] border-dashed border-[#b9c1ba] p-5 lg:sticky lg:top-20 lg:min-h-50"
             >
               <h2 className="text-[14.5px] leading-6 font-semibold text-ink" id="judul-sembunyi">
                 Tidak ditampilkan

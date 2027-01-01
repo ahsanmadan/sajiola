@@ -146,7 +146,7 @@ function Rincian({
 
   return (
     <div className="px-5 pb-8 sm:px-4">
-      <header className="sticky top-0 z-30 flex flex-wrap items-center gap-2 bg-white pt-4 pb-2 sm:pt-3">
+      <header className="kepala-lekat top-0 my-0 flex flex-wrap items-center gap-2 pt-4 pb-2 sm:pt-3">
         <Link
           aria-label="Kembali ke Langganan"
           className="grid size-7 shrink-0 place-items-center rounded-full bg-white text-[#101010] shadow-[0_0_0_1px_rgba(0,0,0,0.07),0_2px_20px_rgba(0,0,0,0.03)] hover:bg-[#f7f7f7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"

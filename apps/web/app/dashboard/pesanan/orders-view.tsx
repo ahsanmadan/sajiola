@@ -76,7 +76,7 @@ export function OrdersView() {
 
   return (
     <div className="px-5 py-4 sm:px-6 sm:pb-5">
-      <header className="flex min-h-7 flex-wrap items-center justify-between gap-4">
+      <header className="kepala-lekat flex min-h-7 flex-wrap items-center justify-between gap-4">
         <div>
           <DashboardPageHeading
             icon={

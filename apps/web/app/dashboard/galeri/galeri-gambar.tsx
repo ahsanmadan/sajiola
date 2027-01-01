@@ -664,7 +664,7 @@ export function Galeri({ pilih }: { pilih?: ModePilih }) {
         >
           <header
             className={`flex min-h-7 shrink-0 flex-wrap items-center gap-2 ${
-              pilih ? "px-4 pt-4 pb-3 md:px-6 md:pt-5" : "pb-4"
+              pilih ? "px-4 pt-4 pb-3 md:px-6 md:pt-5" : "kepala-lekat mb-1"
             }`}
           >
             <div className="mr-auto flex min-w-0 items-center gap-2">

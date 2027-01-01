@@ -245,7 +245,7 @@ export function KnowledgeBase() {
     <div className="px-4 py-4 sm:px-6 sm:py-5">
       <KapsulSimpan goyang={shake} onBuang={discard} onSimpan={saveAll} tampil={dirty} />
 
-      <header className="flex items-center gap-2">
+      <header className="kepala-lekat flex items-center gap-2 sm:[--atas:1.25rem]">
         <Link
           aria-label="Kembali ke Agentik"
           className={`grid size-11 shrink-0 place-items-center rounded-full text-ink shadow-[0_0_0_1px_rgba(0,0,0,0.07),0_2px_12px_rgba(0,0,0,0.05)] hover:bg-[#f7f7f7] md:size-7 ${focusRing}`}

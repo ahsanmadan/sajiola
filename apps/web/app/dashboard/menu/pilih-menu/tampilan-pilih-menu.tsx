@@ -84,7 +84,7 @@ export function TampilanPilihMenu({
       }`}
       data-keluar={keluar || undefined}
     >
-      <div className="sticky -top-4 z-10 -mx-1 min-w-0 bg-white px-1 pt-8 pb-3 sm:top-0 sm:pt-3">
+      <div className="kepala-lekat -top-4 my-0 min-w-0 pt-8 pb-3 sm:top-0 sm:pt-3">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-3">
           <button
             aria-label={labelKembali}

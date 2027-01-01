@@ -322,7 +322,7 @@ export function DraftOrderForm() {
         className={menuBuka ? gayaTertutup : "px-5 py-8 sm:px-4 sm:pt-3 sm:pb-8"}
         inert={menuBuka}
       >
-        <div className="flex h-8 items-center gap-2">
+        <div className="kepala-lekat flex h-8 items-center gap-2 [--atas:2rem] sm:top-0 sm:[--atas:0.75rem]">
           <Link
             aria-label="Kembali ke daftar draf"
             className="group/back relative grid size-7 shrink-0 place-items-center rounded-full bg-white text-[#101010] shadow-[0_0_0_1px_rgba(0,0,0,0.07),0_2px_20px_rgba(0,0,0,0.03),0_5px_20px_rgba(0,0,0,0.03),0_8px_60px_rgba(0,0,0,0.03)] transition-[background-color,box-shadow] duration-0 ease-[cubic-bezier(0.2,0.8,0,1)] hover:bg-[#f7f7f7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"

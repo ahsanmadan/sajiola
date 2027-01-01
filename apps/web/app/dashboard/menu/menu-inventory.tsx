@@ -226,7 +226,7 @@ export function MenuInventory() {
         teks={`${changes.length} perubahan belum disimpan`}
       />
 
-      <header className="flex min-h-7 flex-wrap items-center justify-between gap-3">
+      <header className="kepala-lekat flex min-h-7 flex-wrap items-center justify-between gap-3">
         <DashboardPageHeading
           icon={<HugeiconsIcon aria-hidden="true" color="currentColor" icon={Package01Icon} size={20} strokeWidth={1.5} />}
           title="Inventaris porsi"

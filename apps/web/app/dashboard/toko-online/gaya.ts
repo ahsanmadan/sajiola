@@ -9,7 +9,7 @@ const pil = `inline-flex h-7 shrink-0 cursor-pointer items-center justify-center
 
 /** Judulnya sejajar dengan halaman dashboard lain: 24 px dari tepi atas. */
 export const bilahAtas =
-  "sticky top-0 z-20 flex min-h-14 flex-wrap items-center justify-between gap-2 border-b border-[#ebebeb] bg-white px-4 py-2 md:min-h-[57px] md:rounded-t-2xl md:px-6 md:pt-4 md:pb-3";
+  "kepala-lekat top-0 my-0 box-border flex min-h-14 flex-wrap items-center justify-between gap-2 px-4 py-2 md:min-h-[57px] md:px-6 md:pt-4 md:pb-3";
 
 /** Tombol utama halaman. */
 export const pilHitam = `${pil} bg-[#101010] text-white hover:bg-[#303030]`;
