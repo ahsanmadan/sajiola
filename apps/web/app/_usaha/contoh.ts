@@ -18,6 +18,11 @@ const menu = [
   ["Snack box tiga isi", 15_000],
   ["Sup ayam jagung", 24_000],
 ] as const;
+/** Foto menu contoh. Sup ayam jagung sengaja tanpa foto, seperti menu yang belum difoto. */
+export const fotoContoh = (nama: string) =>
+  nama === "Sup ayam jagung"
+    ? undefined
+    : `/assets/menu-contoh/${nama.toLowerCase().replaceAll(" ", "-")}.webp`;
 const pemesan = [
   "Kantor Contoh A", "Kantor Contoh B", "Arisan Contoh", "Keluarga Contoh",
   "Sekolah Contoh", "Pelanggan Contoh 1", "Pelanggan Contoh 2",

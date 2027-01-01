@@ -39,15 +39,19 @@ export const gayaTombolLain = `${gayaTombol} border border-line bg-white text-in
 
 export const gayaTombolHapus = `${gayaTombol} bg-[#b42318] text-white hover:bg-[#982018]`;
 
-/** Huruf pertama dari dua kata pertama, atau ikon orang selama masih kosong. */
-export function LingkaranInisial({ nama }: { nama: string }) {
-  const inisial = nama
+/** Huruf pertama dari dua kata pertama. */
+export const tulisInisial = (nama: string) =>
+  nama
     .trim()
     .split(/\s+/)
     .filter(Boolean)
     .slice(0, 2)
     .map((kata) => kata[0]!.toLocaleUpperCase("id-ID"))
     .join("");
+
+/** Inisial dalam lingkaran, atau ikon orang selama namanya masih kosong. */
+export function LingkaranInisial({ nama }: { nama: string }) {
+  const inisial = tulisInisial(nama);
   return (
     <span
       aria-hidden="true"

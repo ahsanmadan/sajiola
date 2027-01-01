@@ -22,11 +22,10 @@ import {
   type IdMetrik,
   type IdRentang,
   type Metrik,
-  type Peringkat,
   type PorsiHari,
   type Rentang,
 } from "../../_usaha/analitik";
-import { dataContoh } from "../../_usaha/contoh";
+import { dataContoh, fotoContoh } from "../../_usaha/contoh";
 import { tanggalIso } from "../../_usaha/langganan";
 import { ID_USAHA } from "../../_usaha/pengaturan-usaha";
 import { muatPesanan } from "../../_usaha/pesanan";
@@ -34,6 +33,7 @@ import { gayaKartu } from "../components/bagian-formulir";
 import { DaftarKosong } from "../components/daftar-kosong";
 import { DashboardPageHeading } from "../components/dashboard-page-heading";
 import { alamatHarian, Galat, tombolPutih, useLangganan } from "../langganan/bagian";
+import { useMenuCatalog } from "../menu/menu-catalog";
 import { formatRupiah } from "../menu/menu-utils";
 import {
   angka,
@@ -47,6 +47,7 @@ import {
 import { Grafik, judulTitik } from "./grafik";
 import { Nota } from "./nota";
 import { PilihRentang } from "./pilih-rentang";
+import { Podium } from "./podium";
 import { Rangka, Tulang } from "../components/rangka";
 
 const daftarMetrik: {
@@ -238,55 +239,6 @@ function PanelUtama({
   );
 }
 
-/** Daftar dengan batang tipis di belakang tiap baris, sepanjang nilainya. */
-function DaftarPeringkat({
-  daftar,
-  satuan,
-  kosong,
-}: {
-  daftar: Peringkat[];
-  satuan: (p: Peringkat) => string;
-  kosong: string;
-}) {
-  const [semua, setSemua] = useState(false);
-  if (daftar.length === 0) return <Kosong>{kosong}</Kosong>;
-  const terbesar = Math.max(1, daftar[0]!.nilai);
-  return (
-    <>
-      <ol className="mt-3 grid gap-1">
-        {(semua ? daftar : daftar.slice(0, 6)).map((p) => (
-          <li
-            className="relative isolate flex min-h-9 items-center justify-between gap-4 px-2.5 py-1.5 text-[13px] leading-5"
-            key={p.id}
-          >
-            <span
-              aria-hidden="true"
-              className="absolute inset-y-0 left-0 -z-10 min-w-1 rounded-r-[4px] rounded-l-[2px] bg-[#e3efe6] transition-[width] duration-500 ease-[cubic-bezier(0.2,0.8,0,1)] starting:w-0! motion-reduce:transition-none"
-              style={{ width: `${(p.nilai / terbesar) * 100}%` }}
-            />
-            <span className="min-w-0 wrap-anywhere text-ink">{p.nama}</span>
-            <span className="shrink-0 text-right tabular-nums">
-              <span className="font-medium text-ink">{formatRupiah(p.nilai)}</span>
-              <span className="ml-3 inline-block min-w-20 text-[#4c584f] max-sm:ml-0 max-sm:block">
-                {satuan(p)}
-              </span>
-            </span>
-          </li>
-        ))}
-      </ol>
-      {daftar.length > 6 ? (
-        <button
-          className={`${tombolPutih} mt-3 self-start`}
-          onClick={() => setSemua(!semua)}
-          type="button"
-        >
-          {semua ? "Tampilkan 6 teratas" : `Tampilkan semua ${daftar.length}`}
-        </button>
-      ) : null}
-    </>
-  );
-}
-
 function PorsiMendatang({ hari }: { hari: PorsiHari[] }) {
   const total = (h: PorsiHari) => h.langganan + h.acara;
   const sibuk = hari.reduce((a, b) => (total(b) > total(a) ? b : a));
@@ -432,6 +384,7 @@ export function LaporanView() {
   const router = useRouter();
   const params = useSearchParams();
   const { isi } = useLangganan();
+  const { menus } = useMenuCatalog();
   const contoh = params.has("contoh");
   const sumber = useMemo(() => {
     if (!isi) return null;
@@ -511,8 +464,8 @@ export function LaporanView() {
             <Tulang className="h-[420px] rounded-[20px] max-xl:h-48" />
           </div>
           <div className="grid gap-4 lg:grid-cols-2">
-            <Tulang className="h-56 rounded-[20px]" />
-            <Tulang className="h-56 rounded-[20px]" />
+            <Tulang className="h-[376px] rounded-[20px]" />
+            <Tulang className="h-[376px] rounded-[20px]" />
           </div>
         </Rangka>
       ) : kosong ? (
@@ -528,20 +481,31 @@ export function LaporanView() {
             <PanelUtama analitik={hasil.analitik} kini={isi.kini} rentang={hasil.rentang} />
             <Nota rentang={hasil.rentang} rincian={hasil.analitik.rincian} />
           </div>
-          <div className="grid gap-4 lg:grid-cols-2">
-            <Kartu judul="Menu terlaris" keterangan="Dari pesanan yang diterima">
-              <DaftarPeringkat
-                daftar={hasil.analitik.menu}
-                kosong="Belum ada pesanan diterima di periode ini."
-                satuan={(p) => `${angka(p.porsi)} porsi`}
-              />
+          <div className="grid items-start gap-4 lg:grid-cols-2" key={tulisRentang(hasil.rentang)}>
+            <Kartu judul="Menu terlaris">
+              {hasil.analitik.menu.length === 0 ? (
+                <Kosong>Belum ada pesanan diterima di periode ini.</Kosong>
+              ) : (
+                <Podium
+                  daftar={hasil.analitik.menu}
+                  foto={(p) =>
+                    contoh ? fotoContoh(p.nama) : menus.find((m) => m.id === p.id)?.imageDataUrl
+                  }
+                  satuan={(p) => `${angka(p.porsi)} porsi`}
+                  sebutan="menu"
+                />
+              )}
             </Kartu>
-            <Kartu judul="Pemesan teratas" keterangan="Dari pesanan yang diterima">
-              <DaftarPeringkat
-                daftar={hasil.analitik.pelanggan}
-                kosong="Belum ada pesanan diterima di periode ini."
-                satuan={(p) => `${angka(p.pesanan)} pesanan`}
-              />
+            <Kartu judul="Pemesan teratas">
+              {hasil.analitik.pelanggan.length === 0 ? (
+                <Kosong>Belum ada pesanan diterima di periode ini.</Kosong>
+              ) : (
+                <Podium
+                  daftar={hasil.analitik.pelanggan}
+                  satuan={(p) => `${angka(p.pesanan)} pesanan`}
+                  sebutan="pemesan"
+                />
+              )}
             </Kartu>
           </div>
           <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
