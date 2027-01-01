@@ -8,7 +8,7 @@ registerHooks({
   resolve: (alamat, konteks, lanjut) =>
     lanjut(/^\.\/[\w-]+$/.test(alamat) ? `${alamat}.ts` : alamat, konteks),
 });
-const { hitungAnalitik, jumlahHari, kebutuhanPorsi, periksaRentang, perubahan, porsiMendatang, rentangDari, rentangSebelum, sumbu } =
+const { hitungAnalitik, jumlahHari, kebutuhanPorsi, periksaRentang, perubahan, porsiMendatang, rentangDari, rentangSebelum } =
   await import("./analitik.ts");
 const { belumDibaca, kelompokkan, muatDibaca, simpanDibaca, susunNotifikasi } =
   await import("./notifikasi.ts");
@@ -100,15 +100,6 @@ test("kebutuhan porsi: digabung per menu, yang sudah dikirim dan menu pengganti 
   assert.deepEqual(hariIni, { tanggal: "2026-12-31", menu: [] });
   assert.deepEqual(besok.menu, [{ menuId: "m1", nama: "Nasi", porsi: 12 }]);
   assert.deepEqual(lusa.menu, [{ menuId: "", nama: "Soto", porsi: 2 }]);
-});
-
-test("sumbu bulat dan menutup angka terbesar", () => {
-  for (const n of [1, 3, 7, 12, 99, 1_234_567]) {
-    const s = sumbu(n);
-    assert.ok(s.at(-1) >= n && s.length >= 2 && s.length <= 6, `${n}: ${s}`);
-    assert.ok(s.every(Number.isInteger), `${n}: ${s}`);
-  }
-  assert.deepEqual(sumbu(0), [0, 1]);
 });
 
 test("notifikasi: id tetap, pesanan yang diputuskan dianggap selesai", () => {

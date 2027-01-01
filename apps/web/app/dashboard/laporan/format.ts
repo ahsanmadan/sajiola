@@ -22,7 +22,7 @@ export const tulisHari = (t: string) =>
   tulis(t, { weekday: "long", day: "numeric", month: "long" });
 
 export const angka = (n: number) => new Intl.NumberFormat("id-ID").format(n);
-/** Untuk sumbu grafik, misalnya "Rp 1,5 jt". */
+/** Misalnya "Rp 1,5 jt". */
 export const rupiahRingkas = (n: number) =>
   n === 0
     ? "Rp 0"

@@ -1,150 +1,119 @@
 "use client";
 
-import { motion, useMotionValue, useReducedMotion } from "motion/react";
+import { animate, useReducedMotion } from "motion/react";
 import {
   useEffect,
-  useId,
+  useEffectEvent,
   useLayoutEffect,
   useRef,
   useState,
   type KeyboardEvent,
   type PointerEvent,
 } from "react";
-import { sumbu, type IdMetrik, type Metrik, type Rentang } from "../../_usaha/analitik";
-import { tanggalPendek, tulisHari, tulisRentang } from "./format";
-import { KarakterGrafik } from "./karakter-grafik";
+import type { Metrik, Rentang } from "../../_usaha/analitik";
+import { hariPendek, tanggalPendek, tulisHari, tulisRentang } from "./format";
+import { kisi, papanTitik } from "./papan-titik";
 
-// Di atas titik tertinggi ada tempat untuk karakternya.
-const ATAS = 64;
-const BAWAH = 28;
-const KANAN = 20;
+const BAWAH = 30;
+const warna = {
+  kosong: "stroke-[#f0f0ee]",
+  lalu: "stroke-[#c6c6c2]",
+  kini: "stroke-[#101010]",
+  sorot: "stroke-maskot",
+};
+type Jalur = keyof typeof warna;
 
-type Titik = [x: number, y: number];
-
-/**
- * Potongan kurva antar titik yang tidak pernah melewati nilai di kedua ujungnya,
- * supaya garis di antara dua hari nol tidak turun ke bawah nol.
- */
-function kemiringan(titik: Titik[]): number[] {
-  const n = titik.length;
-  const h = titik[1]![0] - titik[0]![0];
-  const naik = titik.slice(1).map((t, i) => (t[1] - titik[i]![1]) / h);
-  return titik.map((_, i) => {
-    if (i === 0) return naik[0]!;
-    if (i === n - 1) return naik[n - 2]!;
-    const [a, b] = [naik[i - 1]!, naik[i]!];
-    return a * b <= 0
-      ? 0
-      : Math.sign(a) * Math.min(2 * Math.abs(a), 2 * Math.abs(b), Math.abs(a + b) / 2);
-  });
-}
-
-function kurva(titik: Titik[]): string[] {
-  if (titik.length < 2) return [];
-  const h = titik[1]![0] - titik[0]![0];
-  const miring = kemiringan(titik);
-  return titik.slice(1).map(([x, y], i) => {
-    const [x0, y0] = titik[i]!;
-    return `C${x0 + h / 3},${y0 + (h / 3) * miring[i]!} ${x - h / 3},${y - (h / 3) * miring[i + 1]!} ${x},${y}`;
-  });
-}
-
-/** Tinggi garis di `x`. Titik kendalinya berjarak sama, jadi `x` sebanding dengan t. */
-function tinggiKurva(titik: Titik[], x: number): number {
-  if (titik.length < 2) return titik[0]![1];
-  const h = titik[1]![0] - titik[0]![0];
-  if (h <= 0) return titik[0]![1];
-  const i = Math.min(titik.length - 2, Math.max(0, Math.floor((x - titik[0]![0]) / h)));
-  const t = Math.min(1, Math.max(0, (x - titik[i]![0]) / h));
-  const miring = kemiringan(titik);
-  const [a, d] = [titik[i]![1], titik[i + 1]![1]];
-  const b = a + (h / 3) * miring[i]!;
-  const c = d - (h / 3) * miring[i + 1]!;
-  const u = 1 - t;
-  return u ** 3 * a + 3 * u * u * t * b + 3 * u * t * t * c + t ** 3 * d;
-}
-
-const mulai = (t: Titik | undefined) => (t ? `M${t[0]},${t[1]}` : "");
 export const judulTitik = (r: Rentang) =>
   r.dari === r.sampai ? tulisHari(r.dari) : tulisRentang(r);
 
+/** Hari tertinggi, atau null selama semuanya masih nol. */
+export function puncakSeri(seri: number[]) {
+  const tertinggi = Math.max(...seri);
+  return tertinggi > 0 ? seri.indexOf(tertinggi) : null;
+}
+
+/** Papan titik. Hitam periode ini, abu sebelumnya, hijau hari tertinggi atau yang sedang dibaca. */
 export function Grafik({
-  id: idMetrik,
   label,
   metrik,
   titik,
   titikSebelum,
   tulis,
-  tulisSumbu,
   belumSelesai,
 }: {
-  id: IdMetrik;
   label: string;
   metrik: Metrik;
   titik: Rentang[];
   titikSebelum: Rentang[];
   tulis: (n: number) => string;
-  tulisSumbu: (n: number) => string;
-  /** Titik terakhir masih berjalan, jadi garisnya putus-putus. */
+  /** Titik terakhir masih berjalan. */
   belumSelesai: boolean;
 }) {
   const wadah = useRef<HTMLDivElement>(null);
-  const [lebar, setLebar] = useState(0);
-  const [aktif, setAktif] = useState<number | null>(null);
-  const [lompat, setLompat] = useState(0);
-  const tuju = useMotionValue(0);
+  const jalur = useRef<Partial<Record<Jalur, SVGPathElement | null>>>({});
+  const layar = useRef({ seri: [] as number[], lalu: [] as number[], nyala: 0, kunci: "" });
+  const [{ lebar, tinggi }, setUkuran] = useState({ lebar: 0, tinggi: 0 });
+  const [dipilih, setDipilih] = useState<number | null>(null);
   const diam = useReducedMotion();
-  const id = useId();
+
+  const n = titik.length;
+  const aktif = dipilih !== null && dipilih < n ? dipilih : null;
+  const puncak = puncakSeri(metrik.seri);
+  const terbesar = Math.max(...metrik.seri, ...metrik.seriSebelum);
+  const kunci = `${titik[0]!.dari}-${n}`;
+  const { petak, sela } = kisi(lebar, n);
+  const x = (i: number) => (n > 1 ? (i * sela + 0.5) * petak : lebar / 2);
 
   useLayoutEffect(() => {
     const el = wadah.current!;
-    const ukur = () => setLebar(el.clientWidth);
+    const ukur = () => setUkuran({ lebar: el.clientWidth, tinggi: el.clientHeight });
     ukur();
     const pengamat = new ResizeObserver(ukur);
     pengamat.observe(el);
     return () => pengamat.disconnect();
   }, []);
 
-  const tinggi = lebar < 560 ? 264 : 336;
-  const terbesar = Math.max(...metrik.seri, ...metrik.seriSebelum);
-  const garis = sumbu(terbesar);
-  const kiri = Math.max(...garis.map((n) => tulisSumbu(n).length)) * 6.6 + 14;
-  const alas = tinggi - BAWAH;
-  const n = titik.length;
-  const jarak = n > 1 ? (lebar - kiri - KANAN) / (n - 1) : 0;
-  const x = (i: number) => (n > 1 ? kiri + i * jarak : (kiri + lebar - KANAN) / 2);
-  const y = (nilai: number) => alas - (nilai / garis.at(-1)!) * (alas - ATAS);
-  const letak = (seri: number[]) => seri.map((s, i): Titik => [x(i), y(s)]);
+  const lukis = useEffectEvent(() => {
+    const { seri, lalu, nyala } = layar.current;
+    if (lebar === 0 || seri.length !== n) return;
+    const isi = papanTitik({ seri, lalu, nyala, lebar, tinggi: tinggi - BAWAH, sorot: aktif ?? puncak });
+    for (const k of Object.keys(isi) as Jalur[]) jalur.current[k]?.setAttribute("d", isi[k]);
+  });
+  useLayoutEffect(() => lukis(), [lebar, tinggi, aktif]);
 
-  const kini = letak(metrik.seri);
-  const potongan = kurva(kini);
-  const penuh = belumSelesai ? potongan.slice(0, -1) : potongan;
-  const dKini = mulai(kini[0]) + penuh.join("");
-  const dArea = `${mulai(kini[0])}${potongan.join("")}L${x(n - 1)},${alas}L${x(0)},${alas}Z`;
-  const lalu = letak(metrik.seriSebelum);
-  const dLalu = `${mulai(lalu[0])}${kurva(lalu).join("")}L${x(lalu.length - 1)},${alas}L${x(0)},${alas}Z`;
-  const dAkhir = belumSelesai && n > 1 ? mulai(kini[n - 2]) + potongan.at(-1)! : "";
-
-  const tertinggi = Math.max(...metrik.seri);
-  const puncak = tertinggi > 0 ? metrik.seri.indexOf(tertinggi) : n - 1;
-  const titikDi = (v: number) =>
-    n > 1 && jarak > 0 ? Math.min(n - 1, Math.max(0, Math.round((v - kiri) / jarak))) : 0;
-  const xIstirahat = x(puncak);
-  // Tanpa kursor, karakternya kembali ke angka tertinggi.
+  // Rentang baru menyala dari kiri. Metrik lain di rentang yang sama cukup naik turun.
   useEffect(() => {
-    if (aktif === null && lebar > 0) tuju.set(xIstirahat);
-  }, [aktif, lebar, tuju, xIstirahat]);
-
-  const langkah = Math.ceil(n / Math.max(2, Math.floor((lebar - kiri) / 86)));
-  const gerak = diam ? { duration: 0 } : { duration: 0.45, ease: [0.2, 0.8, 0, 1] as const };
+    const s = layar.current;
+    const bagi = (seri: number[]) => seri.map((v) => (terbesar > 0 ? v / terbesar : 0));
+    const [seri, lalu] = [bagi(metrik.seri), bagi(metrik.seriSebelum)];
+    const baru = s.kunci !== kunci;
+    const dari = baru ? { seri, lalu, nyala: 0 } : { ...s };
+    const ke = (a: number[], b: number[], u: number) => b.map((v, i) => a[i]! + (v - a[i]!) * u);
+    const pindah = (u: number) => {
+      layar.current = {
+        seri: ke(dari.seri, seri, u),
+        lalu: ke(dari.lalu, lalu, u),
+        nyala: dari.nyala + (1 - dari.nyala) * u,
+        kunci,
+      };
+      lukis();
+    };
+    if (diam) return pindah(1);
+    pindah(0);
+    const gerak = animate(0, 1, {
+      duration: baru ? 1.1 : 0.5,
+      ease: baru ? "linear" : [0.22, 1, 0.36, 1],
+      onUpdate: pindah,
+    });
+    return () => gerak.stop();
+  }, [metrik, terbesar, kunci, diam]);
 
   function geser(e: PointerEvent) {
     const v = e.clientX - e.currentTarget.getBoundingClientRect().left;
-    setAktif(titikDi(v));
-    tuju.set(Math.min(x(n - 1), Math.max(x(0), v)));
+    setDipilih(Math.min(n - 1, Math.max(0, Math.round((v / petak - 0.5) / sela))));
   }
   function tekan(e: KeyboardEvent) {
-    const dari = aktif ?? puncak;
+    const dari = aktif ?? puncak ?? n - 1;
     const ke = {
       ArrowLeft: dari - 1,
       ArrowDown: dari - 1,
@@ -153,139 +122,93 @@ export function Grafik({
       Home: 0,
       End: n - 1,
     }[e.key];
-    if (e.key === "Escape") setAktif(null);
+    if (e.key === "Escape") setDipilih(null);
     if (ke === undefined) return;
     e.preventDefault();
-    const berikut = Math.min(n - 1, Math.max(0, ke));
-    setAktif(berikut);
-    tuju.set(x(berikut));
+    setDipilih(Math.min(n - 1, Math.max(0, ke)));
   }
 
-  const dibaca = aktif ?? puncak;
+  const dibaca = aktif ?? puncak ?? n - 1;
+  const harian = titik[0]!.dari === titik[0]!.sampai;
+  const langkah = Math.ceil(n / Math.max(2, Math.floor(lebar / 86)));
+  const perHari = harian && n <= 7;
   const kananSaja = aktif !== null && x(aktif) < lebar / 2;
 
   return (
     <div
-      aria-label={`${label} per ${titik[0]!.dari === titik[0]!.sampai ? "hari" : "periode"}`}
+      aria-label={`${label} per ${harian ? "hari" : "periode"}`}
       aria-valuemax={n - 1}
       aria-valuemin={0}
       aria-valuenow={dibaca}
       aria-valuetext={`${judulTitik(titik[dibaca]!)}: ${tulis(metrik.seri[dibaca]!)}, sebelumnya ${tulis(metrik.seriSebelum[dibaca] ?? 0)}`}
-      className="relative cursor-crosshair touch-pan-y rounded-xl outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-      onBlur={() => setAktif(null)}
-      onClick={() => setLompat((k) => k + 1)}
+      className="absolute inset-0 cursor-crosshair touch-pan-y rounded-xl outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      onBlur={() => setDipilih(null)}
       onKeyDown={tekan}
       onPointerDown={geser}
-      onPointerLeave={() => setAktif(null)}
+      onPointerLeave={() => setDipilih(null)}
       onPointerMove={geser}
       ref={wadah}
       role="slider"
-      style={{ height: tinggi }}
       tabIndex={0}
     >
       {lebar > 0 ? (
-        <svg aria-hidden="true" className="block overflow-visible" height={tinggi} width={lebar}>
-          <defs>
-            <linearGradient id={`${id}-isi`} x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0" stopColor="#2f7d4f" stopOpacity="0.2" />
-              <stop offset="1" stopColor="#2f7d4f" stopOpacity="0" />
-            </linearGradient>
-            <clipPath id={`${id}-buka`}>
-              <motion.rect
-                animate={{ width: lebar }}
-                height={tinggi + 20}
-                initial={{ width: diam ? lebar : 0 }}
-                key={`${titik[0]!.dari}-${n}`}
-                transition={diam ? { duration: 0 } : { duration: 0.8, ease: [0.2, 0.8, 0, 1] }}
-                y={-10}
+        <svg aria-hidden="true" className="absolute inset-0 overflow-visible" height={tinggi} width={lebar}>
+          <g fill="none" strokeLinecap="round" strokeWidth={petak * 0.66}>
+            {(Object.keys(warna) as Jalur[]).map((k) => (
+              <path
+                className={warna[k]}
+                key={k}
+                ref={(el) => {
+                  jalur.current[k] = el;
+                }}
               />
-            </clipPath>
-          </defs>
-          {(terbesar > 0 ? garis : [0]).map((g) => (
-            <g key={g}>
-              <line stroke={g === 0 ? "#cdd4cd" : "#eceeec"} x1={kiri} x2={lebar - KANAN + 8} y1={y(g)} y2={y(g)} />
-              <text className="fill-muted text-[11px] tabular-nums" textAnchor="end" x={kiri - 10} y={y(g) + 4}>
-                {tulisSumbu(g)}
-              </text>
-            </g>
-          ))}
+            ))}
+          </g>
           {titik.map((t, i) =>
-            i % langkah === 0 ? (
+            perHari || i % langkah === 0 ? (
               <text
-                className="fill-muted text-[11px] tabular-nums"
+                className={`text-xs tabular-nums ${i === aktif ? "fill-ink font-semibold" : "fill-[#5b5b5b]"}`}
                 key={t.dari}
-                textAnchor="middle"
-                x={x(i)}
+                textAnchor={n === 1 ? "middle" : i === 0 ? "start" : i === n - 1 ? "end" : "middle"}
+                x={n > 1 && i === 0 ? 0 : n > 1 && i === n - 1 ? lebar : x(i)}
                 y={tinggi - 6}
               >
-                {tanggalPendek(t.dari)}
+                {perHari ? `${hariPendek(t.dari)} ${Number(t.dari.slice(8))}` : tanggalPendek(t.dari)}
               </text>
             ) : null,
           )}
-          <g clipPath={`url(#${id}-buka)`} fill="none" key={n} strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}>
-            {n > 1 ? (
-              <>
-                <motion.path animate={{ d: dLalu }} fill="#e3e8e4" initial={false} transition={gerak} />
-                <motion.path animate={{ d: dArea }} fill={`url(#${id}-isi)`} initial={false} transition={gerak} />
-                <motion.path animate={{ d: dKini }} initial={false} stroke="#2f7d4f" transition={gerak} />
-                {dAkhir ? (
-                  <motion.path animate={{ d: dAkhir }} initial={false} stroke="#2f7d4f" strokeDasharray="1 6" transition={gerak} />
-                ) : null}
-              </>
-            ) : (
-              <>
-                <circle cx={x(0)} cy={y(metrik.seriSebelum[0]!)} fill="#8b9a90" r={5} />
-                <circle cx={x(0)} cy={y(metrik.seri[0]!)} fill="#2f7d4f" r={5} />
-              </>
-            )}
-          </g>
-          {aktif !== null && aktif < n ? (
-            <g>
-              <line stroke="#17231b" strokeOpacity="0.35" x1={x(aktif)} x2={x(aktif)} y1={ATAS} y2={alas} />
-              <circle cx={x(aktif)} cy={y(metrik.seriSebelum[aktif] ?? 0)} fill="#8b9a90" r={4} stroke="#fff" strokeWidth={2} />
-              <circle cx={x(aktif)} cy={y(metrik.seri[aktif]!)} fill="#2f7d4f" r={5} stroke="#fff" strokeWidth={2} />
-            </g>
-          ) : null}
         </svg>
       ) : null}
       {terbesar === 0 ? (
-        <p className="pointer-events-none absolute inset-0 grid place-items-center pb-7 text-center text-[13px] leading-5 text-muted">
-          Belum ada data di kedua periode ini.
+        <p className="pointer-events-none absolute inset-0 grid place-items-center pb-7 text-center text-[13px] leading-5 text-[#4a4a4a]">
+          <span className="rounded-full bg-white px-3.5 py-1.5">Belum ada data di kedua periode ini.</span>
         </p>
       ) : null}
-      {lebar > 0 ? (
-        <KarakterGrafik
-          bentuk={dArea}
-          lompat={lompat}
-          metrik={idMetrik}
-          puncak={puncak}
-          seri={metrik.seri}
-          tinggiDi={(v) => tinggiKurva(kini, v)}
-          titikDi={titikDi}
-          tuju={tuju}
-        />
-      ) : null}
-      {aktif !== null && aktif < n && terbesar > 0 ? (
+      {aktif !== null && terbesar > 0 ? (
         <div
           aria-hidden="true"
           className="pointer-events-none absolute top-0 z-10 w-max rounded-xl bg-[#101010] px-3 py-2.5 text-[13px] leading-5 text-white shadow-[0_8px_24px_rgba(0,0,0,0.18)]"
           style={
             kananSaja
-              ? { left: x(aktif) + 42, maxWidth: lebar - x(aktif) - 42 }
-              : { right: lebar - x(aktif) + 42, maxWidth: x(aktif) - 42 }
+              ? { left: x(aktif) + 36, maxWidth: lebar - x(aktif) - 36 }
+              : { right: lebar - x(aktif) + 36, maxWidth: x(aktif) - 36 }
           }
         >
           <p className="font-semibold tabular-nums">{tulis(metrik.seri[aktif]!)}</p>
           <p className="flex items-center gap-1.5 text-xs text-white/80">
-            <span className="h-0.5 w-2.5 rounded-full bg-[#7fc79b]" />
-            {judulTitik(titik[aktif]!)}
-            {belumSelesai && aktif === n - 1 ? ", masih berjalan" : ""}
-            {aktif === puncak && tertinggi > 0 ? ", paling tinggi" : ""}
+            <span className="size-2 shrink-0 rounded-full bg-maskot" />
+            <span>
+              {judulTitik(titik[aktif]!)}
+              {belumSelesai && aktif === n - 1 ? ", masih berjalan" : ""}
+              {aktif === puncak ? ", paling tinggi" : ""}
+            </span>
           </p>
           {titikSebelum[aktif] ? (
             <p className="mt-1.5 flex items-center gap-1.5 text-xs text-white/70 tabular-nums">
-              <span className="h-0.5 w-2.5 rounded-full bg-white/50" />
-              {tulis(metrik.seriSebelum[aktif]!)} pada {judulTitik(titikSebelum[aktif]!)}
+              <span className="size-2 shrink-0 rounded-full bg-[#c6c6c2]" />
+              <span>
+                {tulis(metrik.seriSebelum[aktif]!)} pada {judulTitik(titikSebelum[aktif]!)}
+              </span>
             </p>
           ) : null}
         </div>

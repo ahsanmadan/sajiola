@@ -339,18 +339,3 @@ export function kebutuhanPorsi(
     return { tanggal, menu: [...menu.values()] };
   });
 }
-
-/** Angka sumbu yang bulat, dari 0 sampai sama dengan atau di atas `terbesar`. */
-export function sumbu(terbesar: number): number[] {
-  if (terbesar <= 0) return [0, 1];
-  const kasar = terbesar / 4;
-  const pangkat = 10 ** Math.floor(Math.log10(kasar));
-  const langkah = Math.max(
-    1,
-    [1, 2, 2.5, 5, 10].map((k) => k * pangkat).find((k) => k >= kasar && Number.isInteger(Math.max(k, 1)))!,
-  );
-  return Array.from(
-    { length: Math.ceil(terbesar / langkah) + 1 },
-    (_, i) => i * langkah,
-  );
-}

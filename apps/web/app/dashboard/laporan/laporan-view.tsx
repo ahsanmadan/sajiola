@@ -36,8 +36,8 @@ import { Galat, tombolPutih, useLangganan } from "../langganan/bagian";
 import { useMenuCatalog } from "../menu/menu-catalog";
 import { formatRupiah } from "../menu/menu-utils";
 import { BatangPorsi, totalHari } from "./batang-porsi";
-import { angka, persen, rupiahRingkas, tulisHari, tulisRentang } from "./format";
-import { Grafik, judulTitik } from "./grafik";
+import { angka, persen, tulisHari, tulisRentang } from "./format";
+import { Grafik, judulTitik, puncakSeri } from "./grafik";
 import { Nota } from "./nota";
 import { PilihRentang } from "./pilih-rentang";
 import { Podium } from "./podium";
@@ -49,12 +49,11 @@ const daftarMetrik: {
   tulis: (n: number) => string;
   /** Ditulis setelah angkanya di keterangan grafik. */
   satuan: string;
-  tulisSumbu: (n: number) => string;
 }[] = [
-  { id: "nilai", label: "Nilai pesanan", tulis: formatRupiah, satuan: "", tulisSumbu: rupiahRingkas },
-  { id: "pesanan", label: "Pesanan masuk", tulis: angka, satuan: " pesanan", tulisSumbu: angka },
-  { id: "porsi", label: "Porsi terkirim", tulis: angka, satuan: " porsi", tulisSumbu: angka },
-  { id: "pelanggan", label: "Pemesan", tulis: angka, satuan: " orang", tulisSumbu: angka },
+  { id: "nilai", label: "Nilai pesanan", tulis: formatRupiah, satuan: "" },
+  { id: "pesanan", label: "Pesanan masuk", tulis: angka, satuan: " pesanan" },
+  { id: "porsi", label: "Porsi terkirim", tulis: angka, satuan: " porsi" },
+  { id: "pelanggan", label: "Pemesan", tulis: angka, satuan: " orang" },
 ];
 
 const gayaJudul = "text-[15px] leading-6 font-semibold text-ink";
@@ -129,12 +128,13 @@ function PanelUtama({
   const pilihan = daftarMetrik.find((m) => m.id === id)!;
   const metrik = analitik.metrik[id];
   const lalu = rentangSebelum(rentang);
+  const puncak = puncakSeri(metrik.seri);
 
   return (
-    <section aria-label="Ringkasan" className={`${gayaKartu} overflow-hidden`}>
+    <section aria-label="Ringkasan" className={`${gayaKartu} relative flex flex-col p-4 sm:p-5`}>
       <div
         aria-label="Angka di grafik"
-        className="grid grid-cols-2 border-b border-line max-lg:[&>*:nth-child(-n+2)]:border-b lg:grid-cols-[1.5fr_1fr_1fr_1fr]"
+        className="flex gap-x-7 max-sm:grid max-sm:grid-cols-2 max-sm:gap-y-3 sm:pr-20"
         role="group"
       >
         {daftarMetrik.map((m) => {
@@ -142,55 +142,42 @@ function PanelUtama({
           return (
             <button
               aria-pressed={aktif}
-              className={`relative flex min-w-0 cursor-pointer flex-col items-start border-line px-4 py-3.5 text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent max-lg:odd:border-r lg:not-last:border-r motion-reduce:transition-none ${
-                aktif ? "bg-white" : "bg-[#fafbfa] hover:bg-[#f3f5f3]"
+              className={`group/metrik flex min-w-0 cursor-pointer flex-col items-start rounded-lg text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent motion-reduce:transition-none ${
+                aktif ? "text-ink" : "text-[#6b6b6b] hover:text-ink"
               }`}
               key={m.id}
               onClick={() => setId(m.id)}
               type="button"
             >
-              <span className={`block text-[13px] leading-5 ${aktif ? "font-medium text-ink" : "text-muted"}`}>
-                {m.label}
+              <span aria-hidden="true" className="relative mb-1.5 size-2.5 rounded-full bg-[#dcdcd8]">
+                {aktif ? (
+                  <motion.span
+                    className="absolute inset-0 rounded-full bg-maskot"
+                    layoutId="laporan-metrik"
+                    transition={diam ? { duration: 0 } : { duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                  />
+                ) : null}
               </span>
-              <span className="mt-1 block text-[22px] leading-7 font-semibold tracking-[-0.02em] whitespace-nowrap text-ink max-sm:text-lg">
+              <span className={`text-[13px] leading-5 ${aktif ? "font-medium" : ""}`}>{m.label}</span>
+              <span className="text-[22px] leading-7 font-semibold tracking-[-0.03em] whitespace-nowrap tabular-nums max-sm:text-lg">
                 {m.tulis(analitik.metrik[m.id].nilai)}
               </span>
               <Perubahan metrik={analitik.metrik[m.id]} />
-              {aktif ? (
-                <motion.span
-                  aria-hidden="true"
-                  className="absolute inset-x-0 bottom-[-1px] h-0.5 bg-[#2f7d4f]"
-                  layoutId="laporan-metrik"
-                  transition={diam ? { duration: 0 } : { duration: 0.3, ease: [0.2, 0.8, 0, 1] }}
-                />
-              ) : null}
             </button>
           );
         })}
       </div>
-      <div className="px-4 pt-3 pb-4 sm:px-5">
-        <div className="flex items-start justify-between gap-x-4">
-          <ul className="flex min-h-7 flex-wrap items-center gap-x-4 gap-y-1 text-xs leading-5 text-muted">
-            <li className="flex items-center gap-1.5">
-              <span aria-hidden="true" className="h-0.5 w-3.5 rounded-full bg-[#2f7d4f]" />
-              {tulisRentang(rentang)}
-            </li>
-            <li className="flex items-center gap-1.5">
-              <span aria-hidden="true" className="size-3 rounded-[3px] bg-[#d3dbd5]" />
-              {tulisRentang(lalu)}
-            </li>
-          </ul>
-          <button
-            aria-pressed={tabel}
-            className="inline-flex h-7 shrink-0 cursor-pointer items-center rounded-full border border-line px-2.5 text-xs font-medium text-ink hover:bg-[#f2f2f2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent aria-pressed:bg-[#eceeec] max-md:h-10 max-md:px-3.5"
-            onClick={() => setTabel(!tabel)}
-            type="button"
-          >
-            Tabel
-          </button>
-        </div>
+      <button
+        aria-pressed={tabel}
+        className="absolute top-5 right-5 inline-flex h-8 cursor-pointer items-center rounded-full border border-line bg-white px-3 text-[13px] font-medium text-ink hover:bg-[#f2f2f2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent aria-pressed:border-[#101010] aria-pressed:bg-[#101010] aria-pressed:text-white max-sm:top-auto max-sm:right-4 max-sm:bottom-4 max-sm:h-10 max-sm:px-3.5"
+        onClick={() => setTabel(!tabel)}
+        type="button"
+      >
+        Tabel
+      </button>
+      <div className="relative mt-5 min-h-[264px] flex-1 sm:min-h-[320px]">
         {tabel ? (
-          <div className="mt-2 h-[336px] overflow-auto rounded-xl border border-line max-sm:h-[264px]" tabIndex={0}>
+          <div className="absolute inset-0 overflow-auto rounded-xl border border-line" tabIndex={0}>
             <table className="w-full text-[13px] leading-5">
               <caption className="sr-only">{pilihan.label}</caption>
               <thead className="sticky top-0 bg-[#f3f4f3] text-muted">
@@ -214,20 +201,30 @@ function PanelUtama({
             </table>
           </div>
         ) : (
-          <div className="mt-2">
-            <Grafik
-              id={id}
-              belumSelesai={rentang.sampai === tanggalIso(kini)}
-              label={pilihan.label}
-              metrik={metrik}
-              titik={analitik.titik}
-              titikSebelum={analitik.titikSebelum}
-              tulis={(n) => pilihan.tulis(n) + pilihan.satuan}
-              tulisSumbu={pilihan.tulisSumbu}
-            />
-          </div>
+          <Grafik
+            belumSelesai={rentang.sampai === tanggalIso(kini)}
+            label={pilihan.label}
+            metrik={metrik}
+            titik={analitik.titik}
+            titikSebelum={analitik.titikSebelum}
+            tulis={(n) => pilihan.tulis(n) + pilihan.satuan}
+          />
         )}
       </div>
+      <ul className="mt-3 flex flex-wrap gap-x-[18px] gap-y-1 text-[13px] leading-5 text-[#4a4a4a] max-sm:min-h-10 max-sm:flex-col max-sm:pr-20">
+        {[
+          ["bg-[#101010]", tulisRentang(rentang)],
+          ["bg-[#c6c6c2]", tulisRentang(lalu)],
+          ...(puncak === null
+            ? []
+            : [["bg-maskot", `Tertinggi ${pilihan.tulis(metrik.seri[puncak]!)}`]]),
+        ].map(([warna, teks]) => (
+          <li className="flex items-center gap-[7px]" key={warna}>
+            <span aria-hidden="true" className={`size-2.5 shrink-0 rounded-full ${warna}`} />
+            {teks}
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
