@@ -28,6 +28,7 @@ import { menuDescriptionText } from "../menu/menu-utils";
 import { useUsaha } from "../pengaturan/components/use-draf";
 import { BerandaSetup } from "./beranda-setup";
 import { useBeranda } from "./use-beranda";
+import { Tulang } from "./rangka";
 
 const focusRing =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
@@ -317,10 +318,14 @@ export function BerandaHome() {
               {beranda.isi?.beres ? "Mari kelola" : "Mari siapkan"}{" "}
               <Link
                 aria-label={`${usaha?.nama || "Katering Anda"}, ubah nama dan kontak usaha`}
-                className={`rounded-[4px] text-ink underline decoration-dotted decoration-[2px] underline-offset-[6px] transition-colors duration-150 hover:text-accent motion-reduce:transition-none ${usaha ? "" : "invisible"} ${focusRing}`}
+                className={`rounded-[4px] text-ink underline decoration-dotted decoration-[2px] underline-offset-[6px] transition-colors duration-150 hover:text-accent motion-reduce:transition-none ${usaha ? "" : "inline-block"} ${focusRing}`}
                 href="/dashboard/pengaturan"
               >
-                {usaha?.nama || "Katering Anda"}
+                {usaha ? (
+                  usaha.nama || "Katering Anda"
+                ) : (
+                  <Tulang className="h-6 w-56 align-middle" />
+                )}
               </Link>
             </h1>
             {!panelBuka ? (

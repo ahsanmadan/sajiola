@@ -7,6 +7,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import type { IdLangkah, IdTugas } from "./langkah-beranda";
+import { RangkaBeranda } from "./rangka";
 import type { useBeranda } from "./use-beranda";
 
 const focusRing =
@@ -487,7 +488,7 @@ export function BerandaSetup({ isi, aturTutup }: ReturnType<typeof useBeranda>) 
   const [status, setStatus] = useState("");
   const statusRef = useRef<HTMLParagraphElement>(null);
   const tenang = useReducedMotion();
-  if (!isi) return null;
+  if (!isi) return <RangkaBeranda />;
 
   const { tersisa, ditutup, selesai, semua: jumlah } = isi.langkah;
   const kuota = (isi.tugas.length > KOLOM ? 3 : 2) * KOLOM - isi.tugas.length;

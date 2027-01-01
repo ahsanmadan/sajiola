@@ -10,7 +10,7 @@ import {
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
   gayaMelayang,
   gayaTombolLain,
@@ -43,7 +43,7 @@ export function PanelFakta({
   kategori: string;
   saran: SaranFakta[];
   /** Ditampilkan selama kategori ini belum punya fakta. */
-  kosong: string | null;
+  kosong: ReactNode;
   mati: boolean;
   penuh: boolean;
   onTambah: (judul: string, isi: string) => void;

@@ -28,6 +28,7 @@ import {
   OrderDetail,
 } from "./order-detail";
 import { PesananNavigation } from "./pesanan-navigation";
+import { RangkaTabel } from "../components/rangka";
 
 const tampilanPesanan = ["Semua", ...kelompokPesanan] as const;
 
@@ -217,15 +218,7 @@ export function OrdersView() {
                 </tr>
               ))}
               {pesanan === null ? (
-                <tr>
-                  <td
-                    className="h-36 border-b border-line text-center text-sm text-muted"
-                    colSpan={kolom.length}
-                    role="status"
-                  >
-                    Memuat pesanan…
-                  </td>
-                </tr>
+                <RangkaTabel kolom={kolom.length} label="Memuat pesanan" />
               ) : null}
             </tbody>
           </table>

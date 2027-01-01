@@ -4,6 +4,7 @@ import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { MotionConfig } from "motion/react";
 import type { ReactNode } from "react";
 import { DashboardPageHeading } from "../../components/dashboard-page-heading";
+import { RangkaSetelan } from "../../components/rangka";
 
 /** Kepala dan lebar halaman pengaturan yang memakai simpanan browser. */
 export function HalamanPengaturan({
@@ -12,6 +13,7 @@ export function HalamanPengaturan({
   aksi,
   siap,
   sempit = false,
+  rangka,
   children,
 }: {
   judul: string;
@@ -20,6 +22,8 @@ export function HalamanPengaturan({
   /** Salah selama simpanan browser belum dibaca. */
   siap: boolean;
   sempit?: boolean;
+  /** Kerangka saat memuat bila bentuk halamannya bukan kelompok kartu. */
+  rangka?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -39,9 +43,7 @@ export function HalamanPengaturan({
         {siap ? (
           children
         ) : (
-          <p className="text-[13px] text-[#4a4a4a]" role="status">
-            Memuat pengaturan
-          </p>
+          rangka ?? <RangkaSetelan label="Memuat pengaturan" />
         )}
       </div>
     </MotionConfig>

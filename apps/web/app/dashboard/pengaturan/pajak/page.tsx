@@ -17,6 +17,7 @@ import { BilahSimpan } from "../../toko-online/bilah-simpan";
 import { AngkaGulir, Geser, HalamanPengaturan } from "../components/kerangka";
 import { Sakelar } from "../components/potongan";
 import { useDraf } from "../components/use-draf";
+import { RangkaLayar } from "../../components/rangka";
 
 const muat = () => muatAturan(ID_USAHA).pajak;
 const persen = (n: number) => `${String(n).replace(".", ",")}%`;
@@ -64,6 +65,7 @@ export default function PengaturanPajak() {
       }
       ikon={TaxesIcon}
       judul="Pajak"
+      rangka={<RangkaLayar label="Memuat pajak" />}
       siap={isi !== null}
     >
       {isi && hasil ? (

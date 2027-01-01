@@ -19,6 +19,7 @@ import { muatPesanan } from "../../../_usaha/pesanan";
 import { AngkaGulir, Geser, HalamanPengaturan } from "../components/kerangka";
 import { Kartu, TombolPil } from "../components/potongan";
 import { useDraf } from "../components/use-draf";
+import { RangkaLayar } from "../../components/rangka";
 
 const langkah = [50, 100, 200, 300, 450, 600, 900, 1200, 2000];
 const HARI = 86_400_000;
@@ -73,7 +74,7 @@ export default function PengaturanPaket() {
   }
 
   return (
-    <HalamanPengaturan ikon={Invoice01Icon} judul="Paket dan tagihan" siap={isi !== null}>
+    <HalamanPengaturan ikon={Invoice01Icon} judul="Paket dan tagihan" rangka={<RangkaLayar label="Memuat paket" />} siap={isi !== null}>
       {isi ? (
         <>
           <section className="mx-auto mt-5 mb-8.5 max-w-[720px] text-center">

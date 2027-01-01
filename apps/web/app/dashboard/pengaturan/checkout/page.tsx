@@ -30,6 +30,7 @@ import { HalamanPengaturan } from "../components/kerangka";
 import { LogoUsaha } from "../components/logo-usaha";
 import { TombolPil } from "../components/potongan";
 import { useDraf, useUsaha } from "../components/use-draf";
+import { RangkaPanel } from "../../components/rangka";
 
 const isian: Record<IsianCheckout, { label: string; ikon: IconSvgElement }> = {
   penerima: { label: "Nama penerima", ikon: UserIcon },
@@ -73,6 +74,7 @@ export default function PengaturanCheckout() {
       aksi={<p className="text-[13px] text-[#616161]">Ubah langsung di formulirnya</p>}
       ikon={ShoppingCartCheckOut01Icon}
       judul="Checkout"
+      rangka={<RangkaPanel balik label="Memuat pengaturan checkout" />}
       siap={isi !== null}
     >
       {isi ? (

@@ -34,6 +34,7 @@ import { ubinPilih } from "./pilih-menu/pilihan-menu";
 import { useMenuCatalog, type MenuCollectionCondition, type MenuCollectionRecord, type MenuRecord } from "./menu-catalog";
 import { KapsulSimpan } from "../components/kapsul-simpan";
 import { Segmen } from "../components/segmen";
+import { RangkaFormulir } from "../components/rangka";
 
 const MenuDescriptionEditor = dynamic(() => import("./menu-description-editor"), {
   ssr: false,
@@ -313,7 +314,7 @@ export function MenuCollectionForm({ collectionId }: { collectionId?: string }) 
   }
 
   if (!ready || !initialized) {
-    return <p className="px-5 py-10 text-center text-sm text-muted" role="status">Memuat koleksi…</p>;
+    return <RangkaFormulir label="Memuat koleksi" />;
   }
 
   if (missing) {

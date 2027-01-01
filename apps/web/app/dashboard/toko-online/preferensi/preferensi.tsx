@@ -41,6 +41,7 @@ import { BilahSimpan } from "../bilah-simpan";
 import { namaToko } from "../data";
 import { bilahAtas, fokus, pilTerang } from "../gaya";
 import { Isian } from "../isian";
+import { RangkaSetelan } from "../../components/rangka";
 
 type Isi = PreferensiToko & AksesToko;
 
@@ -80,9 +81,9 @@ export function Preferensi() {
     return (
       <>
         {kepala}
-        <p className="px-4 py-6 text-[13px] text-[#4a4a4a]" role="status">
-          Memuat preferensi
-        </p>
+        <div className="mx-auto w-full max-w-[832px] px-4 py-6 md:py-8">
+          <RangkaSetelan label="Memuat preferensi" />
+        </div>
       </>
     );
   }

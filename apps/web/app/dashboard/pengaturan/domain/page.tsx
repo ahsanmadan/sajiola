@@ -35,6 +35,7 @@ import { Pratinjau } from "../../toko-online/pratinjau";
 import { HalamanPengaturan } from "../components/kerangka";
 import { gayaIsian, Kartu, Lencana, TombolPil } from "../components/potongan";
 import { useDraf } from "../components/use-draf";
+import { RangkaLayar } from "../../components/rangka";
 
 const halus = [0.22, 1, 0.36, 1] as const;
 const langkahDns = [
@@ -132,7 +133,7 @@ export default function PengaturanDomain() {
 
   const lain = Boolean(isi && isi.slug !== tersimpan);
   return (
-    <HalamanPengaturan ikon={Globe02Icon} judul="Domain" siap={isi !== null}>
+    <HalamanPengaturan ikon={Globe02Icon} judul="Domain" rangka={<RangkaLayar label="Memuat alamat toko" tinggi="h-[490px]" />} siap={isi !== null}>
       {isi ? (
         <>
           <section

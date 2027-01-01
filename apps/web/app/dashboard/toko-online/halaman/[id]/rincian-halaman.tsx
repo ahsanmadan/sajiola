@@ -35,6 +35,7 @@ import { KartuTautan } from "../../kartu-tautan";
 import { Pratinjau } from "../../pratinjau";
 import { Status } from "../status";
 import { ikonHapus } from "@/components/ui/sonner";
+import { RangkaFormulir } from "../../../components/rangka";
 
 const daftar = "/dashboard/toko-online/halaman";
 
@@ -73,9 +74,7 @@ export function RincianHalaman({ id }: { id: string }) {
 
   if (!data) {
     return (
-      <p className="px-4 py-6 text-[13px] text-[#4a4a4a]" role="status">
-        Memuat halaman
-      </p>
+      <RangkaFormulir label="Memuat halaman" />
     );
   }
   const { halaman, lain, toko } = data;

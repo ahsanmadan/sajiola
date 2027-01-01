@@ -41,6 +41,7 @@ import {
 } from "../agentic-facts";
 import { KapsulSimpan } from "../../components/kapsul-simpan";
 import { PanelFakta } from "./panel-fakta";
+import { Tulang } from "../../components/rangka";
 
 const focusRing =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
@@ -310,7 +311,7 @@ export function KnowledgeBase() {
                 >
                   <span className="flex-1">Fakta yang aktif</span>
                   <Ring on={publishedCount > 0} />
-                  <span>{ready ? `${publishedCount} dari ${total}` : "Memuat"}</span>
+                  <span>{ready ? `${publishedCount} dari ${total}` : <Tulang className="h-3.5 w-12" />}</span>
                   <HugeiconsIcon aria-hidden="true" icon={ArrowDown01Icon} size={14} strokeWidth={1.5} />
                 </button>
               </AnimatePopover.Trigger>
@@ -409,7 +410,7 @@ export function KnowledgeBase() {
                         ? null
                         : ready
                           ? "Tambahkan fakta supaya asisten bisa menjawab pertanyaan."
-                          : "Memuat fakta..."
+                          : <><span className="sr-only">Memuat fakta</span><Tulang className="h-3.5 w-64 max-w-full" /></>
                     }
                     mati={!ready}
                     onTambah={(judul, isi) => addFact(category.id, judul, isi)}

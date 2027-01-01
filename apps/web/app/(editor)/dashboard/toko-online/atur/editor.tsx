@@ -50,6 +50,8 @@ import { Formulir } from "./formulir";
 import { PanelTema } from "./panel-tema";
 import { fokus, TombolIkon } from "./potongan";
 import { TambahBagian } from "./tambah-bagian";
+import { RangkaToko } from "@/app/_pelanggan/rangka";
+import { Tulang } from "@/components/ui/rangka";
 
 const contoh = cariToko(ID_USAHA)!.halaman;
 const PANEL_TEMA = "panel-tema";
@@ -379,7 +381,14 @@ export function Editor() {
             aria-live="polite"
             className={`min-w-0 truncate rounded-full px-2 py-[2px] text-[12px] leading-4 max-sm:order-2 max-sm:mr-auto max-sm:whitespace-normal ${simpanan && !belumSimpan && !belumTerbit ? "bg-[#d3f0dd] text-[#0b4a26]" : "bg-[#ececec] text-[#3a3a3a]"}`}
           >
-            {simpanan ? status : "Memuat"}
+            {simpanan ? (
+              status
+            ) : (
+              <>
+                <span className="sr-only">Memuat</span>
+                <Tulang className="my-0.5 h-3 w-16" />
+              </>
+            )}
           </span>
         </div>
         <div className="contents lg:flex lg:items-center lg:justify-self-end lg:gap-1">
@@ -558,7 +567,9 @@ export function Editor() {
                 onPilih={pilih}
                 pilihan={temaBuka ? null : pilihan}
               />
-            ) : null}
+            ) : (
+              <RangkaToko />
+            )}
           </div>
         </section>
 

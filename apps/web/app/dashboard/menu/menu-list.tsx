@@ -50,6 +50,7 @@ import { MenuNavigation } from "./menu-navigation";
 import { useMenuCatalog, type MenuRecord, type MenuService, type MenuStatus } from "./menu-catalog";
 import { calculateUnitPrice, formatRupiah, menuDescriptionText } from "./menu-utils";
 import { exportMenuCsv, parseMenuCsv, type MenuCsvRow } from "./menu-csv";
+import { RangkaTabel } from "../components/rangka";
 
 type StatusFilter = "Semua" | MenuStatus;
 type MetricRange = "Hari ini" | "7 hari terakhir" | "30 hari terakhir";
@@ -1109,15 +1110,12 @@ export function MenuList() {
             </thead>
             <tbody>
               {!ready ? (
-                <tr>
-                  <td
-                    className="h-36 border-b border-line text-center text-sm text-muted"
-                    colSpan={3 + tableColumns.filter((column) => columns[column.id]).length}
-                    role="status"
-                  >
-                    Memuat menu…
-                  </td>
-                </tr>
+                <RangkaTabel
+                  centang
+                  gambar
+                  kolom={3 + tableColumns.filter((column) => columns[column.id]).length}
+                  label="Memuat menu"
+                />
               ) : menus.length === 0 ? null : displayedMenus.length === 0 ? (
                 <tr>
                   <td

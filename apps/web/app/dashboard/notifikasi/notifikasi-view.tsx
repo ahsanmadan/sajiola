@@ -27,6 +27,7 @@ import { DaftarKosong } from "../components/daftar-kosong";
 import { DashboardPageHeading } from "../components/dashboard-page-heading";
 import { tombolKepalaPutih } from "../langganan/bagian";
 import { tandaiDibaca, useNotifikasi } from "./use-notifikasi";
+import { RangkaDaftar } from "../components/rangka";
 
 const rupa: Record<
   JenisNotifikasi,
@@ -240,9 +241,7 @@ export function NotifikasiView() {
       </div>
 
       {!isi ? (
-        <p className="py-16 text-center text-sm text-muted" role="status">
-          Memuat notifikasi
-        </p>
+        <RangkaDaftar label="Memuat notifikasi" />
       ) : daftar.length === 0 ? (
         <DaftarKosong
           aksi={{ label: "Lihat pesanan", href: "/dashboard/pesanan" }}

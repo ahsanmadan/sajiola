@@ -29,6 +29,7 @@ import { useState } from "react";
 import { domainGratis } from "../../_usaha/pengaturan-usaha";
 import { LogoUsaha } from "../pengaturan/components/logo-usaha";
 import { useUsaha } from "../pengaturan/components/use-draf";
+import { Tulang } from "./rangka";
 
 const menuPengaturan: {
   href: string;
@@ -212,17 +213,21 @@ export function PengaturanSidebar({
         <div className="flex items-center gap-2 pt-3 pr-4 pl-5">
           <span className="min-w-0">
             <span className="block truncate text-xs leading-[18px] font-medium tracking-[-0.06px] text-[#dcdcdc]">
-              {usaha?.nama || "Nama usaha belum diisi"}
+              {usaha ? usaha.nama || "Nama usaha belum diisi" : <Tulang className="my-[3px] h-3 w-28 [--kilau:rgb(255_255_255_/_0.12)] [--tulang:rgb(255_255_255_/_0.14)]" />}
             </span>
             <span className="block truncate text-[13px] leading-5 font-[450] tracking-[-0.01em] text-[#a6a6a6]">
-              {usaha ? domainGratis(usaha.slug) : ""}
+              {usaha ? domainGratis(usaha.slug) : <Tulang className="my-1 h-3 w-36 [--kilau:rgb(255_255_255_/_0.12)] [--tulang:rgb(255_255_255_/_0.14)]" />}
             </span>
           </span>
-          <LogoUsaha
-            className="ml-auto size-7 rounded-lg bg-white text-[12px] text-[#101010]"
-            logo={usaha?.logo ?? ""}
-            nama={usaha?.nama ?? ""}
-          />
+          {usaha ? (
+            <LogoUsaha
+              className="ml-auto size-7 rounded-lg bg-white text-[12px] text-[#101010]"
+              logo={usaha.logo}
+              nama={usaha.nama}
+            />
+          ) : (
+            <Tulang className="ml-auto size-7 shrink-0 !rounded-lg [--kilau:rgb(255_255_255_/_0.12)] [--tulang:rgb(255_255_255_/_0.14)]" />
+          )}
         </div>
 
         </div>

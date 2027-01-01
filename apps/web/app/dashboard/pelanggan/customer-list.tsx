@@ -18,6 +18,7 @@ import { DaftarKosong } from "../components/daftar-kosong";
 import { DashboardPageHeading } from "../components/dashboard-page-heading";
 import { DashboardSelect } from "../components/dashboard-select";
 import { useCustomerCatalog, type CustomerRecord } from "./customer-catalog";
+import { RangkaTabel } from "../components/rangka";
 
 const columnLabels = [
   ["email", "Email"],
@@ -193,11 +194,7 @@ export function CustomerList() {
             </thead>
             <tbody>
               {!ready ? (
-                <tr>
-                  <td className="h-36 border-b border-line text-center text-sm text-muted" colSpan={columnCount} role="status">
-                    Memuat pelanggan…
-                  </td>
-                </tr>
+                <RangkaTabel kolom={columnCount} label="Memuat pelanggan" />
               ) : customers.length === 0 ? null : displayedCustomers.length === 0 ? (
                 <tr>
                   <td className="h-44 border-b border-line px-4 text-center" colSpan={columnCount}>

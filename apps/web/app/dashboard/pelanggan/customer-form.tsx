@@ -36,6 +36,7 @@ import {
   type CustomerTaxSetting,
 } from "./customer-catalog";
 import { KapsulSimpan } from "../components/kapsul-simpan";
+import { RangkaFormulir } from "../components/rangka";
 
 export const emptyCustomer: CustomerFields = {
   firstName: "",
@@ -326,7 +327,7 @@ export function CustomerForm({ customerId }: { customerId?: string }) {
   }
 
   if (!ready || !initialized) {
-    return <p className="px-5 py-10 text-center text-sm text-muted" role="status">Memuat pelanggan…</p>;
+    return <RangkaFormulir label="Memuat pelanggan" samping={false} />;
   }
 
   if (missing) {

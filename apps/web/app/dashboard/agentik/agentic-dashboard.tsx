@@ -16,6 +16,7 @@ import { useMenuCatalog } from "../menu/menu-catalog";
 import { useAgenticFacts } from "./agentic-facts";
 import { DetailPanel } from "./agentik-ui";
 import { AssistantBar } from "./assistant-bar";
+import { Tulang } from "../components/rangka";
 
 const focusClassName =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
@@ -97,7 +98,7 @@ export function AgenticDashboard({ developmentMode }: { developmentMode: boolean
       imageClassName: "sm:-top-[30px] sm:-right-[60px] sm:size-[360px]",
       title: "Lengkapi basis pengetahuan",
       body: "Tulis jam antar, minimum porsi, dan aturan pembatalan agar asisten tidak menebak.",
-      meta: ready ? `${publishedFacts.length} dari ${facts.length} fakta aktif` : "Memuat fakta...",
+      meta: ready ? `${publishedFacts.length} dari ${facts.length} fakta aktif` : "",
       action: "Kelola fakta",
       href: "/dashboard/agentik/basis-pengetahuan",
     },
@@ -137,7 +138,14 @@ export function AgenticDashboard({ developmentMode }: { developmentMode: boolean
       <div className="mx-auto mt-4 grid md:mt-6 w-full max-w-[1090px] gap-8 lg:gap-12 lg:grid-cols-[minmax(0,1fr)_280px]">
         <div className="min-w-0">
           <h2 className="text-xl leading-7 md:text-[26px] md:leading-8 font-semibold tracking-[-0.025em] text-balance text-ink" role="status">
-            {headline}
+            {ready ? (
+              headline
+            ) : (
+              <>
+                <span className="sr-only">{headline}</span>
+                <Tulang className="my-1 h-6 w-4/5" />
+              </>
+            )}
           </h2>
 
           <div className="relative mt-5 pb-2 md:mt-7">
@@ -210,7 +218,7 @@ export function AgenticDashboard({ developmentMode }: { developmentMode: boolean
             <div className="mt-1">
               <Link className={`${rowClassName} no-underline`} href="/dashboard/agentik/basis-pengetahuan">
                 <span>Basis pengetahuan</span>
-                <span className="text-right text-xs text-muted">{factsReady ? `${publishedFacts.length} dari ${facts.length} aktif` : "Memuat"}</span>
+                <span className="text-right text-xs text-muted">{factsReady ? `${publishedFacts.length} dari ${facts.length} aktif` : <Tulang className="h-3 w-16" />}</span>
               </Link>
               <DetailPanel
                 title="Katalog Sajiola"
@@ -218,7 +226,7 @@ export function AgenticDashboard({ developmentMode }: { developmentMode: boolean
                   <>
                     <span>Katalog</span>
                     <span className="flex items-center gap-1 text-xs text-muted">
-                      {catalogReady ? `${activeMenus.length} menu` : "Memuat"}
+                      {catalogReady ? `${activeMenus.length} menu` : <Tulang className="h-3 w-12" />}
                       <HugeiconsIcon aria-hidden="true" className="transition-transform duration-150 group-data-[popup-open]:rotate-180 motion-reduce:transition-none" icon={ArrowDown01Icon} size={14} strokeWidth={1.5} />
                     </span>
                   </>

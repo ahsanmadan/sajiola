@@ -50,6 +50,7 @@ import { PanelSamping } from "../../components/panel-samping";
 import { alamatEditor, bilahAtas, fokus, gerak, pilAbu, pilHitam } from "../gaya";
 import { Status } from "./status";
 import { ikonHapus } from "@/components/ui/sonner";
+import { RangkaDaftar } from "../../components/rangka";
 
 const saringan = ["Semua", "Terlihat", "Tersembunyi", "Draf"] as const;
 const urutan = ["Terbaru diubah", "Judul"] as const;
@@ -205,9 +206,7 @@ export function DaftarHalaman() {
 
       <div className="masuk-halaman mx-auto w-full max-w-[997px] px-4 py-6">
         {!data ? (
-          <p className="text-[13px] text-[#4a4a4a]" role="status">
-            Memuat halaman
-          </p>
+          <RangkaDaftar baris={4} className="" label="Memuat halaman" />
         ) : (
           <>
             {data.privat || data.tutup ? (

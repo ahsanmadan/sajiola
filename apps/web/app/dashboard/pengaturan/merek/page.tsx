@@ -25,6 +25,7 @@ import { HalamanPengaturan } from "../components/kerangka";
 import { LogoUsaha } from "../components/logo-usaha";
 import { gayaIsian, TombolPil } from "../components/potongan";
 import { useDraf } from "../components/use-draf";
+import { RangkaPanel } from "../../components/rangka";
 
 const warnaUtama = [
   ["#0b3a2a", "Hijau tua"],
@@ -99,7 +100,7 @@ export default function PengaturanMerek() {
   }
 
   return (
-    <HalamanPengaturan ikon={PaintBoardIcon} judul="Merek" siap={isi !== null}>
+    <HalamanPengaturan ikon={PaintBoardIcon} judul="Merek" rangka={<RangkaPanel label="Memuat merek" />} siap={isi !== null}>
       {isi ? (
         <div className="grid items-start gap-7 lg:grid-cols-[270px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)] xl:gap-12">
           <div className="grid gap-6.5">

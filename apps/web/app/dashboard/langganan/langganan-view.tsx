@@ -13,6 +13,7 @@ import { alamatHarian, Galat, tombolKepala, useLangganan } from "./bagian";
 import { DaftarDicek } from "./dicek";
 import { fokuskanBilaHilang, GantiMenu, Harian } from "./harian";
 import { SemuaLangganan } from "./semua";
+import { RangkaDaftar } from "../components/rangka";
 
 const tab = [
   { id: "harian", label: "Harian", href: "/dashboard/langganan" },
@@ -121,9 +122,7 @@ export function LanggananView() {
       </nav>
 
       {!isi ? (
-        <p className="py-10 text-center text-sm text-muted" role="status">
-          Memuat langganan
-        </p>
+        <RangkaDaftar label="Memuat langganan" />
       ) : (
         <>
           {isi.galat ? (

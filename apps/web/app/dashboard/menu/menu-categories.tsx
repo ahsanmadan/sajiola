@@ -57,6 +57,7 @@ import { DashboardPageHeading } from "../components/dashboard-page-heading";
 import { DashboardSelect } from "../components/dashboard-select";
 import { MenuNavigation } from "./menu-navigation";
 import { useMenuCatalog } from "./menu-catalog";
+import { RangkaTabel, Tulang } from "../components/rangka";
 
 type CategorySortKey = "name" | "count";
 type CategorySort = { key: CategorySortKey; direction: "asc" | "desc" };
@@ -841,7 +842,13 @@ export function MenuCategories() {
           aria-label="Daftar kategori"
           className="mt-3"
         >
-        {ready && categories.length > 0 ? (
+        {!ready ? (
+          <div className="mb-4 grid h-[52px] grid-cols-3 items-center">
+            <Tulang className="h-9 w-20" />
+            <Tulang className="h-9 w-20" />
+            <Tulang className="h-9 w-20" />
+          </div>
+        ) : categories.length > 0 ? (
           <dl className="mb-4 grid grid-cols-3 text-[13px]">
             {[
               { label: "Total kategori", value: categories.length, alert: false },
@@ -1366,15 +1373,7 @@ export function MenuCategories() {
               </thead>
               <tbody>
                 {!ready ? (
-                  <tr>
-                    <td
-                      className="h-36 border-b border-line text-center text-sm text-muted"
-                      colSpan={menuCountVisible ? 5 : 4}
-                      role="status"
-                    >
-                      Memuat kategori…
-                    </td>
-                  </tr>
+                  <RangkaTabel centang kolom={menuCountVisible ? 5 : 4} label="Memuat kategori" />
                 ) : categories.length === 0 ? null : displayedCategories.length === 0 ? (
                   <tr>
                     <td

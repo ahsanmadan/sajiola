@@ -46,6 +46,7 @@ import {
 } from "./format";
 import { Grafik, judulTitik } from "./grafik";
 import { PilihRentang } from "./pilih-rentang";
+import { Rangka, Tulang } from "../components/rangka";
 
 const daftarMetrik: {
   id: IdMetrik;
@@ -561,9 +562,16 @@ export function LaporanView() {
       ) : null}
 
       {!isi || !hasil ? (
-        <p className="py-16 text-center text-sm text-muted" role="status">
-          Menghitung laporan
-        </p>
+        <Rangka className="mt-4 grid gap-4" label="Menghitung laporan">
+          <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
+            <Tulang className="h-[420px] rounded-[20px]" />
+            <Tulang className="h-[420px] rounded-[20px] max-xl:h-48" />
+          </div>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <Tulang className="h-56 rounded-[20px]" />
+            <Tulang className="h-56 rounded-[20px]" />
+          </div>
+        </Rangka>
       ) : kosong ? (
         <DaftarKosong
           aksi={{ label: "Lihat dengan data contoh", onClick: () => ke({}, true) }}

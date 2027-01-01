@@ -66,6 +66,7 @@ import {
 } from "../../components/bagian-formulir";
 import { IsianDiTempat } from "../../components/isian-di-tempat";
 import { Kalender } from "./kalender";
+import { RangkaFormulir } from "../../components/rangka";
 
 const bagianRel = "border-t border-line pt-3 first:border-t-0 first:pt-0";
 /* Formulir jadwal di rel 300 px hanya satu kolom, di kolom utama tetap tiga. */
@@ -79,9 +80,7 @@ export function RincianLangganan({ id }: { id: string }) {
 
   if (!isi) {
     return (
-      <p className="px-5 py-10 text-center text-sm text-muted" role="status">
-        Memuat langganan
-      </p>
+      <RangkaFormulir label="Memuat langganan" />
     );
   }
   if (!langganan) {

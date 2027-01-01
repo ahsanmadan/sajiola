@@ -48,6 +48,7 @@ import {
 } from "./menu-catalog";
 import { maxPhotos, MenuPhotos, readPhotos } from "./menu-photos";
 import { KapsulSimpan } from "../components/kapsul-simpan";
+import { RangkaFormulir } from "../components/rangka";
 
 type FormVariant = {
   id: string;
@@ -1021,9 +1022,7 @@ export function MenuForm({ menuId }: { menuId?: string }) {
 
   if (!ready) {
     return (
-      <p className="px-5 py-10 text-center text-sm text-muted" role="status">
-        Memuat menu…
-      </p>
+      <RangkaFormulir label="Memuat menu" />
     );
   }
 
@@ -1046,9 +1045,7 @@ export function MenuForm({ menuId }: { menuId?: string }) {
 
   if (activeMenuId && fieldsMenuId !== activeMenuId) {
     return (
-      <p className="px-5 py-10 text-center text-sm text-muted" role="status">
-        Memuat menu…
-      </p>
+      <RangkaFormulir label="Memuat menu" />
     );
   }
 

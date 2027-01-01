@@ -38,6 +38,7 @@ import {
   type MenuCollectionCondition,
   type MenuCollectionRecord,
 } from "./menu-catalog";
+import { RangkaTabel } from "../components/rangka";
 
 type BulkAction = "edit" | "delete" | null;
 type Columns = { image: boolean; count: boolean; conditions: boolean; channels: boolean };
@@ -555,15 +556,12 @@ export function MenuCollections() {
                 );
               })}
               {!ready ? (
-                <tr>
-                  <td
-                    className="border-b border-line px-4 py-12 text-center text-sm text-muted"
-                    colSpan={2 + Number(columns.image) + Number(columns.count) + Number(columns.conditions) + Number(columns.channels)}
-                    role="status"
-                  >
-                    Memuat koleksi…
-                  </td>
-                </tr>
+                <RangkaTabel
+                  centang
+                  gambar={columns.image}
+                  kolom={2 + Number(columns.image) + Number(columns.count) + Number(columns.conditions) + Number(columns.channels)}
+                  label="Memuat koleksi"
+                />
               ) : null}
               {ready && collectionRecords.length > 0 && displayedCollections.length === 0 ? (
                 <tr>

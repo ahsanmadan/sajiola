@@ -26,6 +26,7 @@ import {
   type MenuVariant,
 } from "./menu-catalog";
 import { MenuNavigation } from "./menu-navigation";
+import { RangkaDaftar } from "../components/rangka";
 
 const focusRing =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
@@ -255,9 +256,7 @@ export function MenuInventory() {
       <p className="sr-only" role="status">{saved ? "Jumlah porsi tersimpan." : ""}</p>
 
       {!ready ? (
-        <p className="px-4 py-10 text-center text-sm text-muted" role="status">
-          Memuat inventaris…
-        </p>
+        <RangkaDaftar label="Memuat inventaris" />
       ) : menus.length === 0 ? (
         <DaftarKosong
           aksi={{ label: "Tambah menu", href: "/dashboard/menu/baru" }}

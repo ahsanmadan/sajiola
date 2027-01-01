@@ -40,6 +40,7 @@ import { Pantangan } from "./pantangan";
 import { RingkasanLangganan } from "./ringkasan-langganan";
 import { UbinPaket } from "./ubin-paket";
 import { KapsulSimpan } from "../../components/kapsul-simpan";
+import { RangkaFormulir } from "../../components/rangka";
 
 const LANGGANAN = "/dashboard/langganan";
 
@@ -142,9 +143,7 @@ export function FormulirLangganan() {
   const { ready: pelangganSiap } = useCustomerCatalog();
   if (!isi || !ready || !pelangganSiap) {
     return (
-      <p className="px-5 py-10 text-center text-sm text-muted" role="status">
-        Memuat formulir
-      </p>
+      <RangkaFormulir label="Memuat formulir" />
     );
   }
   return <IsiFormulir batas={isi.data.batas} kini={isi.kini} />;

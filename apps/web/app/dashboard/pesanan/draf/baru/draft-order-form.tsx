@@ -45,6 +45,7 @@ import {
   type PilihanMenu,
 } from "../../../menu/pilih-menu/pilihan-menu";
 import { ikonHapus } from "@/components/ui/sonner";
+import { Rangka, Tulang } from "../../../components/rangka";
 
 type IsianTerbuka = "customer" | "discount" | "shipping" | "tax" | null;
 
@@ -724,9 +725,10 @@ export function DraftOrderForm() {
                     />
                     <div className="max-h-56 overflow-y-auto p-1.5">
                       {!customersReady ? (
-                        <p className="px-2.5 py-3 text-center text-sm text-muted" role="status">
-                          Memuat pelanggan…
-                        </p>
+                        <Rangka className="grid gap-3 px-2.5 py-3" label="Memuat pelanggan">
+                          <Tulang className="h-3.5 w-3/5" />
+                          <Tulang className="h-3.5 w-2/5" />
+                        </Rangka>
                       ) : filteredCustomers.length ? (
                         <ul aria-label="Hasil pencarian pelanggan" className="grid gap-0.5">
                           {filteredCustomers.map((customer) => (
