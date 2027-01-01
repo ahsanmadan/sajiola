@@ -3,12 +3,14 @@
 import { ArrowClockwise, ArrowUp, Check, Copy, Stop } from "@phosphor-icons/react";
 import type { UIMessage } from "ai";
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { gayaTombolLain } from "../components/bagian-formulir";
 import { alatSiapkanAda, type NamaBaca } from "./alat";
 import type { Tautan } from "./baca-usaha";
 import { KartuUsulan } from "./kartu-usulan";
 import { panggilanDari, teksDari } from "./kiriman";
+import { semuaLampiran } from "./lampiran";
+import { LampiranTerkirim } from "./lampiran-ui";
 import { Maskot, type Suasana } from "./maskot";
 import { uraikan, type Potong } from "./uraian";
 import type { Asisten } from "./use-asisten";
@@ -243,12 +245,14 @@ export function Percakapan({
         <div aria-busy={sibuk} aria-live="polite" className="mx-auto grid max-w-[680px] gap-5" role="log">
           {pesan.map((p) =>
             p.role === "user" ? (
-              <p
+              <Fragment key={p.id}>
+              <LampiranTerkirim daftar={semuaLampiran(p)} rapat={teksDari(p) !== ""} />
+              {teksDari(p) ? <p
                 className="asisten-pertanyaan beranda-saran-masuk ml-auto w-fit max-w-[85%] rounded-[18px] bg-[#f1f3ef] px-3.5 py-2 text-[13.5px] leading-[1.5] break-words whitespace-pre-wrap text-ink"
-                key={p.id}
               >
                 {teksDari(p)}
-              </p>
+              </p> : null}
+              </Fragment>
             ) : (
               <PesanAsisten
                 asisten={asisten}

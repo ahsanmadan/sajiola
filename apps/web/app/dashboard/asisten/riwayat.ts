@@ -1,6 +1,7 @@
 // Percakapan asisten yang tampil di Terbaru, hanya disimpan di browser ini.
 import type { UIMessage } from "ai";
 import { teksDari, type DaftarKeputusan } from "./kiriman";
+import { semuaLampiran } from "./lampiran";
 
 export interface Obrolan {
   /** Id pesan pertamanya, jadi satu percakapan tidak pernah tersimpan dua kali. */
@@ -18,7 +19,9 @@ const kunci = (idUsaha: string) => `sajiola_asisten_v1:${idUsaha}`;
 
 export function judulObrolan(pesan: UIMessage[]): string {
   const pertama = pesan.find((p) => p.role === "user");
-  const teks = (pertama ? teksDari(pertama) : "").replace(/\s+/g, " ");
+  const teks = (
+    pertama ? teksDari(pertama) || (semuaLampiran(pertama)[0]?.nama ?? "") : ""
+  ).replace(/\s+/g, " ");
   return teks.length > 60 ? `${teks.slice(0, 57).trimEnd()}...` : teks || "Obrolan";
 }
 

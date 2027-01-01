@@ -1,12 +1,17 @@
 "use client";
 
 import { useChat } from "@ai-sdk/react";
-import { DefaultChatTransport, lastAssistantMessageIsCompleteWithToolCalls } from "ai";
+import {
+  DefaultChatTransport,
+  lastAssistantMessageIsCompleteWithToolCalls,
+  type UIMessage,
+} from "ai";
 import { useEffect, useRef, useState } from "react";
 import { muatAturan, simpanAturan, type IdKebijakan } from "../../_usaha/aturan-usaha";
 import { muatLangganan, tanggalIso } from "../../_usaha/langganan";
 import { ID_USAHA, muatPengaturanUsaha, pengaturanAwal } from "../../_usaha/pengaturan-usaha";
 import { muatPesanan } from "../../_usaha/pesanan";
+import { ambilBlob } from "../../_pelanggan/gambar";
 import { readFacts, writeFacts, type FactCategoryId } from "../agentik/agentic-facts";
 import { susunLangkah } from "../components/langkah-beranda";
 import { bacaBeranda } from "../components/use-beranda";
@@ -24,6 +29,7 @@ import {
   type DaftarKeputusan,
   type Keputusan,
 } from "./kiriman";
+import { keBagian, lampiranDari, type Lampiran } from "./lampiran";
 import { simpanObrolan, type Obrolan } from "./riwayat";
 import {
   periksaUsulan,
@@ -53,6 +59,37 @@ const konteksKiriman = () => ({
     .map(({ title, content }) => ({ title, content })),
 });
 
+const keDataUrl = (blob: Blob) =>
+  new Promise<string>((jadi, gagal) => {
+    const pembaca = new FileReader();
+    pembaca.onload = () => jadi(String(pembaca.result));
+    pembaca.onerror = () => gagal(pembaca.error);
+    pembaca.readAsDataURL(blob);
+  });
+
+/** Yang disimpan di percakapan hanya alamat gambarnya. Isinya disisipkan saat dikirim. */
+const sisipkanGambar = (pesan: UIMessage[]) =>
+  Promise.all(
+    pesan.map(async (p): Promise<UIMessage> => ({
+      ...p,
+      parts: await Promise.all(
+        p.parts.map(async (b): Promise<UIMessage["parts"][number]> => {
+          const l = lampiranDari(b);
+          if (l?.jenis !== "gambar") return b;
+          const blob = await ambilBlob(l.alamat).catch(() => undefined);
+          return blob
+            ? { type: "file", mediaType: blob.type, url: await keDataUrl(blob) }
+            : { type: "text", text: "[Gambarnya sudah tidak ada di perangkat ini.]" };
+        }),
+      ),
+    })),
+  );
+
+const bagianPesan = (teks: string, lampiran: Lampiran[]) => [
+  ...lampiran.map(keBagian),
+  ...(teks ? [{ type: "text" as const, text: teks }] : []),
+];
+
 export function useAsisten() {
   const katalog = useMenuCatalog();
   const { customers } = useCustomerCatalog();
@@ -73,12 +110,12 @@ export function useAsisten() {
     () =>
       new DefaultChatTransport({
         api: "/api/agentik/chat",
-        prepareSendMessagesRequest: ({ messages }) => {
+        prepareSendMessagesRequest: async ({ messages }) => {
           // Disimpan sejak dikirim, supaya pertanyaannya tidak hilang saat berpindah halaman.
           simpanObrolan(ID_USAHA, messages, keputusanRef.current);
           return {
             body: {
-              messages: susunKiriman(messages, keputusanRef.current),
+              messages: await sisipkanGambar(susunKiriman(messages, keputusanRef.current)),
               konteks: konteksKiriman(),
             },
           };
@@ -346,19 +383,19 @@ export function useAsisten() {
         ? error.message
         : "Asisten tidak terhubung. Periksa koneksi, lalu coba lagi."
       : null,
-    kirim(teks: string) {
-      const isi = teks.trim();
-      if (!isi || sibuk) return false;
-      void sendMessage({ text: isi });
+    kirim(teks: string, lampiran: Lampiran[] = []) {
+      const parts = bagianPesan(teks.trim(), lampiran);
+      if (parts.length === 0 || sibuk) return false;
+      void sendMessage({ parts });
       return true;
     },
     berhenti: () => void stop(),
     ulangi: () => void regenerate(),
     baru,
     /** Mulai obrolan baru langsung dengan pertanyaannya. */
-    async mulai(teks: string) {
+    async mulai(teks: string, lampiran: Lampiran[] = []) {
       await baru();
-      void sendMessage({ text: teks.trim() });
+      void sendMessage({ parts: bagianPesan(teks.trim(), lampiran) });
     },
     async buka(o: Obrolan) {
       await stop();

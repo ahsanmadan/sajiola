@@ -38,13 +38,8 @@ async function jalankan<T>(
 export const jenisGambar = ["image/png", "image/jpeg", "image/webp"];
 export const BERKAS_MAKSIMAL = 10_000_000;
 
-/**
- * Mengecilkan gambar di perangkat, sekaligus membuang metadatanya, lalu
- * menyimpannya. Hasilnya alamat `idb:` untuk isian halaman.
- */
-// shortcut: gambar yang tidak dipakai lagi belum dibersihkan, tambahkan saat
-// pindah ke penyimpanan server.
-export async function simpanGambar(berkas: File, sisi = 1800): Promise<string> {
+/** Mengecilkan gambar di perangkat, sekaligus membuang metadatanya. */
+export async function kecilkanGambar(berkas: File, sisi: number) {
   if (!jenisGambar.includes(berkas.type) || berkas.size > BERKAS_MAKSIMAL) {
     throw new Error("Jenis atau ukuran berkas ditolak");
   }
@@ -60,10 +55,26 @@ export async function simpanGambar(berkas: File, sisi = 1800): Promise<string> {
     kanvas.toBlob(jadi, "image/webp", 0.82),
   );
   if (!hasil) throw new Error("Gambar tidak bisa diolah");
+  return { hasil, lebar: kanvas.width, tinggi: kanvas.height };
+}
+
+/** Hasilnya alamat `idb:` untuk isian halaman. */
+export async function simpanBlob(hasil: Blob): Promise<string> {
   const id = crypto.randomUUID();
   await jalankan("readwrite", (lemari) => lemari.put(hasil, id));
   return `idb:${id}`;
 }
+
+export const ambilBlob = (nilai: string) =>
+  jalankan<Blob | undefined>("readonly", (lemari) => lemari.get(nilai.slice(4)));
+
+export const hapusBlob = (nilai: string) =>
+  jalankan("readwrite", (lemari) => lemari.delete(nilai.slice(4)));
+
+// shortcut: gambar yang tidak dipakai lagi belum dibersihkan, tambahkan saat
+// pindah ke penyimpanan server.
+export const simpanGambar = async (berkas: File, sisi = 1800) =>
+  simpanBlob((await kecilkanGambar(berkas, sisi)).hasil);
 
 /** Alamat yang bisa dipakai `<img>`, atau `null` selama dimuat atau hilang. */
 export function useGambar(nilai: string | undefined): string | null {

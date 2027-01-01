@@ -4,9 +4,13 @@ import {
   ArrowsInSimple,
   ArrowsOutSimple,
   ArrowUp,
+  CalendarX,
   CaretDown,
   ClockCounterClockwise,
+  ForkKnife,
+  MapPin,
   NotePencil,
+  Paperclip,
   Plus,
   X,
 } from "@phosphor-icons/react";
@@ -21,6 +25,7 @@ import {
 import { Popover as AnimatePopover } from "@animate-ui/react/primitives/radix-ui";
 import { KabarDikte, TombolDikte, useDikte } from "../asisten/dikte";
 import { LatarBumbu } from "../asisten/latar-bumbu";
+import { BarisLampiran, jenisDiterima, useLampiran } from "../asisten/lampiran-ui";
 import { Maskot } from "../asisten/maskot";
 import { Percakapan, TombolKirim, useSuasana } from "../asisten/percakapan";
 import { judulObrolan } from "../asisten/riwayat";
@@ -43,12 +48,12 @@ const tombolKepala = `grid size-9 shrink-0 cursor-pointer place-items-center rou
 
 /** Awal kalimat, tinggal dilengkapi lalu dikirim. */
 const pintasan = [
-  { label: "Menu baru", awal: "Buat menu baru: " },
-  { label: "Deskripsi menu", awal: "Tulis deskripsi untuk menu " },
-  { label: "Fakta toko", awal: "Catat fakta toko: " },
-  { label: "Area kirim", awal: "Tambahkan area kirim " },
-  { label: "Hari libur", awal: "Tambahkan hari libur dapur tanggal " },
+  { label: "Menu baru", awal: "Buat menu baru: ", Ikon: ForkKnife },
+  { label: "Area kirim", awal: "Tambahkan area kirim ", Ikon: MapPin },
+  { label: "Hari libur", awal: "Tambahkan hari libur dapur tanggal ", Ikon: CalendarX },
 ] as const;
+
+const barisMenu = `flex h-9 w-full cursor-pointer items-center gap-2.5 rounded-xl border-0 bg-transparent px-2.5 text-left text-[13.5px] leading-5 whitespace-nowrap text-ink transition-colors hover:bg-[#f1f3ef] active:bg-[#e4eeda] max-md:h-11 motion-reduce:transition-none ${focusRing}`;
 
 function isTargetSaran(target: EventTarget | null) {
   return (
@@ -61,10 +66,12 @@ function isTargetSaran(target: EventTarget | null) {
 function MenuTambahan({
   align = "end",
   onPilih,
+  onUnggah,
   panelBuka,
 }: {
   align?: "start" | "end";
   onPilih: (awal: string) => void;
+  onUnggah: () => void;
   panelBuka: boolean;
 }) {
   const [menuBuka, setMenuBuka] = useState(false);
@@ -78,25 +85,40 @@ function MenuTambahan({
       <AnimatePopover.Trigger asChild>
         <button
           aria-expanded={menuBuka}
-          aria-label="Pintasan dan file"
+          aria-label="Tambah foto, file, atau pintasan"
           className={`flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-ink max-md:size-10 hover:bg-black/5 active:bg-black/10 ${focusRing}`}
           type="button"
         >
-          <Plus aria-hidden="true" className="pointer-events-none" size={18} />
+          <Plus
+            aria-hidden="true"
+            className={`pointer-events-none transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${menuBuka ? "rotate-45" : ""}`}
+            size={18}
+          />
         </button>
       </AnimatePopover.Trigger>
       <AnimatePopover.Portal>
         <AnimatePopover.Content
           align={align}
-          className="z-20 w-60 rounded-2xl border border-line bg-white p-2 shadow-[0_8px_32px_rgba(0,0,0,0.12)]"
+          className="z-20 w-[212px] rounded-[20px] border border-line bg-white p-1.5 shadow-[0_8px_32px_rgba(0,0,0,0.12)]"
           onCloseAutoFocus={(event) => event.preventDefault()}
           side="top"
           sideOffset={8}
         >
-          <p className="px-2.5 py-1 text-[11px] font-medium text-muted">Siapkan</p>
-          {pintasan.map(({ label, awal }) => (
+          <button
+            className={barisMenu}
+            onClick={() => {
+              setMenuBuka(false);
+              onUnggah();
+            }}
+            type="button"
+          >
+            <Paperclip aria-hidden="true" size={18} />
+            Tambah foto atau file
+          </button>
+          <div aria-hidden="true" className="mx-2.5 my-1 border-t border-line" />
+          {pintasan.map(({ label, awal, Ikon }) => (
             <button
-              className={`flex h-8 w-full cursor-pointer items-center rounded-lg px-2.5 text-left text-[13px] leading-4 text-ink hover:bg-black/5 active:bg-black/10 max-md:h-10 ${focusRing}`}
+              className={barisMenu}
               key={label}
               onClick={() => {
                 setMenuBuka(false);
@@ -104,17 +126,10 @@ function MenuTambahan({
               }}
               type="button"
             >
+              <Ikon aria-hidden="true" size={18} />
               {label}
             </button>
           ))}
-          <div aria-hidden="true" className="my-1 border-t border-line" />
-          <button
-            className="flex h-8 w-full items-center justify-between rounded-lg px-2.5 text-left text-[13px] leading-4 text-muted disabled:cursor-not-allowed"
-            disabled
-            type="button"
-          >
-            Unggah file <span className="text-[11px]">Segera hadir</span>
-          </button>
         </AnimatePopover.Content>
       </AnimatePopover.Portal>
     </AnimatePopover.Root>
@@ -149,6 +164,9 @@ export function BerandaHome() {
   const [panelTerbaru, setPanelTerbaru] = useState(false);
   const [prompt, setPrompt] = useState("");
   const dikte = useDikte(setPrompt);
+  const lampiran = useLampiran();
+  const bisaKirim = lampiran.siap !== null && (prompt.trim() !== "" || lampiran.siap.length > 0);
+  const pilihBerkasRef = useRef<HTMLInputElement>(null);
   const [saranAktif, setSaranAktif] = useState(0);
   const [inputFokus, setInputFokus] = useState(false);
   const inputUtamaRef = useRef<HTMLTextAreaElement>(null);
@@ -166,7 +184,7 @@ export function BerandaHome() {
         })),
       })
     : saranAwal;
-  const saranTerbuka = inputFokus && !prompt && !panelBuka && !dikte.mendengar;
+  const saranTerbuka = inputFokus && !prompt && lampiran.daftar.length === 0 && !panelBuka && !dikte.mendengar;
 
   useEffect(() => {
     if (prompt || inputFokus || panelBuka) return;
@@ -220,8 +238,9 @@ export function BerandaHome() {
   }, [panelBuka]);
 
   function kirim(teks: string) {
-    if (!asisten.kirim(teks)) return;
+    if (!lampiran.siap || !asisten.kirim(teks, lampiran.siap)) return;
     dikte.batal();
+    lampiran.kosongkan();
     setPrompt("");
     tampilkanPanel();
   }
@@ -250,11 +269,12 @@ export function BerandaHome() {
 
   /** Dari kotak di tengah halaman selalu mulai obrolan baru. */
   function kirimBaru(teks: string) {
-    if (!teks.trim()) return;
+    if (!bisaKirim || !lampiran.siap) return;
     dikte.batal();
+    lampiran.kosongkan();
     setPrompt("");
     tampilkanPanel();
-    void asisten.mulai(teks);
+    void asisten.mulai(teks, lampiran.siap);
   }
 
   function tekanEnter(event: TekanTombol<HTMLTextAreaElement>, kirimkan: (teks: string) => void) {
@@ -360,7 +380,8 @@ export function BerandaHome() {
                   if (isTargetSaran(event.target)) setInputFokus(true);
                 }}
               >
-                <div className="h-[112px] rounded-[26px] border border-line bg-white px-3 py-[11px] shadow-[0_2px_8px_rgba(0,0,0,0.04)]">
+                <div className="min-h-[112px] rounded-[26px] border border-line bg-white px-3 py-[11px] shadow-[0_2px_8px_rgba(0,0,0,0.04)]">
+                  <BarisLampiran className="px-0.5 pt-1.5 pb-1" lampiran={lampiran} />
                   <label className="relative block h-14">
                     <span className="sr-only">Prompt Asisten Sajiola</span>
                     <textarea
@@ -377,6 +398,7 @@ export function BerandaHome() {
                         }
                         tekanEnter(event, kirimBaru);
                       }}
+                      onPaste={lampiran.tempel}
                       ref={inputUtamaRef}
                       rows={2}
                       value={prompt}
@@ -432,12 +454,13 @@ export function BerandaHome() {
                       />
                       <MenuTambahan
                         onPilih={pakaiPintasan}
+                        onUnggah={() => pilihBerkasRef.current?.click()}
                         panelBuka={panelBuka}
                       />
                       <TombolDikte dikte={dikte} tulisan={prompt} />
-                      {prompt.trim() ? (
+                      {prompt.trim() || lampiran.daftar.length > 0 ? (
                         <TombolKirim
-                          kosong={false}
+                          kosong={!bisaKirim}
                           onBerhenti={asisten.berhenti}
                           onKirim={() => kirimBaru(prompt)}
                           sibuk={false}
@@ -663,10 +686,13 @@ export function BerandaHome() {
 
         <footer className="shrink-0 p-3">
           <KabarDikte className="mx-auto mb-2 max-w-[704px] rounded-[20px] bg-white py-3 pr-3 pl-2" dikte={dikte} />
-          <div className="mx-auto flex max-w-[704px] items-end gap-1 rounded-[24px] max-md:gap-0 border border-white bg-white p-1.5 shadow-[0_4px_18px_rgba(53,104,74,0.14)] transition-colors focus-within:border-accent motion-reduce:transition-none">
+          <div className="mx-auto max-w-[704px] rounded-[24px] border border-white bg-white p-1.5 shadow-[0_4px_18px_rgba(53,104,74,0.14)] transition-colors focus-within:border-accent motion-reduce:transition-none">
+            <BarisLampiran className="px-1.5 pt-1.5 pb-2" lampiran={lampiran} />
+            <div className="flex items-end gap-1 max-md:gap-0">
             <MenuTambahan
               align="start"
               onPilih={pakaiPintasan}
+              onUnggah={() => pilihBerkasRef.current?.click()}
               panelBuka={panelBuka}
             />
             <label className="flex min-w-0 flex-1">
@@ -676,24 +702,40 @@ export function BerandaHome() {
                 onChange={(event) => ketik(event.currentTarget.value)}
                 onKeyDown={(event) => tekanEnter(event, kirim)}
                 placeholder={dikte.mendengar ? "Mendengarkan, silakan bicara" : "Bekerja dengan Asisten Sajiola"}
+                onPaste={lampiran.tempel}
                 ref={inputPanelRef}
                 rows={1}
                 value={prompt}
               />
             </label>
             <TombolDikte className="max-md:size-10" dikte={dikte} tulisan={prompt} />
-            {prompt.trim() || asisten.sibuk ? (
+            {prompt.trim() || lampiran.daftar.length > 0 || asisten.sibuk ? (
               <TombolKirim
-                kosong={!prompt.trim()}
+                kosong={!bisaKirim}
                 onBerhenti={asisten.berhenti}
                 onKirim={() => kirim(prompt)}
                 sibuk={asisten.sibuk}
               />
             ) : null}
+            </div>
           </div>
         </footer>
         </aside>
       ) : null}
+      <input
+        accept={jenisDiterima}
+        aria-label="Pilih foto atau file"
+        className="hidden"
+        multiple
+        onChange={(event) => {
+          lampiran.tambah([...(event.currentTarget.files ?? [])]);
+          // Supaya berkas yang sama bisa dipilih lagi.
+          event.currentTarget.value = "";
+          (panelBuka ? inputPanelRef : inputUtamaRef).current?.focus();
+        }}
+        ref={pilihBerkasRef}
+        type="file"
+      />
     </div>
   );
 }

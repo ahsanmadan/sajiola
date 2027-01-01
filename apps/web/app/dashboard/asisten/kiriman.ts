@@ -1,6 +1,7 @@
 // Menyusun yang dikirim ke server: hanya teks dan hasil alat yang sudah selesai.
 import type { UIMessage } from "ai";
 import { alatBacaAda, alatSiapkanAda } from "./alat";
+import { LAMPIRAN_MAKSIMAL, lampiranDari, semuaLampiran } from "./lampiran";
 
 /** Nasib kartu usulan, dicari dengan id panggilan alatnya. */
 export interface Keputusan {
@@ -37,16 +38,41 @@ const keterangan = {
   diurungkan: "Sempat disimpan lalu diurungkan pemilik.",
 } as const;
 
+/** Isi berkas yang ikut dikirim, dihitung dari yang terbaru. */
+const TEKS_BERKAS_MAKSIMAL = 30_000;
+
+/** Lampiran yang masih dikirim utuh: yang terbaru dulu, selama jatahnya cukup. */
+function lampiranUtuh(pesan: UIMessage[]) {
+  const utuh = new Set<unknown>();
+  let gambar = LAMPIRAN_MAKSIMAL;
+  let teks = TEKS_BERKAS_MAKSIMAL;
+  for (const l of pesan.flatMap(semuaLampiran).reverse()) {
+    if (l.jenis === "gambar" ? gambar-- > 0 : (teks -= l.isi.length) >= 0) utuh.add(l);
+  }
+  return utuh;
+}
+
 export function susunKiriman(pesan: UIMessage[], keputusan: DaftarKeputusan): UIMessage[] {
   let akhir = pesan.slice(-PESAN_MAKSIMAL);
   // Percakapan yang terpotong tetap harus dimulai dari pertanyaan pemilik.
   const mulai = akhir.findIndex((p) => p.role === "user");
   akhir = mulai > 0 ? akhir.slice(mulai) : akhir;
+  const utuh = lampiranUtuh(akhir);
   return akhir.flatMap((p, i) => {
     const lama = i < akhir.length - 3;
     const parts = p.parts.flatMap((b): unknown[] => {
       if (b.type === "text") return b.text.trim() ? [{ type: "text", text: b.text }] : [];
       if (b.type === "step-start") return [{ type: "step-start" }];
+      const l = lampiranDari(b);
+      if (l) {
+        if (!utuh.has(l)) {
+          return [{ type: "text", text: `[Lampiran ${JSON.stringify(l.nama)} sudah lama dan tidak ikut dikirim.]` }];
+        }
+        // Gambarnya diambil dari simpanan perangkat tepat sebelum dikirim.
+        return l.jenis === "gambar"
+          ? [b]
+          : [{ type: "text", text: `Isi berkas ${JSON.stringify(l.nama)}:\n${l.isi}` }];
+      }
       const alat = panggilanDari(b);
       if (!alat) return [];
       const dasar = { type: b.type, toolCallId: alat.id, input: alat.input ?? {} };
