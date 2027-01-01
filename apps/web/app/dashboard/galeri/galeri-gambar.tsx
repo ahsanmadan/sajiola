@@ -432,13 +432,17 @@ export function Galeri({ pilih }: { pilih?: ModePilih }) {
       <Tulang className="size-full rounded-[14px]" />
     </li>
   ));
+  // Ukuran kipasnya mengikuti tinggi petak, supaya petaknya tetap setinggi foto di sebelahnya.
   const areaUnggah = (
     <button
-      className={`group/kipas grid size-full cursor-pointer place-content-center justify-items-center gap-1.5 overflow-hidden rounded-[14px] bg-[#f5f5f5] text-center text-[13px] font-medium text-[#4a4a4a] transition-colors hover:bg-[#f0f0f0] hover:text-ink motion-reduce:transition-none ${gayaFokus}`}
+      className={`group/kipas absolute inset-0 grid cursor-pointer [container-type:size] place-content-center justify-items-center gap-1.5 overflow-hidden rounded-[14px] bg-[#f5f5f5] text-center text-[13px] font-medium text-[#4a4a4a] transition-colors hover:bg-[#f0f0f0] hover:text-ink motion-reduce:transition-none ${gayaFokus}`}
       onClick={() => masukan.current?.click()}
       type="button"
     >
-      <KipasGambar className="mb-9 hidden w-[84px] @sm:block @xl:w-[112px]" isi={lukisanUnggah} />
+      <KipasGambar
+        className="mb-[calc(var(--kipas)*0.36)] hidden w-(--kipas) [--kipas:min(36cqh,112px)] @sm:block"
+        isi={lukisanUnggah}
+      />
       <span className="grid justify-items-center gap-1.5 px-2 @sm:flex @sm:items-center">
         <HugeiconsIcon aria-hidden="true" icon={ImageUploadIcon} size={20} strokeWidth={1.5} />
         Tambah gambar
@@ -497,7 +501,7 @@ export function Galeri({ pilih }: { pilih?: ModePilih }) {
             </button>
           </div>
         )}
-        <ul className="grid grid-cols-2 gap-x-3.5 gap-y-5 @2xl:grid-cols-4 @2xl:gap-x-5">
+        <ul className="grid grid-cols-2 gap-x-6 gap-y-5 @2xl:grid-cols-4 @2xl:gap-x-8">
           {tumpukan.map((a) => (
             <li key={a.id}>
               <TumpukanAlbum {...a} onBuka={bukaTumpukan} />
@@ -505,7 +509,7 @@ export function Galeri({ pilih }: { pilih?: ModePilih }) {
           ))}
           {!pilih && daftarAlbum.length % 4 > 0 ? (
             <li
-              className="@container/unggah col-[span_var(--sempit)] flex pt-3 pb-[34px] @2xl:col-[span_var(--lebar)]"
+              className="@container/unggah col-[span_var(--sempit)] flex pt-3 pb-[30px] @2xl:col-[span_var(--lebar)]"
               style={
                 {
                   "--sempit": 2 - (daftarAlbum.length % 2),
@@ -549,7 +553,9 @@ export function Galeri({ pilih }: { pilih?: ModePilih }) {
           {semua.slice(0, TERBARU).map((g) => ubin(g))}
           {sedikit ? (
             <li
-              className="@container/unggah col-[span_var(--sempit)] @2xl:col-[span_var(--lebar)]"
+              className={`relative col-[span_var(--sempit)] min-h-24 @2xl:col-[span_var(--lebar)] ${
+                sisa(pilih ? 6 : 4) === (pilih ? 6 : 4) ? "@2xl:min-h-40" : ""
+              }`}
               style={{ "--sempit": sisa(3), "--lebar": sisa(pilih ? 6 : 4) } as CSSProperties}
             >
               {areaUnggah}
@@ -562,7 +568,9 @@ export function Galeri({ pilih }: { pilih?: ModePilih }) {
         akhir={
           albumBuatan(album) && !memilih && tampil.length < 8 ? (
             <li
-              className="@container/unggah col-[span_var(--sempit)] flex min-h-24 @2xl:col-[span_var(--lebar)]"
+              className={`relative col-[span_var(--sempit)] min-h-24 @2xl:col-[span_var(--lebar)] ${
+                (kelompok.at(-1)?.isi.length ?? 0) % 4 === 0 ? "@2xl:min-h-40" : ""
+              }`}
               style={
                 {
                   "--sempit": 2 - ((kelompok.at(-1)?.isi.length ?? 0) % 2),
@@ -1029,7 +1037,7 @@ const TumpukanAlbum = memo(function TumpukanAlbum({
   onBuka: (id: Album) => void;
 }) {
   const keterangan = (
-    <span className="flex items-center gap-2 px-[9%]">
+    <span className="flex items-center gap-2">
       <HugeiconsIcon
         aria-hidden="true"
         className="hidden shrink-0 text-[#4a4a4a] @2xl:block"
@@ -1052,8 +1060,8 @@ const TumpukanAlbum = memo(function TumpukanAlbum({
         data-album={id}
         {...(albumBuatan(id) ? { onClick: () => onBuka(id), type: "button" } : {})}
       >
-        <span className="relative mb-2.5 block aspect-[1.08] @6xl:aspect-[1.3]">
-          <span className="absolute inset-x-[9%] top-[11%] bottom-[3%] grid place-items-center overflow-hidden rounded-2xl bg-[#f5f5f5]">
+        <span className="relative mb-2.5 block aspect-[1.15] @6xl:aspect-[1.4]">
+          <span className="absolute inset-x-0 top-3 bottom-0 grid place-items-center overflow-hidden rounded-2xl bg-[#f5f5f5]">
             <KipasGambar className="block w-[38%] @6xl:w-[33%]" isi={id in lukisanKosong ? lukisanKosong[id as keyof typeof lukisanKosong] : lukisanUnggah.slice(1, 4)} />
           </span>
         </span>
@@ -1069,19 +1077,19 @@ const TumpukanAlbum = memo(function TumpukanAlbum({
       type="button"
       whileHover="sebar"
     >
-      <span className="relative mb-2.5 block aspect-[1.08] @6xl:aspect-[1.3]">
+      <span className="relative mb-2.5 block aspect-[1.15] @6xl:aspect-[1.4]">
         {atas.map((g, j) => {
           const n = [-1, 1, 0][j + 3 - atas.length]!;
           return (
             <motion.span
               animate={{ opacity: 1, scale: n ? 0.95 : 1, rotate: n * 4, x: n * 9, y: n ? -5 : 0 }}
-              className="absolute inset-x-[9%] top-[11%] bottom-[3%] overflow-hidden rounded-2xl bg-[#f1f1f1] shadow-[0_0_0_3px_#fff,0_4px_14px_rgba(0,0,0,0.13)]"
+              className="absolute inset-x-0 top-3 bottom-0 overflow-hidden rounded-2xl bg-[#f1f1f1] shadow-[0_0_0_3px_#fff,0_4px_14px_rgba(0,0,0,0.13)]"
               data-tumpuk={idUbin(g)}
               initial={{ opacity: 0, scale: 0.86, rotate: 0, x: 0, y: 14 }}
               key={g.src}
               transition={pegas}
               // Yang belakang naik sambil menyebar, supaya sudutnya tidak menutupi judul.
-              variants={{ sebar: { rotate: n * 7, x: n * 20, y: n ? -17 : 0 } }}
+              variants={{ sebar: { rotate: n * 6, x: n * 14, y: n ? -12 : 0 } }}
             >
               <IsiGambar g={g} sizes="280px" />
             </motion.span>
@@ -1138,14 +1146,14 @@ function GaleriKosong({ onUnggah }: { onUnggah: () => void }) {
 function RangkaGaleri(): ReactNode {
   return (
     <Rangka label="Memuat galeri">
-      <div className="grid grid-cols-2 gap-x-3.5 gap-y-5 @2xl:grid-cols-4 @2xl:gap-x-5">
+      <div className="grid grid-cols-2 gap-x-6 gap-y-5 @2xl:grid-cols-4 @2xl:gap-x-8">
         {Array.from({ length: 4 }, (_, i) => (
           <div key={i}>
-            <div className="mb-2.5 aspect-[1.08] px-[9%] pt-[8%] pb-[3%] @6xl:aspect-[1.3]">
+            <div className="mb-2.5 aspect-[1.15] pt-3 @6xl:aspect-[1.4]">
               <Tulang className="size-full rounded-2xl" />
             </div>
-            <Tulang className="ml-[9%] h-3.5 w-24" />
-            <Tulang className="mt-2 ml-[9%] h-3 w-16" />
+            <Tulang className="h-3.5 w-24" />
+            <Tulang className="mt-2 h-3 w-16" />
           </div>
         ))}
       </div>
