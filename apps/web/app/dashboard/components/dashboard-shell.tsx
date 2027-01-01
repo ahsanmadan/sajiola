@@ -73,6 +73,13 @@ export function DashboardShell({
   }, []);
 
   useLayoutEffect(() => {
+    document.body.dataset.dashboard = "";
+    return () => {
+      delete document.body.dataset.dashboard;
+    };
+  }, []);
+
+  useLayoutEffect(() => {
     pathnameAktif.current = pathname;
     const main = mainRef.current;
     if (!main) return;

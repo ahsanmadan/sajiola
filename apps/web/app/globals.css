@@ -57,9 +57,11 @@
 }
 
 /* Centang, pilihan bulat, dan isian angka di dashboard. Dibatasi ke halaman yang
-   memuat kerangka dashboard supaya situs toko dan kurir tidak ikut berubah. */
+   memuat kerangka dashboard supaya situs toko dan kurir tidak ikut berubah.
+   Penanda di body untuk isi portal. Jangan pakai body:has(), karena browser jadi
+   memeriksa ulang seluruh halaman tiap ada elemen baru. */
 @layer base {
-  body:has(.sajiola-scroll-theme)
+  :is(.sajiola-scroll-theme, body[data-dashboard])
     :is(input[type="checkbox"], input[type="radio"]):not(.sr-only, .appearance-none) {
     appearance: none;
     flex-shrink: 0;
@@ -118,7 +120,7 @@
     }
   }
 
-  body:has(.sajiola-scroll-theme) input[type="number"] {
+  :is(.sajiola-scroll-theme, body[data-dashboard]) input[type="number"] {
     appearance: textfield;
 
     &::-webkit-inner-spin-button,
