@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Halaman } from "@/app/_pelanggan/halaman";
+import { RangkaBingkai } from "@/app/_pelanggan/rangka";
 import {
   aksiPratinjau,
   LIHAT_SAJA,
@@ -33,6 +34,7 @@ export function Bingkai({
   lihatSaja?: boolean;
 }) {
   const [ruang, setRuang] = useState({ w: 0, h: 0 });
+  const [siap, setSiap] = useState(false);
   const wadah = useRef<HTMLDivElement>(null);
   const bingkai = useRef<HTMLIFrameElement>(null);
   // Disimpan di ref supaya bingkai yang baru siap selalu mendapat isi terakhir.
@@ -97,16 +99,19 @@ export function Bingkai({
       ? Math.max(lebarLayar.desktop, ruang.w)
       : lebarLayar.ponsel;
   const skala = Math.min(1, ruang.w / lebar) || 1;
+  const tinggi = ruang.h / skala;
 
   return (
     <div className="relative size-full overflow-hidden" ref={wadah}>
+      <RangkaBingkai lebar={lebar} siap={siap} skala={skala} tinggi={tinggi} />
       <iframe
-        className="absolute top-0 left-1/2 origin-top border-0 bg-white"
+        className={`absolute top-0 left-1/2 origin-top border-0 bg-white transition-opacity duration-500 motion-reduce:transition-none ${siap ? "" : "opacity-0"}`}
+        onLoad={() => setSiap(true)}
         ref={bingkai}
         src={`${alamat}?${TANDA_PRATINJAU}=${lihatSaja ? LIHAT_SAJA : 1}`}
         style={{
           width: lebar,
-          height: ruang.h / skala,
+          height: tinggi,
           transform: `translateX(-50%) scale(${skala})`,
         }}
         title={
