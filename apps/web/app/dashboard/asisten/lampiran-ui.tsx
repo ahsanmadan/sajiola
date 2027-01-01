@@ -167,9 +167,6 @@ export function BarisLampiran({
                 ))}
               </AnimatePresence>
             </ul>
-            <p className="mt-1.5 text-[11.5px] leading-4 text-muted">
-              Dibaca AI. Tutupi nama dan nomor pelanggan.
-            </p>
           </div>
         </motion.div>
       ) : null}
