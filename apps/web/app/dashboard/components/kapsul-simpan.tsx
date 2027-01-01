@@ -2,6 +2,9 @@ import type { ReactNode } from "react";
 
 /* Satu kapsul hitam untuk bilah simpan. Toast di components/ui/sonner memakai ukuran yang sama. */
 
+/** Tempat di awal area kerja untuk bilah simpan yang dirender dari dalam halaman. */
+export const ID_TEMPAT_BILAH = "tempat-bilah-simpan";
+
 export const gayaKapsul =
   "flex w-max max-w-full items-center gap-1.5 rounded-full bg-[#101010] p-1 pl-3.5 text-white shadow-[0_12px_28px_rgba(0,0,0,0.24)]";
 const tombol =
@@ -37,7 +40,7 @@ export function KapsulSimpan({
     <div className="pointer-events-none sticky top-2 z-50 h-0">
       <div
         aria-hidden={!tampil}
-        className="kapsul-turun absolute inset-x-0 top-0 mx-auto w-max max-w-[calc(100vw-2rem)]"
+        className="kapsul-turun absolute inset-x-0 top-0 mx-auto w-max max-w-full"
         data-tampil={tampil}
         inert={!tampil}
         role={tampil ? "status" : undefined}

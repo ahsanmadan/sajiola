@@ -9,6 +9,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { ID_TEMPAT_BILAH } from "./kapsul-simpan";
 import { DashboardSidebar } from "./dashboard-sidebar";
 import { PengaturanSidebar } from "./pengaturan-sidebar";
 import { MenuCatalogProvider } from "../menu/menu-catalog";
@@ -137,6 +138,8 @@ export function DashboardShell({
         className="relative min-w-0 flex-1 bg-white md:mb-1 md:ml-1 md:mr-1 md:mt-1 md:min-h-0 md:overflow-y-auto md:scroll-smooth md:rounded-2xl"
         ref={mainRef}
       >
+        {/* Tempat bilah simpan, supaya di tengah area kerja dan ikut bergeser dengan sidebar. */}
+        <div className="pointer-events-none fixed inset-x-0 top-2 z-50 h-0 md:sticky" id={ID_TEMPAT_BILAH} />
         <MenuCatalogProvider>
           <CustomerCatalogProvider>{children}</CustomerCatalogProvider>
         </MenuCatalogProvider>

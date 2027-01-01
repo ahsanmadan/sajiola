@@ -14,6 +14,7 @@ import {
   gayaKapsul,
   gayaKapsulLain,
   gayaKapsulUtama,
+  ID_TEMPAT_BILAH,
 } from "../components/kapsul-simpan";
 
 /**
@@ -73,7 +74,7 @@ export function BilahSimpan({
   }, [berubah, diam, gerakkan, kotak]);
 
   return createPortal(
-    <div className="pointer-events-none fixed inset-x-0 top-2 z-50 flex justify-center px-3">
+    <div className="absolute inset-x-0 top-0 flex justify-center px-3">
       <AnimatePresence>
         {berubah || tersimpan ? (
           <motion.div
@@ -131,6 +132,6 @@ export function BilahSimpan({
         ) : null}
       </AnimatePresence>
     </div>,
-    document.body,
+    document.getElementById(ID_TEMPAT_BILAH) ?? document.body,
   );
 }
