@@ -395,7 +395,7 @@ export function BerandaHome() {
                     ) : null}
                   </label>
                   <div className="flex h-8 items-center justify-between">
-                    <Maskot className="ml-1 w-6" suasana={suasana} />
+                    <Maskot className="ml-1 w-8" suasana={suasana} />
                     <div className="flex items-center gap-1">
                       <button
                         aria-controls="beranda-sidekick-panel"
@@ -656,7 +656,7 @@ export function BerandaHome() {
           <Percakapan asisten={asisten} className="min-h-0 flex-1 px-4 py-4">
             <div className="mx-auto grid h-full max-w-[680px] content-center gap-5">
               <div className="grid justify-items-center gap-3 text-center">
-                <Maskot className="w-20" suasana={suasana} />
+                <Maskot className="w-24" suasana={suasana} />
                 <h2 className="max-w-[280px] text-[22px] leading-7 font-medium text-ink">
                   Dari mana sebaiknya kita mulai?
                 </h2>
@@ -693,7 +693,7 @@ export function BerandaHome() {
               />
             </label>
             <div className="mt-1 flex h-8 items-center justify-between gap-1">
-              <Maskot className="ml-0.5 w-6" suasana={suasana} />
+              <Maskot className="ml-0.5 w-8" suasana={suasana} />
               <div className="flex items-center gap-1">
                 <MenuTambahan
                   onPilih={pakaiPintasan}
