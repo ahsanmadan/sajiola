@@ -3,7 +3,37 @@
 import { Editor } from "@tinymce/tinymce-react";
 import tinymce from "tinymce/tinymce";
 import type { Editor as TinyEditor } from "tinymce";
-import { CodeXmlIcon, SparklesIcon } from "@hugeicons/core-free-icons";
+import {
+  ArrowDown01Icon,
+  CodeXmlIcon,
+  Delete02Icon,
+  DeleteColumnIcon,
+  DeleteRowIcon,
+  Image02Icon,
+  InsertColumnLeftIcon,
+  InsertColumnRightIcon,
+  InsertRowDownIcon,
+  InsertRowUpIcon,
+  LeftToRightListBulletIcon,
+  LeftToRightListNumberIcon,
+  Link04Icon,
+  MoreHorizontalIcon,
+  PlaySquareIcon,
+  SparklesIcon,
+  TableIcon,
+  TextAlignCenterIcon,
+  TextAlignLeftIcon,
+  TextAlignRightIcon,
+  TextBoldIcon,
+  TextClearIcon,
+  TextColorIcon,
+  TextIndentLessIcon,
+  TextIndentMoreIcon,
+  TextItalicIcon,
+  TextUnderlineIcon,
+  Tick02Icon,
+} from "@hugeicons/core-free-icons";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import "tinymce/models/dom";
 import "tinymce/themes/silver";
@@ -46,6 +76,38 @@ tinymce.addI18n("id", {
   "Decrease indent": "Kurangi inden",
   "Increase indent": "Tambah inden",
   "Clear formatting": "Hapus pemformatan",
+  "Insert/Edit Link": "Sisipkan tautan",
+  "URL": "Alamat tautan",
+  "Text to display": "Teks yang tampil",
+  "Title": "Keterangan",
+  "Open link in...": "Dibuka di",
+  "Current window": "Halaman yang sama",
+  "New window": "Tab baru",
+  "Insert/Edit Image": "Sisipkan gambar",
+  "Alternative description": "Keterangan gambar",
+  "Width": "Lebar",
+  "Height": "Tinggi",
+  "Constrain proportions": "Kunci perbandingan",
+  "Insert/Edit Media": "Sisipkan video",
+  "Source": "Alamat",
+  "General": "Umum",
+  "Embed": "Kode sematan",
+  "Advanced": "Lanjutan",
+  "Alternative source URL": "Alamat cadangan",
+  "Media poster (Image URL)": "Gambar sampul",
+  "Paste your embed code below:": "Tempel kode sematannya di sini",
+  "Cancel": "Batal",
+  "Save": "Simpan",
+  "Close": "Tutup",
+  "Default": "Bawaan",
+  "Disc": "Titik",
+  "Circle": "Lingkaran",
+  "Square": "Kotak",
+  "Lower Alpha": "Huruf kecil",
+  "Lower Roman": "Romawi kecil",
+  "Upper Alpha": "Huruf besar",
+  "Upper Roman": "Romawi besar",
+  "Reveal or hide additional toolbar items": "Tombol lainnya",
 });
 
 function tinyMceIconSvg(icon: typeof SparklesIcon) {
@@ -61,13 +123,61 @@ function tinyMceIconSvg(icon: typeof SparklesIcon) {
       return `<${tag}${props ? ` ${props}` : ""} />`;
     })
     .join("");
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
+  return `<svg class="ikon-garis" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
 }
 
+// Nama bawaan TinyMCE ikut diganti, supaya semua ikon segaya dengan dashboard.
 const customTinyMceIcons = [
   ["menu-ai", SparklesIcon],
   ["menu-html-source", CodeXmlIcon],
+  ["bold", TextBoldIcon],
+  ["italic", TextItalicIcon],
+  ["underline", TextUnderlineIcon],
+  ["text-color", TextColorIcon],
+  ["align-left", TextAlignLeftIcon],
+  ["align-center", TextAlignCenterIcon],
+  ["align-right", TextAlignRightIcon],
+  ["link", Link04Icon],
+  ["image", Image02Icon],
+  ["embed", PlaySquareIcon],
+  ["table", TableIcon],
+  ["unordered-list", LeftToRightListBulletIcon],
+  ["ordered-list", LeftToRightListNumberIcon],
+  ["outdent", TextIndentLessIcon],
+  ["indent", TextIndentMoreIcon],
+  ["remove-formatting", TextClearIcon],
+  ["more-drawer", MoreHorizontalIcon],
+  ["chevron-down", ArrowDown01Icon],
+  ["checkmark", Tick02Icon],
+  ["menu-baris-atas", InsertRowUpIcon],
+  ["menu-baris-bawah", InsertRowDownIcon],
+  ["menu-kolom-kiri", InsertColumnLeftIcon],
+  ["menu-kolom-kanan", InsertColumnRightIcon],
+  ["menu-hapus-baris", DeleteRowIcon],
+  ["menu-hapus-kolom", DeleteColumnIcon],
+  ["menu-hapus-tabel", Delete02Icon],
 ] as const;
+
+const perataan = [
+  { text: "Rata kiri", icon: "align-left", perintah: "JustifyLeft" },
+  { text: "Rata tengah", icon: "align-center", perintah: "JustifyCenter" },
+  { text: "Rata kanan", icon: "align-right", perintah: "JustifyRight" },
+];
+
+/** Tanpa pengaturan apa pun, tulisan rata kiri. */
+const perataanKini = (editor: TinyEditor) =>
+  perataan.find((p) => editor.queryCommandState(p.perintah)) ?? perataan[0]!;
+
+const pilihanWarna = {
+  text: [
+    ["Hitam", "#101010"], ["Abu", "#6b6b6b"], ["Hijau", "#2f6b45"], ["Biru", "#1f5fa8"], ["Ungu", "#6b3fa0"],
+    ["Merah", "#b3261e"], ["Jingga", "#b8500b"], ["Cokelat", "#7a4a24"], ["Merah muda", "#b0336e"],
+  ],
+  background: [
+    ["Kuning", "#fff2a8"], ["Hijau", "#d9efc2"], ["Biru", "#cfe6fb"], ["Ungu", "#e6dcf7"], ["Merah muda", "#fbd9e4"],
+    ["Jingga", "#ffe0bf"], ["Toska", "#c9eee6"], ["Abu", "#e8e8e6"], ["Krem", "#f6ead8"],
+  ],
+} as const;
 
 export default function MenuDescriptionEditor({
   value,
@@ -97,7 +207,9 @@ export default function MenuDescriptionEditor({
   const previousSourceModeRef = useRef(false);
   const [colorOpen, setColorOpen] = useState(false);
   const [colorType, setColorType] = useState<"text" | "background">("text");
-  const [color, setColor] = useState("#000000");
+  const [color, setColor] = useState("#101010");
+  const [colorLeft, setColorLeft] = useState(0);
+  const diam = useReducedMotion();
   const [sasaran, setSasaran] = useState<Sasaran | null>(null);
   const tandaiTombolAi = useRef<(nyala: boolean) => void>(() => {});
   const [sourceMode, setSourceMode] = useState(false);
@@ -125,7 +237,7 @@ export default function MenuDescriptionEditor({
     const toolbar = wrapperRef.current?.querySelector(".tox-toolbar__primary");
     if (!toolbar) return;
     toolbar.querySelectorAll<HTMLElement>(".tox-toolbar__group").forEach((group) => {
-      if (!group.querySelector('[data-mce-name="menuhtmlsource"]')) {
+      if (!group.querySelector('[data-mce-name="menuhtmlsource"], [data-mce-name="overflow-button"]')) {
         group.inert = sourceMode;
       }
     });
@@ -185,11 +297,23 @@ export default function MenuDescriptionEditor({
 
   const applyColor = (value: string) => {
     const editor = editorRef.current;
-    if (!editor || !/^#[0-9a-f]{6}$/i.test(value)) return;
+    if (!editor || (value && !/^#[0-9a-f]{6}$/i.test(value))) return;
     editor.focus();
     if (bookmarkRef.current) editor.selection.moveToBookmark(bookmarkRef.current);
-    editor.execCommand(colorType === "text" ? "ForeColor" : "HiliteColor", false, value);
-    setColor(value);
+    if (value) {
+      editor.execCommand(colorType === "text" ? "ForeColor" : "HiliteColor", false, value);
+      setColor(value);
+    } else {
+      editor.undoManager.transact(() => {
+        editor.formatter.remove(
+          colorType === "text" ? "forecolor" : "hilitecolor",
+          { value: null },
+          undefined,
+          true,
+        );
+      });
+      editor.nodeChanged();
+    }
     setColorOpen(false);
   };
 
@@ -221,7 +345,11 @@ export default function MenuDescriptionEditor({
         content_css: false,
         language: "id",
         block_formats:
-          "Paragraf=p;Judul 1=h1;Judul 2=h2;Judul 3=h3;Judul 4=h4;Judul 5=h5;Judul 6=h6;Kutipan blok=blockquote",
+          "Paragraf=p;Judul 1=h1;Judul 2=h2;Judul 3=h3;Kutipan=blockquote",
+        // Semuanya sudah ada di menu Tabel.
+        table_toolbar: "",
+        advlist_bullet_styles: "default,disc,circle,square",
+        advlist_number_styles: "default,lower-alpha,lower-roman,upper-alpha,upper-roman",
         plugins: "autoresize advlist image link lists media table",
         setup: (editor) => {
           editorRef.current = editor;
@@ -242,73 +370,69 @@ export default function MenuDescriptionEditor({
           editor.ui.registry.addMenuButton("menuAlignment", {
             icon: "align-left",
             tooltip: "Perataan",
-            fetch: (callback) => {
-              callback([
-                {
-                  type: "menuitem",
-                  text: "Rata kiri",
-                  icon: "align-left",
-                  onAction: () => editor.execCommand("JustifyLeft"),
-                },
-                {
-                  type: "menuitem",
-                  text: "Rata tengah",
-                  icon: "align-center",
-                  onAction: () => editor.execCommand("JustifyCenter"),
-                },
-                {
-                  type: "menuitem",
-                  text: "Rata kanan",
-                  icon: "align-right",
-                  onAction: () => editor.execCommand("JustifyRight"),
-                },
-              ]);
+            fetch: (callback) =>
+              callback(
+                perataan.map((p) => ({
+                  type: "togglemenuitem" as const,
+                  text: p.text,
+                  icon: p.icon,
+                  active: p === perataanKini(editor),
+                  onAction: () => editor.execCommand(p.perintah),
+                })),
+              ),
+            onSetup: (api) => {
+              const ikuti = () => api.setIcon(perataanKini(editor).icon);
+              editor.on("NodeChange", ikuti);
+              return () => editor.off("NodeChange", ikuti);
             },
           });
           editor.ui.registry.addMenuButton("menuTable", {
             icon: "table",
             tooltip: "Tabel",
             fetch: (callback) => {
-              const inTable = Boolean(editor.selection.getNode().closest("table"));
-              const tableAction = (text: string, command: string) => ({
+              // Di luar tabel hanya ada satu hal yang bisa dilakukan: memilih ukurannya.
+              if (!editor.selection.getNode().closest("table")) {
+                callback([
+                  {
+                    type: "fancymenuitem",
+                    fancytype: "inserttable",
+                    onAction: ({ numRows, numColumns }) =>
+                      editor.execCommand("mceInsertTable", false, {
+                        rows: numRows,
+                        columns: numColumns,
+                      }),
+                  },
+                ]);
+                return;
+              }
+              const tableAction = (text: string, icon: string, command: string) => ({
                 type: "menuitem" as const,
                 text,
-                enabled: inTable,
+                icon,
                 onAction: () => editor.execCommand(command),
               });
               callback([
-                {
-                  type: "nestedmenuitem",
-                  text: "Sisipkan tabel",
-                  getSubmenuItems: () => [
-                    {
-                      type: "fancymenuitem",
-                      fancytype: "inserttable",
-                      onAction: ({ numRows, numColumns }) =>
-                        editor.execCommand("mceInsertTable", false, {
-                          rows: numRows,
-                          columns: numColumns,
-                        }),
-                    },
-                  ],
-                },
+                tableAction("Baris di atas", "menu-baris-atas", "mceTableInsertRowBefore"),
+                tableAction("Baris di bawah", "menu-baris-bawah", "mceTableInsertRowAfter"),
+                tableAction("Kolom di kiri", "menu-kolom-kiri", "mceTableInsertColBefore"),
+                tableAction("Kolom di kanan", "menu-kolom-kanan", "mceTableInsertColAfter"),
                 { type: "separator" },
-                tableAction("Sisipkan baris di atas", "mceTableInsertRowBefore"),
-                tableAction("Sisipkan baris di bawah", "mceTableInsertRowAfter"),
-                tableAction("Sisipkan kolom sebelum", "mceTableInsertColBefore"),
-                tableAction("Sisipkan kolom setelah", "mceTableInsertColAfter"),
-                { type: "separator" },
-                tableAction("Hapus baris", "mceTableDeleteRow"),
-                tableAction("Hapus kolom", "mceTableDeleteCol"),
-                tableAction("Hapus tabel", "mceTableDelete"),
+                tableAction("Hapus baris", "menu-hapus-baris", "mceTableDeleteRow"),
+                tableAction("Hapus kolom", "menu-hapus-kolom", "mceTableDeleteCol"),
+                tableAction("Hapus tabel", "menu-hapus-tabel", "mceTableDelete"),
               ]);
             },
           });
           editor.ui.registry.addToggleButton("menuHtmlSource", {
             icon: "menu-html-source",
             tooltip: "Tampilkan HTML",
+            // Tombol dibuat ulang setiap laci ponsel dibuka, jadi statusnya dibaca dari ref.
+            onSetup: (api) => {
+              api.setActive(sourceModeRef.current);
+              return () => {};
+            },
             onAction: (api) => {
-              const next = !api.isActive();
+              const next = !sourceModeRef.current;
               api.setActive(next);
               sourceModeRef.current = next;
               if (next) {
@@ -326,7 +450,15 @@ export default function MenuDescriptionEditor({
             icon: "text-color",
             tooltip: "Warna",
             onAction: () => {
-              bookmarkRef.current = editor.selection.getBookmark();
+              // Penanda biasa ditulis ke dalam isi dan bisa ikut tersimpan.
+              bookmarkRef.current = editor.selection.getBookmark(2, true);
+              const kotak = wrapperRef.current?.getBoundingClientRect();
+              const tombol = wrapperRef.current
+                ?.querySelector('[data-mce-name="menucolor"]')
+                ?.getBoundingClientRect();
+              if (kotak && tombol) {
+                setColorLeft(Math.max(8, Math.min(tombol.left - kotak.left - 16, kotak.width - 256)));
+              }
               setColorOpen((open) => !open);
             },
           });
@@ -380,61 +512,76 @@ export default function MenuDescriptionEditor({
         />
       </div>
     ) : null}
+    <AnimatePresence>
     {colorOpen ? (
-      <div className="menu-description-color" role="dialog" aria-label="Warna">
+      <motion.div
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        aria-label="Warna"
+        className="menu-description-color"
+        exit={{ opacity: 0, scale: 0.96, transition: { duration: diam ? 0 : 0.12 } }}
+        initial={{ opacity: 0, scale: 0.94, y: -6 }}
+        role="dialog"
+        style={{ left: colorLeft }}
+        transition={{ duration: diam ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
+      >
         <div className="menu-description-color-tabs" role="group" aria-label="Jenis warna">
-          <button
-            aria-pressed={colorType === "text"}
-            onClick={() => setColorType("text")}
-            type="button"
-          >
-            Teks
-          </button>
-          <button
-            aria-pressed={colorType === "background"}
-            onClick={() => setColorType("background")}
-            type="button"
-          >
-            Latar belakang
-          </button>
-        </div>
-        <label className="menu-description-color-picker">
-          <span>Pilih warna</span>
-          <input
-            aria-label="Pilih warna"
-            onChange={(event) => setColor(event.target.value)}
-            type="color"
-            value={/^#[0-9a-f]{6}$/i.test(color) ? color : "#000000"}
-          />
-        </label>
-        <label className="menu-description-color-value">
-          <span>Nilai warna</span>
-          <input
-            aria-label="Nilai warna"
-            maxLength={7}
-            onChange={(event) => setColor(event.target.value)}
-            value={color}
-          />
-          <button disabled={!/^#[0-9a-f]{6}$/i.test(color)} onClick={() => applyColor(color)} type="button">
-            Terapkan
-          </button>
-        </label>
-        <div className="menu-description-color-presets">
-          {[
-            "#ff2a00", "#ff8000", "#ffff00", "#80ff00", "#00aaff", "#2b00ff", "#ff00ff",
-            "#000000", "#404040", "#808080", "#b3b3b3", "#cccccc", "#e6e6e6", "#ffffff",
-          ].map((value) => (
+          {(["text", "background"] as const).map((jenis) => (
             <button
-              aria-label={`Warna ${value}`}
-              key={value}
-              onClick={() => applyColor(value)}
-              style={{ backgroundColor: value }}
+              aria-pressed={colorType === jenis}
+              key={jenis}
+              onClick={() => setColorType(jenis)}
+              type="button"
+            >
+              {colorType === jenis ? (
+                <motion.span
+                  layoutId={`${id}-jenis-warna`}
+                  transition={{ duration: diam ? 0 : 0.24, ease: [0.22, 1, 0.36, 1] }}
+                />
+              ) : null}
+              <b>{jenis === "text" ? "Teks" : "Latar"}</b>
+            </button>
+          ))}
+        </div>
+        <div className="menu-description-color-presets" key={colorType}>
+          <button
+            aria-label={colorType === "text" ? "Warna bawaan" : "Tanpa latar"}
+            className="tanpa"
+            onClick={() => applyColor("")}
+            title={colorType === "text" ? "Warna bawaan" : "Tanpa latar"}
+            type="button"
+          />
+          {pilihanWarna[colorType].map(([nama, nilai], index) => (
+            <button
+              aria-label={nama}
+              key={nilai}
+              onClick={() => applyColor(nilai)}
+              style={{ backgroundColor: nilai, animationDelay: `${(index + 1) * 18}ms` }}
+              title={nama}
               type="button"
             />
           ))}
         </div>
-      </div>
+        <div className="menu-description-color-value">
+          <input
+            aria-label="Pilih warna lain"
+            onChange={(event) => setColor(event.target.value)}
+            type="color"
+            value={/^#[0-9a-f]{6}$/i.test(color) ? color : "#101010"}
+          />
+          <input
+            aria-label="Kode warna"
+            maxLength={7}
+            onChange={(event) => setColor(event.target.value)}
+            spellCheck={false}
+            value={color}
+          />
+          <button disabled={!/^#[0-9a-f]{6}$/i.test(color)} onClick={() => applyColor(color)} type="button">
+            Pakai
+          </button>
+        </div>
+      </motion.div>
     ) : null}
+    </AnimatePresence>
     </div>
   );
 }
