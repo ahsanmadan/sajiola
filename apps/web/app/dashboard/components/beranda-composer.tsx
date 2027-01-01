@@ -3,49 +3,44 @@
 import {
   ClockCounterClockwise,
   Microphone,
+  NotePencil,
   Plus,
   Waveform,
   X,
 } from "@phosphor-icons/react";
-import Image from "next/image";
 import Link from "next/link";
 import {
   useEffect,
   useRef,
   useState,
-  type ChangeEvent,
+  type KeyboardEvent as TekanTombol,
   type MouseEvent,
 } from "react";
 import { Popover as AnimatePopover } from "@animate-ui/react/primitives/radix-ui";
+import { Maskot } from "../asisten/maskot";
+import { Percakapan, TombolKirim, useSuasana } from "../asisten/percakapan";
+import { judulObrolan } from "../asisten/riwayat";
+import { saranAwal, susunSaran } from "../asisten/saran";
+import { DaftarTerbaru } from "../asisten/terbaru";
+import { useAsisten } from "../asisten/use-asisten";
+import { useMenuCatalog } from "../menu/menu-catalog";
+import { menuDescriptionText } from "../menu/menu-utils";
 import { useUsaha } from "../pengaturan/components/use-draf";
 import { BerandaSetup } from "./beranda-setup";
 import { useBeranda } from "./use-beranda";
-
-type LampiranLokal = {
-  id: number;
-  name: string;
-  size: number;
-};
 
 const focusRing =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 const iconButton = `grid size-8 shrink-0 cursor-pointer place-items-center rounded-lg border-0 bg-transparent p-0 text-ink hover:bg-black/5 active:bg-black/10 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent ${focusRing}`;
 
-const saranPlaceholder = [
-  "Buat deskripsi menu",
-  "Susun menu katering mingguan",
-  "Buat paket langganan",
-  "Tulis promo untuk pelanggan",
-  "Catat pesanan acara",
-] as const;
-
-const saranAplikasi = [
-  "Buat portal pelanggan",
-  "Rancang alur pesanan",
-  "Susun dashboard katering",
-  "Buat tampilan langganan",
-  "Rancang katalog menu",
+/** Awal kalimat, tinggal dilengkapi lalu dikirim. */
+const pintasan = [
+  { label: "Menu baru", awal: "Buat menu baru: " },
+  { label: "Deskripsi menu", awal: "Tulis deskripsi untuk menu " },
+  { label: "Fakta toko", awal: "Catat fakta toko: " },
+  { label: "Area kirim", awal: "Tambahkan area kirim " },
+  { label: "Hari libur", awal: "Tambahkan hari libur dapur tanggal " },
 ] as const;
 
 function isTargetSaran(target: EventTarget | null) {
@@ -57,16 +52,10 @@ function isTargetSaran(target: EventTarget | null) {
 }
 
 function MenuTambahan({
-  modeAplikasi,
-  idModeAplikasi,
-  onModeAplikasiChange,
-  onPilihFile,
+  onPilih,
   panelBuka,
 }: {
-  modeAplikasi: boolean;
-  idModeAplikasi: string;
-  onModeAplikasiChange: (aktif: boolean) => void;
-  onPilihFile: () => void;
+  onPilih: (awal: string) => void;
   panelBuka: boolean;
 }) {
   const [menuBuka, setMenuBuka] = useState(false);
@@ -80,7 +69,7 @@ function MenuTambahan({
       <AnimatePopover.Trigger asChild>
         <button
           aria-expanded={menuBuka}
-          aria-label="Tambahkan file dan lainnya"
+          aria-label="Pintasan dan file"
           className={`flex size-8 cursor-pointer items-center justify-center rounded-lg text-ink hover:bg-black/5 active:bg-black/10 ${focusRing}`}
           type="button"
         >
@@ -90,101 +79,36 @@ function MenuTambahan({
       <AnimatePopover.Portal>
         <AnimatePopover.Content
           align="end"
-          className="z-20 w-64 rounded-2xl border border-line bg-white p-2 shadow-[0_8px_32px_rgba(0,0,0,0.12)]"
+          className="z-20 w-60 rounded-2xl border border-line bg-white p-2 shadow-[0_8px_32px_rgba(0,0,0,0.12)]"
+          onCloseAutoFocus={(event) => event.preventDefault()}
           side="top"
           sideOffset={8}
         >
-        <p className="px-2.5 py-1 text-[11px] font-medium text-muted">File</p>
-        <button
-          className="flex h-7 w-full cursor-pointer items-center rounded-lg px-2.5 text-left text-xs leading-4 text-ink hover:bg-black/5 active:bg-black/10"
-          onClick={() => {
-            setMenuBuka(false);
-            onPilihFile();
-          }}
-          type="button"
-        >
-          Unggah dari perangkat
-        </button>
-        <button
-          className="flex h-7 w-full items-center justify-between rounded-lg px-2.5 text-left text-xs leading-4 text-muted disabled:cursor-not-allowed"
-          disabled
-          type="button"
-        >
-          Target <span className="text-[11px]">Segera hadir</span>
-        </button>
-        <button
-          className="flex h-7 w-full items-center justify-between rounded-lg px-2.5 text-left text-xs leading-4 text-muted disabled:cursor-not-allowed"
-          disabled
-          type="button"
-        >
-          Sebut <span className="text-[11px]">Segera hadir</span>
-        </button>
-        <div aria-hidden="true" className="my-1 border-t border-line" />
-        <label className="flex min-h-10 cursor-pointer items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-[13px] text-ink hover:bg-black/5 active:bg-black/10">
-          <span>Buat aplikasi</span>
-          <input
-            aria-describedby={idModeAplikasi}
-            checked={modeAplikasi}
-            className="peer sr-only"
-            onChange={(event) =>
-              onModeAplikasiChange(event.currentTarget.checked)
-            }
-            role="switch"
-            type="checkbox"
-          />
-          <span
-            aria-hidden="true"
-            className="relative h-5 w-9 shrink-0 rounded-full bg-[#d8d8d8] transition-colors after:absolute after:top-0.5 after:left-0.5 after:size-4 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:bg-[#6b963d] peer-checked:after:translate-x-4 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent"
-          />
-        </label>
-        <p className="px-2.5 pt-1 text-[11px] leading-4 text-muted">
-          <span id={idModeAplikasi}>
-            Mode aplikasi hanya mengubah tampilan. Provider AI belum aktif.
-          </span>{" "}
-          File hanya ditampilkan di sesi ini.
-        </p>
+          <p className="px-2.5 py-1 text-[11px] font-medium text-muted">Siapkan</p>
+          {pintasan.map(({ label, awal }) => (
+            <button
+              className={`flex h-8 w-full cursor-pointer items-center rounded-lg px-2.5 text-left text-[13px] leading-4 text-ink hover:bg-black/5 active:bg-black/10 max-md:h-10 ${focusRing}`}
+              key={label}
+              onClick={() => {
+                setMenuBuka(false);
+                onPilih(awal);
+              }}
+              type="button"
+            >
+              {label}
+            </button>
+          ))}
+          <div aria-hidden="true" className="my-1 border-t border-line" />
+          <button
+            className="flex h-8 w-full items-center justify-between rounded-lg px-2.5 text-left text-[13px] leading-4 text-muted disabled:cursor-not-allowed"
+            disabled
+            type="button"
+          >
+            Unggah file <span className="text-[11px]">Segera hadir</span>
+          </button>
         </AnimatePopover.Content>
       </AnimatePopover.Portal>
     </AnimatePopover.Root>
-  );
-}
-
-function DaftarLampiran({
-  lampiran,
-  onHapus,
-}: {
-  lampiran: LampiranLokal[];
-  onHapus: (id: number) => void;
-}) {
-  if (!lampiran.length) return null;
-
-  return (
-    <ul
-      aria-label="Lampiran lokal"
-      className="mt-2 flex max-h-20 flex-wrap gap-2 overflow-y-auto"
-    >
-      {lampiran.map((file) => (
-        <li
-            className="flex max-w-full items-center gap-2 rounded-lg border border-line bg-white px-2.5 py-1.5 text-xs text-ink"
-          key={file.id}
-        >
-          <span className="max-w-52 truncate" title={file.name}>
-            {file.name}
-          </span>
-          <span className="shrink-0 text-muted">
-            {Math.ceil(file.size / 1024)} KB
-          </span>
-          <button
-            aria-label={`Hapus lampiran ${file.name}`}
-            className={`grid size-6 shrink-0 cursor-pointer place-items-center rounded-md text-muted hover:bg-black/5 hover:text-ink active:bg-black/10 ${focusRing}`}
-            onClick={() => onHapus(file.id)}
-            type="button"
-          >
-            <X aria-hidden="true" size={14} />
-          </button>
-        </li>
-      ))}
-    </ul>
   );
 }
 
@@ -230,23 +154,31 @@ function IkonUkuranPanel({ besar }: { besar: boolean }) {
 export function BerandaHome() {
   const usaha = useUsaha();
   const beranda = useBeranda();
+  const asisten = useAsisten();
+  const suasana = useSuasana(asisten);
+  const { menus } = useMenuCatalog();
   const [panelBuka, setPanelBuka] = useState(false);
   const [panelTerpasang, setPanelTerpasang] = useState(false);
   const [panelLebar, setPanelLebar] = useState(false);
   const [panelTerbaru, setPanelTerbaru] = useState(false);
-  const [modeAplikasi, setModeAplikasi] = useState(false);
   const [prompt, setPrompt] = useState("");
   const [saranAktif, setSaranAktif] = useState(0);
   const [inputFokus, setInputFokus] = useState(false);
-  const [lampiran, setLampiran] = useState<LampiranLokal[]>([]);
-  const inputFileRef = useRef<HTMLInputElement>(null);
   const inputUtamaRef = useRef<HTMLTextAreaElement>(null);
   const inputPanelRef = useRef<HTMLTextAreaElement>(null);
   const panelKembaliRef = useRef<HTMLButtonElement>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const panelSebelumnyaBuka = useRef(false);
-  const urutanLampiran = useRef(0);
-  const daftarSaran = modeAplikasi ? saranAplikasi : saranPlaceholder;
+  // `isi` baru ada di browser, jadi deskripsi menu aman dibaca di sini.
+  const daftarSaran = beranda.isi
+    ? susunSaran({
+        ...beranda.isi,
+        menu: menus.map((m) => ({
+          nama: m.name,
+          deskripsi: menuDescriptionText(m.description),
+        })),
+      })
+    : saranAwal;
   const saranTerbuka = inputFokus && !prompt && !panelBuka;
 
   useEffect(() => {
@@ -300,40 +232,52 @@ export function BerandaHome() {
     return () => document.removeEventListener("keydown", tutupDenganEscape);
   }, [panelBuka]);
 
+  function kirim(teks: string) {
+    if (!asisten.kirim(teks)) return;
+    setPrompt("");
+    tampilkanPanel();
+  }
+
+  /** Dari kotak di tengah halaman selalu mulai obrolan baru. */
+  function kirimBaru(teks: string) {
+    if (!teks.trim()) return;
+    setPrompt("");
+    tampilkanPanel();
+    void asisten.mulai(teks);
+  }
+
+  function tekanEnter(event: TekanTombol<HTMLTextAreaElement>, kirimkan: (teks: string) => void) {
+    if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+    event.preventDefault();
+    kirimkan(prompt);
+  }
+
+  function pakaiPintasan(awal: string) {
+    setPrompt(awal);
+    window.requestAnimationFrame(() => {
+      const isian = panelBuka ? inputPanelRef.current : inputUtamaRef.current;
+      isian?.focus();
+      isian?.setSelectionRange(awal.length, awal.length);
+    });
+  }
+
   function bukaPanel(event: MouseEvent<HTMLButtonElement>, terbaru = false) {
     triggerRef.current = event.currentTarget;
+    tampilkanPanel(terbaru);
+  }
+
+  function tampilkanPanel(terbaru = false) {
     setInputFokus(false);
     setPanelTerbaru(terbaru);
     setPanelTerpasang(true);
     window.requestAnimationFrame(() => setPanelBuka(true));
   }
 
-  function tambahLampiran(event: ChangeEvent<HTMLInputElement>) {
-    const terpilih = Array.from(event.currentTarget.files ?? []).map((file) => ({
-      id: urutanLampiran.current++,
-      name: file.name,
-      size: file.size,
-    }));
-
-    if (terpilih.length) {
-      setLampiran((sebelumnya) => [...sebelumnya, ...terpilih]);
-    }
-    event.currentTarget.value = "";
-  }
-
-  function hapusLampiran(id: number) {
-    setLampiran((sebelumnya) => sebelumnya.filter((file) => file.id !== id));
-  }
-
-  function pilihFile() {
-    inputFileRef.current?.click();
-  }
-
   return (
     <div
       className={`flex w-full items-stretch transition-[gap] duration-200 [transition-timing-function:cubic-bezier(0.2,0.8,0,1)] motion-reduce:transition-none ${
         panelTerpasang
-          ? "h-[calc(100dvh-8px)] min-h-0 gap-1 overflow-hidden bg-[#0a0a0a]"
+          ? "h-[calc(100dvh-8px)] min-h-0 gap-1 overflow-hidden bg-[#0a0a0a] max-md:h-[calc(100dvh-58px)]"
           : "min-h-[calc(100dvh-8px)] gap-0 bg-white"
       }`}
     >
@@ -400,7 +344,6 @@ export function BerandaHome() {
                     <span className="sr-only">Prompt Asisten Sajiola</span>
                     <textarea
                       aria-controls="beranda-saran-cepat"
-                      aria-describedby="asisten-belum-tersedia"
                       aria-expanded={saranTerbuka}
                       className={`relative z-10 block h-full w-full resize-none bg-transparent p-0 pt-2 pl-1 text-left font-sans text-[15px] leading-6 font-normal tracking-normal text-ink outline-none ${focusRing}`}
                       data-prompt-utama="true"
@@ -409,7 +352,9 @@ export function BerandaHome() {
                         if (event.key === "Escape" && saranTerbuka) {
                           event.preventDefault();
                           inputUtamaRef.current?.blur();
+                          return;
                         }
+                        tekanEnter(event, kirimBaru);
                       }}
                       ref={inputUtamaRef}
                       rows={2}
@@ -445,13 +390,7 @@ export function BerandaHome() {
                     ) : null}
                   </label>
                   <div className="flex h-8 items-center justify-between">
-                    <Image
-                      alt=""
-                      className="block size-8"
-                      height={1254}
-                      src="/assets/sajiola-maskot.png"
-                      width={1254}
-                    />
+                    <Maskot className="ml-1 w-6" suasana={suasana} />
                     <div className="flex items-center gap-1">
                       <button
                         aria-controls="beranda-sidekick-panel"
@@ -471,14 +410,10 @@ export function BerandaHome() {
                         className="mx-1 h-5 w-px bg-line"
                       />
                       <MenuTambahan
-                        idModeAplikasi="mode-aplikasi-kompak"
-                        modeAplikasi={modeAplikasi}
-                        onModeAplikasiChange={setModeAplikasi}
-                        onPilihFile={pilihFile}
+                        onPilih={pakaiPintasan}
                         panelBuka={panelBuka}
                       />
                       <button
-                        aria-describedby="asisten-belum-tersedia"
                         aria-label="Dikte, segera hadir"
                         className={iconButton}
                         disabled
@@ -486,15 +421,23 @@ export function BerandaHome() {
                       >
                         <Microphone aria-hidden="true" size={18} />
                       </button>
-                      <button
-                        aria-describedby="asisten-belum-tersedia"
-                        aria-label="Mode suara, segera hadir"
-                        className={iconButton}
-                        disabled
-                        type="button"
-                      >
-                        <Waveform aria-hidden="true" size={18} />
-                      </button>
+                      {prompt.trim() ? (
+                        <TombolKirim
+                          kosong={false}
+                          onBerhenti={asisten.berhenti}
+                          onKirim={() => kirimBaru(prompt)}
+                          sibuk={false}
+                        />
+                      ) : (
+                        <button
+                          aria-label="Mode suara, segera hadir"
+                          className={iconButton}
+                          disabled
+                          type="button"
+                        >
+                          <Waveform aria-hidden="true" size={18} />
+                        </button>
+                      )}
                       <button
                         aria-controls="beranda-sidekick-panel"
                         aria-expanded={panelBuka}
@@ -534,15 +477,12 @@ export function BerandaHome() {
                   {daftarSaran.map((saran, index) => (
                     <li key={saran}>
                       <button
-                        aria-label={`Gunakan saran: ${saran}`}
+                        aria-label={`Tanyakan: ${saran}`}
                         className={`group flex h-10 w-full cursor-pointer items-center gap-2.5 rounded-[10px] border-0 px-2.5 text-left text-[13px] leading-4 font-medium text-muted transition-colors duration-100 hover:bg-black/[0.04] hover:text-ink active:bg-black/10 ${focusRing} ${
                           saranTerbuka ? "beranda-saran-masuk" : "opacity-0"
                         }`}
                         data-saran-cepat="true"
-                        onClick={() => {
-                          setPrompt(saran);
-                          inputUtamaRef.current?.focus();
-                        }}
+                        onClick={() => kirimBaru(saran)}
                         style={
                           saranTerbuka
                             ? { animationDelay: `${index * 25}ms` }
@@ -571,7 +511,6 @@ export function BerandaHome() {
                   ))}
                 </ul>
               </div>
-              <DaftarLampiran lampiran={lampiran} onHapus={hapusLampiran} />
               </div>
             ) : null}
             <div className="mx-auto mt-[72px] w-full max-w-[932px]">
@@ -581,19 +520,6 @@ export function BerandaHome() {
           </div>
           </div>
     </section>
-      <p className="sr-only" id="asisten-belum-tersedia">
-        Asisten AI belum dikonfigurasi. Prompt dan lampiran tidak dikirim.
-      </p>
-      <input
-        aria-label="Pilih lampiran lokal"
-        className="sr-only"
-        multiple
-        onChange={tambahLampiran}
-        ref={inputFileRef}
-        tabIndex={-1}
-        type="file"
-      />
-
       {panelTerpasang ? (
         <aside
           aria-hidden={!panelBuka}
@@ -604,7 +530,7 @@ export function BerandaHome() {
                 ? "min-w-0 flex-1 opacity-100"
                 : "w-[356px] max-w-full opacity-100"
               : "invisible w-0 border-transparent opacity-0"
-          } ${panelBuka ? "max-md:ml-0 max-md:w-auto max-md:flex-1" : ""}`}
+          } ${panelBuka ? "max-md:ml-0 max-md:h-[calc(100dvh-58px)] max-md:w-auto max-md:flex-1" : ""}`}
           id="beranda-sidekick-panel"
         >
         <header className="flex h-14 shrink-0 items-center justify-between px-3">
@@ -638,13 +564,27 @@ export function BerandaHome() {
                 className={`${iconButton} rounded-full border border-line bg-white shadow-[0_1px_3px_rgba(0,0,0,0.06)]`}
                 onClick={() => {
                   setPrompt("");
-                  setLampiran([]);
+                  void asisten.baru();
                   setPanelTerbaru(false);
                 }}
                 type="button"
               >
                 <Plus aria-hidden="true" size={17} />
               </button>
+            </div>
+          ) : asisten.pesan.length > 0 ? (
+            <div className="flex min-w-0 flex-1 items-center gap-2 pr-2">
+              <button
+                aria-label="Obrolan terbaru"
+                className={`${iconButton} rounded-full border border-line bg-white shadow-[0_1px_3px_rgba(0,0,0,0.06)]`}
+                onClick={() => setPanelTerbaru(true)}
+                type="button"
+              >
+                <ClockCounterClockwise aria-hidden="true" size={17} />
+              </button>
+              <h2 className="min-w-0 truncate text-[13px] font-medium text-ink">
+                {judulObrolan(asisten.pesan)}
+              </h2>
             </div>
           ) : (
             <button
@@ -657,7 +597,20 @@ export function BerandaHome() {
               Terbaru
             </button>
           )}
-          <div className="flex items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1.5">
+            {asisten.pesan.length > 0 && !panelTerbaru ? (
+              <button
+                aria-label="Obrolan baru"
+                className={`${iconButton} rounded-full border border-line bg-white shadow-[0_1px_3px_rgba(0,0,0,0.06)]`}
+                onClick={() => {
+                  void asisten.baru();
+                  inputPanelRef.current?.focus();
+                }}
+                type="button"
+              >
+                <NotePencil aria-hidden="true" size={17} />
+              </button>
+            ) : null}
             <button
               aria-label={panelLebar ? "Sembunyikan" : "Perluas"}
               aria-pressed={panelLebar}
@@ -678,78 +631,70 @@ export function BerandaHome() {
           </div>
         </header>
 
-        <section
-          aria-label={panelTerbaru ? "Percakapan terbaru" : "Percakapan"}
-          className="min-h-0 flex-1 overflow-y-auto px-5 py-6"
-        >
-          {panelTerbaru ? (
-            <div className="grid h-full content-center justify-items-center gap-3 text-center">
-              <ClockCounterClockwise
-                aria-hidden="true"
-                className="text-muted"
-                size={24}
-              />
-              <h2 className="text-[16px] font-medium text-ink">
-                Belum ada percakapan terbaru
-              </h2>
-              <p className="max-w-[260px] text-[13px] leading-5 text-muted">
-                Percakapan hanya tersedia di sesi ini dan belum ada yang
-                dikirim.
-              </p>
+        {panelTerbaru ? (
+          <section
+            aria-label="Obrolan terbaru"
+            className="min-h-0 flex-1 overflow-y-auto px-2 py-2"
+          >
+            <DaftarTerbaru
+              aktif={asisten.pesan[0]?.id}
+              onBuka={(obrolan) => {
+                void asisten.buka(obrolan);
+                setPanelTerbaru(false);
+              }}
+              onHapus={(id) => {
+                if (asisten.pesan[0]?.id === id) void asisten.baru();
+              }}
+            />
+          </section>
+        ) : (
+          <Percakapan asisten={asisten} className="min-h-0 flex-1 px-4 py-4">
+            <div className="mx-auto grid h-full max-w-[680px] content-center gap-5">
+              <div className="grid justify-items-center gap-3 text-center">
+                <Maskot className="w-24" suasana={suasana} />
+                <h2 className="max-w-[280px] text-[22px] leading-7 font-medium text-ink">
+                  Dari mana sebaiknya kita mulai?
+                </h2>
+              </div>
+              <ul aria-label="Saran pertanyaan" className="m-0 grid list-none gap-0.5 p-0">
+                {daftarSaran.map((saran) => (
+                  <li key={saran}>
+                    <button
+                      className={`min-h-9 w-full cursor-pointer rounded-xl border-0 bg-transparent px-3 py-1.5 text-center text-[13px] leading-5 text-muted transition-colors hover:bg-[#f5f5f5] hover:text-ink max-md:min-h-11 motion-reduce:transition-none ${focusRing}`}
+                      onClick={() => kirim(saran)}
+                      type="button"
+                    >
+                      {saran}
+                    </button>
+                  </li>
+                ))}
+              </ul>
             </div>
-          ) : (
-            <div className="grid h-full content-center justify-items-center gap-3 text-center">
-              <Image
-                alt=""
-                className="size-10"
-                height={1254}
-                src="/assets/sajiola-maskot.png"
-                width={1254}
-              />
-              <h2 className="max-w-[280px] text-[22px] leading-7 font-medium text-ink">
-                Dari mana sebaiknya kita mulai?
-              </h2>
-            </div>
-          )}
-        </section>
+          </Percakapan>
+        )}
 
-        <footer className="shrink-0 p-3">
-          <DaftarLampiran lampiran={lampiran} onHapus={hapusLampiran} />
-          <div className="rounded-[22px] border border-line bg-white px-3 pt-2.5 pb-2 shadow-[0_1px_3px_rgba(0,0,0,0.05)]">
+        <footer className={`shrink-0 p-3 ${panelTerbaru ? "hidden" : ""}`}>
+          <div className="mx-auto max-w-[704px] rounded-[22px] border border-line bg-white px-3 pt-2.5 pb-2 shadow-[0_1px_3px_rgba(0,0,0,0.05)]">
             <label className="block min-h-12">
               <span className="sr-only">Prompt Asisten Sajiola</span>
               <textarea
-                aria-describedby="asisten-belum-tersedia"
                 className={`min-h-12 max-h-28 w-full resize-none bg-transparent text-[13px] leading-5 text-ink outline-none placeholder:text-muted ${focusRing}`}
                 onChange={(event) => setPrompt(event.currentTarget.value)}
-                placeholder={
-                  modeAplikasi
-                    ? "Buat aplikasi dengan Asisten Sajiola"
-                    : "Bekerja dengan Asisten Sajiola"
-                }
+                onKeyDown={(event) => tekanEnter(event, kirim)}
+                placeholder="Bekerja dengan Asisten Sajiola"
                 ref={inputPanelRef}
                 rows={2}
                 value={prompt}
               />
             </label>
             <div className="mt-1 flex h-8 items-center justify-between gap-1">
-              <Image
-                alt=""
-                className="size-6"
-                height={1254}
-                src="/assets/sajiola-maskot.png"
-                width={1254}
-              />
+              <Maskot className="ml-0.5 w-6" suasana={suasana} />
               <div className="flex items-center gap-1">
                 <MenuTambahan
-                  idModeAplikasi="mode-aplikasi-panel"
-                  modeAplikasi={modeAplikasi}
-                  onModeAplikasiChange={setModeAplikasi}
-                  onPilihFile={pilihFile}
+                  onPilih={pakaiPintasan}
                   panelBuka={panelBuka}
                 />
                 <button
-                  aria-describedby="asisten-belum-tersedia"
                   aria-label="Dikte, segera hadir"
                   className={iconButton}
                   disabled
@@ -758,7 +703,6 @@ export function BerandaHome() {
                   <Microphone aria-hidden="true" size={18} />
                 </button>
                 <button
-                  aria-describedby="asisten-belum-tersedia"
                   aria-label="Mode suara, segera hadir"
                   className={iconButton}
                   disabled
@@ -766,28 +710,13 @@ export function BerandaHome() {
                 >
                   <Waveform aria-hidden="true" size={18} />
                 </button>
-                {prompt ? (
-                  <button
-                    aria-describedby="asisten-belum-tersedia"
-                    aria-label="Kirim, provider belum tersedia"
-                    className={iconButton}
-                    disabled
-                    type="button"
-                  >
-                    <svg
-                      aria-hidden="true"
-                      className="size-[18px]"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth="1.6"
-                      viewBox="0 0 20 20"
-                    >
-                      <path d="m3.5 10 13-6-4 13-2.5-5.5L3.5 10Z" />
-                      <path d="m10 11.5 6.5-7.5" />
-                    </svg>
-                  </button>
+                {prompt.trim() || asisten.sibuk ? (
+                  <TombolKirim
+                    kosong={!prompt.trim()}
+                    onBerhenti={asisten.berhenti}
+                    onKirim={() => kirim(prompt)}
+                    sibuk={asisten.sibuk}
+                  />
                 ) : null}
               </div>
             </div>

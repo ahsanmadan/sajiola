@@ -1,17 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { useChat } from "@ai-sdk/react";
-import { DefaultChatTransport } from "ai";
+import { useRef, useState, type KeyboardEvent } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ArrowDown01Icon, ArrowUp01Icon, StopIcon } from "@hugeicons/core-free-icons";
+import { ArrowDown01Icon, PencilEdit02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+import { Percakapan, TombolKirim } from "../asisten/percakapan";
+import { useAsisten } from "../asisten/use-asisten";
 import { BottomSheet, useIsMobile } from "./agentik-ui";
 
 const suggestions = [
   "Menu apa saja yang aktif?",
-  "Menu mana yang paling murah?",
-  "Ringkas fakta pengiriman toko",
+  "Fakta apa yang belum saya tulis?",
+  "Tulis deskripsi menu",
 ];
 
 const roundButtonClassName =
@@ -20,30 +20,19 @@ const roundButtonClassName =
 export function AssistantBar({
   developmentMode,
   ready,
-  buildPublicContext,
 }: {
   developmentMode: boolean;
   ready: boolean;
-  buildPublicContext: () => unknown;
 }) {
   const [open, setOpen] = useState(false);
   const reduceMotion = useReducedMotion();
   const mobile = useIsMobile();
   const [input, setInput] = useState("");
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  const logRef = useRef<HTMLDivElement>(null);
-  const { messages, sendMessage, status, error, stop } = useChat({
-    transport: new DefaultChatTransport({ api: "/api/agentik/chat" }),
-  });
+  const asisten = useAsisten();
   // Fokus yang dikembalikan setelah menciutkan tidak boleh membuka bar lagi.
   const skipOpenRef = useRef(false);
-  const busy = status === "submitted" || status === "streaming";
-  const canSend = developmentMode && ready && !busy;
-
-  useEffect(() => {
-    const log = logRef.current;
-    if (log) log.scrollTop = log.scrollHeight;
-  }, [messages, status, open]);
+  const canSend = developmentMode && ready && !asisten.sibuk;
 
   function collapse() {
     setOpen(false);
@@ -54,16 +43,9 @@ export function AssistantBar({
   }
 
   function ask(question: string) {
-    const text = question.trim();
-    if (!text || !canSend) return;
+    if (!canSend || !asisten.kirim(question)) return;
     setOpen(true);
-    sendMessage({ text }, { body: { publicContext: buildPublicContext() } });
     setInput("");
-  }
-
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    ask(input);
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
@@ -74,54 +56,32 @@ export function AssistantBar({
   }
 
   const conversation = (
-            <div aria-live="polite" className="max-h-[min(360px,45dvh)] max-md:max-h-[50dvh] space-y-3 overflow-y-auto py-2" ref={logRef}>
-              {!messages.length ? (
-                <div>
-                  <p className="text-sm leading-5 text-muted">
-                    Jawaban hanya berasal dari menu aktif dan fakta yang kamu aktifkan.
-                  </p>
-                  <ul className="mt-3 flex flex-wrap gap-2">
-                    {suggestions.map((suggestion) => (
-                      <li key={suggestion}>
-                        <button
-                          className="min-h-11 cursor-pointer rounded-full bg-accent-soft px-3 text-xs font-medium text-accent-strong transition-colors hover:bg-[#cfe0d2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none md:min-h-8"
-                          disabled={!canSend}
-                          onClick={() => ask(suggestion)}
-                          type="button"
-                        >
-                          {suggestion}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : (
-                messages.map((message) => (
-                  <p
-                    className={`whitespace-pre-wrap break-words text-sm leading-5 text-ink ${
-                      message.role === "user" ? "ml-auto w-fit max-w-[85%] rounded-2xl bg-accent-soft px-3 py-2" : ""
-                    }`}
-                    key={message.id}
-                  >
-                    {message.parts.map((part, index) =>
-                      part.type === "text" ? <span key={index}>{part.text}</span> : null,
-                    )}
-                  </p>
-                ))
-              )}
-              {busy ? (
-                <p className="text-xs text-muted" role="status">Menyiapkan jawaban...</p>
-              ) : null}
-              {error ? (
-                <p className="text-sm text-[#a33535]" role="alert">
-                  Asisten belum dapat menjawab. Pastikan TOKENHARBOR_API_KEY tersedia di server development, lalu kirim lagi.
-                </p>
-              ) : null}
-            </div>
+    <Percakapan
+      asisten={asisten}
+      className="max-h-[min(440px,55dvh)] py-2 max-md:max-h-[60dvh]"
+    >
+      <p className="text-sm leading-5 text-muted">
+        Asisten membaca menu, fakta toko, dan ringkasan usahamu. Nama dan kontak pelanggan tidak dikirim.
+      </p>
+      <ul className="mt-3 flex flex-wrap gap-2">
+        {suggestions.map((suggestion) => (
+          <li key={suggestion}>
+            <button
+              className="min-h-11 cursor-pointer rounded-full bg-accent-soft px-3 text-xs font-medium text-accent-strong transition-colors hover:bg-[#cfe0d2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none md:min-h-8"
+              disabled={!canSend}
+              onClick={() => ask(suggestion)}
+              type="button"
+            >
+              {suggestion}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Percakapan>
   );
 
   const composer = (
-        <form className="flex items-end gap-2" onSubmit={submit}>
+        <div className="flex items-end gap-2">
           <label className="sr-only" htmlFor="agentic-question">Tanyakan pada asisten Sajiola</label>
           <textarea
             className="max-h-28 min-h-11 min-w-0 flex-1 resize-none rounded-2xl bg-transparent px-3 py-3 text-sm leading-5 text-ink outline-none placeholder:text-muted focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed md:min-h-8 md:py-1.5"
@@ -135,26 +95,18 @@ export function AssistantBar({
               else setOpen(true);
             }}
             onKeyDown={handleKeyDown}
-            placeholder={developmentMode ? "Tanya asisten tentang menumu" : "Chat hanya tersedia di development lokal"}
+            placeholder={developmentMode ? "Tanya asisten tentang usahamu" : "Chat hanya tersedia di development lokal"}
             ref={inputRef}
             rows={1}
             value={input}
           />
-          {busy ? (
-            <button aria-label="Hentikan jawaban" className={`${roundButtonClassName} bg-accent text-white hover:bg-accent-strong`} onClick={stop} type="button">
-              <HugeiconsIcon aria-hidden="true" icon={StopIcon} size={16} strokeWidth={1.5} />
-            </button>
-          ) : (
-            <button
-              aria-label="Kirim pertanyaan"
-              className={`${roundButtonClassName} bg-accent text-white hover:bg-accent-strong disabled:bg-[#e5e5e5] disabled:text-[#777]`}
-              disabled={!input.trim() || !canSend}
-              type="submit"
-            >
-              <HugeiconsIcon aria-hidden="true" icon={ArrowUp01Icon} size={16} strokeWidth={1.5} />
-            </button>
-          )}
-        </form>
+          <TombolKirim
+            kosong={!input.trim() || !canSend}
+            onBerhenti={asisten.berhenti}
+            onKirim={() => ask(input)}
+            sibuk={asisten.sibuk}
+          />
+        </div>
   );
 
   if (mobile) {
@@ -194,7 +146,20 @@ export function AssistantBar({
           >
           <div className="px-2 pt-1">
             <header className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold text-ink">Asisten Sajiola</h2>
+              <h2 className="mr-auto text-sm font-semibold text-ink">Asisten Sajiola</h2>
+              {asisten.pesan.length > 0 ? (
+                <button
+                  aria-label="Obrolan baru"
+                  className={`${roundButtonClassName} text-muted hover:bg-[#f2f2f2] hover:text-ink`}
+                  onClick={() => {
+                    void asisten.baru();
+                    inputRef.current?.focus();
+                  }}
+                  type="button"
+                >
+                  <HugeiconsIcon aria-hidden="true" icon={PencilEdit02Icon} size={16} strokeWidth={1.5} />
+                </button>
+              ) : null}
               <button
                 aria-label="Ciutkan percakapan"
                 className={`${roundButtonClassName} text-muted hover:bg-[#f2f2f2] hover:text-ink`}

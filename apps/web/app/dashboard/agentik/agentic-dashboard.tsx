@@ -13,7 +13,6 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { AgentikIcon } from "../components/agentik-icon";
 import { DashboardPageHeading } from "../components/dashboard-page-heading";
 import { useMenuCatalog } from "../menu/menu-catalog";
-import { menuDescriptionText } from "../menu/menu-utils";
 import { useAgenticFacts } from "./agentic-facts";
 import { DetailPanel } from "./agentik-ui";
 import { AssistantBar } from "./assistant-bar";
@@ -74,7 +73,7 @@ const slideVariants: Variants = {
 };
 
 export function AgenticDashboard({ developmentMode }: { developmentMode: boolean }) {
-  const { menus, categories, ready: catalogReady, storageWarning } = useMenuCatalog();
+  const { menus, ready: catalogReady, storageWarning } = useMenuCatalog();
   const { facts, ready: factsReady, warning: factsWarning } = useAgenticFacts();
   // serial: setiap perpindahan dapat key baru agar card yang sedang keluar tidak dipakai ulang
   const [[step, direction, serial], setSlide] = useState([0, 1, 0]);
@@ -240,25 +239,7 @@ export function AgenticDashboard({ developmentMode }: { developmentMode: boolean
         </aside>
       </div>
 
-      <AssistantBar
-        buildPublicContext={() => ({
-          menus: activeMenus.slice(0, 50).map((menu) => ({
-            name: menu.name,
-            description: menuDescriptionText(menu.description).slice(0, 1000),
-            category: categories.find((category) => category.id === menu.categoryId)?.name ?? "",
-            service: menu.service,
-            portionLabel: menu.portionLabel,
-            price: menu.price,
-            variants: menu.variants.slice(0, 20).map((variant) => ({
-              name: variant.label,
-              price: variant.price,
-            })),
-          })),
-          facts: publishedFacts.slice(0, 50).map(({ title, content }) => ({ title, content })),
-        })}
-        developmentMode={developmentMode}
-        ready={ready}
-      />
+      <AssistantBar developmentMode={developmentMode} ready={ready} />
     </div>
   );
 }
