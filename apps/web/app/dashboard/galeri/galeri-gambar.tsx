@@ -840,13 +840,14 @@ function TumpukanAlbum({
           sudah.add(g.src);
           return (
             <motion.span
-              animate={{ opacity: 1, scale: 1, rotate: n * 5, x: n * 8, y: n * -5 }}
+              animate={{ opacity: 1, scale: n ? 0.95 : 1, rotate: n * 4, x: n * 9, y: n ? -5 : 0 }}
               className="absolute inset-x-[9%] top-[11%] bottom-[3%] overflow-hidden rounded-2xl bg-[#f1f1f1] shadow-[0_0_0_3px_#fff,0_4px_14px_rgba(0,0,0,0.13)]"
               initial={{ opacity: 0, scale: 0.86, rotate: 0, x: 0, y: 14 }}
               key={g.src}
               layoutId={pertama ? `gambar-${g.src}` : undefined}
               transition={{ ...pegas, layout: luncur }}
-              variants={{ sebar: { rotate: n * 9, x: n * 18, y: n * -9 } }}
+              // Yang belakang naik sambil menyebar, supaya sudutnya tidak menutupi judul.
+              variants={{ sebar: { rotate: n * 7, x: n * 20, y: n ? -17 : 0 } }}
             >
               <IsiGambar g={g} sizes="280px" />
             </motion.span>
