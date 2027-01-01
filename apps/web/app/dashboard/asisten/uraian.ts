@@ -69,3 +69,21 @@ export function uraikan(teks: string): Blok[] {
   }
   return hasil;
 }
+
+const aman = (teks: string) =>
+  teks.replace(/[&<>"]/g, (h) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[h]!);
+const isiHtml = (isi: Potong[]) =>
+  isi
+    .map((p) => (p.tebal ? `<strong>${aman(p.teks)}</strong>` : aman(p.teks)))
+    .join("")
+    .replace(/\n/g, "<br>");
+
+/** Untuk dimasukkan ke editor. Semua tulisan model dibuat aman dulu. */
+export const keHtml = (teks: string) =>
+  uraikan(teks)
+    .map((b) => {
+      if (b.jenis === "paragraf") return `<p>${isiHtml(b.isi)}</p>`;
+      const butir = b.butir.map((isi) => `<li>${isiHtml(isi)}</li>`).join("");
+      return b.bernomor ? `<ol>${butir}</ol>` : `<ul>${butir}</ul>`;
+    })
+    .join("");

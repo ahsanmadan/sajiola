@@ -10,7 +10,7 @@ const { bidangTampil, periksaUsulan, rapikanUsulan, usulan } = await import("./u
 const { jumlahLangkah, susunKiriman } = await import("./kiriman.ts");
 const { hapusObrolan, judulObrolan, kembalikanObrolan, muatObrolan, simpanObrolan } = await import("./riwayat.ts");
 const { susunSaran } = await import("./saran.ts");
-const { uraikan } = await import("./uraian.ts");
+const { keHtml, uraikan } = await import("./uraian.ts");
 const { bacaAturan } = await import("../../_usaha/aturan-usaha.ts");
 const { pengaturanAwal } = await import("../../_usaha/pengaturan-usaha.ts");
 
@@ -211,4 +211,11 @@ test("jawaban diuraikan tanpa HTML dan tanpa tanda bintang sisa", () => {
   assert.equal(b[4].isi[0].teks, "belum tut");
   assert.ok(JSON.stringify(b).includes("<b>dua</b>"));
   assert.deepEqual(uraikan(""), []);
+});
+
+test("tulisan AI menjadi HTML yang aman untuk editor", () => {
+  assert.equal(
+    keHtml('Nasi **hangat** & <img src=x onerror="a()">\n\n- Ayam\n- Sambal <b>\n\n1. Satu'),
+    "<p>Nasi <strong>hangat</strong> &amp; &lt;img src=x onerror=&quot;a()&quot;&gt;</p><ul><li>Ayam</li><li>Sambal &lt;b&gt;</li></ul><ol><li>Satu</li></ol>",
+  );
 });

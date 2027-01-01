@@ -52,7 +52,7 @@ function Kata({ isi, mengalir }: { isi: Potong[]; mengalir: boolean }) {
   });
 }
 
-function Jawaban({ teks, mengalir }: { teks: string; mengalir: boolean }) {
+export function Jawaban({ teks, mengalir }: { teks: string; mengalir: boolean }) {
   return uraikan(teks).map((b, i) => {
     if (b.jenis === "paragraf") {
       return (

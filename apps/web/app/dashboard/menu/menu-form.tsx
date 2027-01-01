@@ -1417,6 +1417,13 @@ export function MenuForm({ menuId }: { menuId?: string }) {
             <label className="sr-only" htmlFor="menu-field-description">Deskripsi menu</label>
             <MenuDescriptionEditor
               key={`${menuId ?? "new"}-${editorRevision}`}
+              konteks={{
+                "Nama menu": fields.name,
+                Layanan: fields.service === "Keduanya" ? "" : fields.service,
+                Kategori: categories.find((c) => c.id === fields.categoryId)?.name ?? "",
+                Porsi: fields.portionLabel,
+                Varian: fields.variants.map((v) => v.label).join(", ").slice(0, 200),
+              }}
               onChange={(value) => update("description", value)}
               value={fields.description}
             />

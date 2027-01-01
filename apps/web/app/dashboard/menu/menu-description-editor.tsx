@@ -16,6 +16,8 @@ import "tinymce/plugins/lists";
 import "tinymce/plugins/media";
 import "tinymce/plugins/table";
 import "tinymce/plugins/autoresize";
+import { keHtml } from "../asisten/uraian";
+import { TulisDeskripsi, type Sasaran } from "./tulis-deskripsi";
 import "./menu-description-editor.css";
 
 tinymce.addI18n("id", {
@@ -63,7 +65,7 @@ function tinyMceIconSvg(icon: typeof SparklesIcon) {
 }
 
 const customTinyMceIcons = [
-  ["menu-ai-placeholder", SparklesIcon],
+  ["menu-ai", SparklesIcon],
   ["menu-html-source", CodeXmlIcon],
 ] as const;
 
@@ -73,12 +75,15 @@ export default function MenuDescriptionEditor({
   id = "menu-field-description",
   placeholder = "Tambahkan deskripsi menu",
   htmlLabel = "HTML deskripsi menu",
+  konteks,
 }: {
   value: string;
   onChange: (value: string) => void;
   id?: string;
   placeholder?: string;
   htmlLabel?: string;
+  /** Fakta yang boleh dipakai AI saat menulis. Yang pertama namanya. */
+  konteks: Record<string, string>;
 }) {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<TinyEditor | null>(null);
@@ -93,6 +98,8 @@ export default function MenuDescriptionEditor({
   const [colorOpen, setColorOpen] = useState(false);
   const [colorType, setColorType] = useState<"text" | "background">("text");
   const [color, setColor] = useState("#000000");
+  const [sasaran, setSasaran] = useState<Sasaran | null>(null);
+  const tandaiTombolAi = useRef<(nyala: boolean) => void>(() => {});
   const [sourceMode, setSourceMode] = useState(false);
   const [sourceValue, setSourceValue] = useState(value);
   valueRef.current = value;
@@ -137,6 +144,45 @@ export default function MenuDescriptionEditor({
     setSourceValue(value);
   }, [sourceMode, value]);
 
+  useEffect(() => tandaiTombolAi.current(sasaran !== null), [sasaran]);
+
+  function bukaTulis(editor: TinyEditor) {
+    setColorOpen(false);
+    const dipilih = editor.selection.getContent({ format: "text" }).trim();
+    bookmarkRef.current = editor.selection.getBookmark(2, true);
+    setSasaran({
+      teks: dipilih || editor.getContent({ format: "text" }).trim(),
+      sebagian: dipilih !== "",
+      // Gambar, video, dan tabel tidak ikut dibaca AI, jadi jangan sampai terhapus.
+      bolehGanti: !editor.getBody().querySelector("img, iframe, video, table"),
+    });
+  }
+
+  function tutupTulis() {
+    setSasaran(null);
+    editorRef.current?.focus();
+  }
+
+  function terapkan(teks: string, cara: "ganti" | "tambah") {
+    const editor = editorRef.current;
+    if (!editor || !sasaran) return;
+    const html = keHtml(teks);
+    // Satu langkah, supaya Ctrl Z mengembalikan tulisan sebelumnya.
+    editor.undoManager.transact(() => {
+      if (cara === "ganti" && sasaran.sebagian) {
+        if (bookmarkRef.current) editor.selection.moveToBookmark(bookmarkRef.current);
+        // Potongan di tengah kalimat tidak boleh memecah paragrafnya.
+        const satu = /^<p>((?:(?!<p>).)*)<\/p>$/s.exec(html);
+        editor.insertContent(satu ? satu[1]! : html);
+      } else {
+        editor.setContent(cara === "ganti" || (!sasaran.teks && sasaran.bolehGanti) ? html : editor.getContent() + html);
+      }
+    });
+    valueRef.current = editor.getContent();
+    onChangeRef.current(valueRef.current);
+    tutupTulis();
+  }
+
   const applyColor = (value: string) => {
     const editor = editorRef.current;
     if (!editor || !/^#[0-9a-f]{6}$/i.test(value)) return;
@@ -150,6 +196,7 @@ export default function MenuDescriptionEditor({
   return (
     <div
       className="menu-description-editor"
+      data-ai={sasaran ? "true" : undefined}
       data-source-mode={sourceMode ? "true" : undefined}
       ref={wrapperRef}
     >
@@ -181,13 +228,15 @@ export default function MenuDescriptionEditor({
           for (const [name, icon] of customTinyMceIcons) {
             editor.ui.registry.addIcon(name, tinyMceIconSvg(icon));
           }
-          editor.ui.registry.addButton("menuAiPlaceholder", {
-            icon: "menu-ai-placeholder",
-            tooltip: "Buat teks belum tersedia",
-            onAction: () => {},
+          editor.ui.registry.addToggleButton("menuAi", {
+            icon: "menu-ai",
+            tooltip: "Tulis dengan AI",
+            onAction: (api) => (api.isActive() ? tutupTulis() : bukaTulis(editor)),
             onSetup: (api) => {
-              api.setEnabled(false);
-              return () => {};
+              tandaiTombolAi.current = api.setActive;
+              return () => {
+                tandaiTombolAi.current = () => {};
+              };
             },
           });
           editor.ui.registry.addMenuButton("menuAlignment", {
@@ -264,6 +313,7 @@ export default function MenuDescriptionEditor({
               sourceModeRef.current = next;
               if (next) {
                 setColorOpen(false);
+                setSasaran(null);
                 sourceValueRef.current = valueRef.current;
                 setSourceValue(valueRef.current);
               } else {
@@ -282,13 +332,21 @@ export default function MenuDescriptionEditor({
           });
         },
         toolbar:
-          "menuAiPlaceholder | blocks | bold italic underline menuColor | menuAlignment | link image media menuTable | bullist numlist outdent indent | removeformat | menuHtmlSource",
+          "menuAi | blocks | bold italic underline menuColor | menuAlignment | link image media menuTable | bullist numlist outdent indent | removeformat | menuHtmlSource",
         toolbar_mode: "sliding",
          placeholder,
         content_style:
           "body { font-family: Arial, sans-serif; font-size: 14px; line-height: 1.4; margin: 12px 20px; color: #101010; } body[data-mce-placeholder]:not(.mce-visualblocks)::before { content: attr(data-mce-placeholder); position: absolute; color: #606060; pointer-events: none; } img, iframe { max-width: 100%; }",
       }}
     />
+    {sasaran ? (
+      <TulisDeskripsi
+        konteks={konteks}
+        onTerapkan={terapkan}
+        onTutup={tutupTulis}
+        sasaran={sasaran}
+      />
+    ) : null}
     {sourceMode ? (
       <div className="menu-description-source">
         <div aria-hidden="true" className="menu-description-source-gutter" ref={sourceGutterRef}>

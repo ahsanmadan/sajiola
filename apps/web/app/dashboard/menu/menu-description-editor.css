@@ -4,6 +4,21 @@
   box-shadow: 0 2px 12px rgb(0 0 0 / 4%);
 }
 
+/* Isian AI menempel di bawah editor, jadi keduanya terbaca sebagai satu kotak. */
+.menu-description-editor[data-ai="true"] .tox.tox-tinymce {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  border-bottom-color: #dbe6d3;
+}
+
+.menu-description-ai {
+  overflow: hidden;
+  border: 1px solid #e5e5e5;
+  border-top: 0;
+  border-radius: 0 0 20px 20px;
+  background: #f1f7ea;
+}
+
 .menu-description-editor[data-source-mode="true"] .tox.tox-tinymce {
   border-color: #5083f0;
   box-shadow: 0 0 0 2px rgb(53 115 246 / 16%), 0 2px 12px rgb(0 0 0 / 4%);

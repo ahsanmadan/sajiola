@@ -655,6 +655,7 @@ export function MenuCollectionForm({ collectionId }: { collectionId?: string }) 
             <MenuDescriptionEditor
               htmlLabel="HTML deskripsi koleksi"
               id="collection-description"
+              konteks={{ "Nama koleksi": fields.title }}
               onChange={(description) => update("description", description)}
               placeholder="Tambahkan deskripsi koleksi"
               value={fields.description}

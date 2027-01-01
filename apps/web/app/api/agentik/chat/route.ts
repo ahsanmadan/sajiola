@@ -1,4 +1,3 @@
-import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import {
   convertToModelMessages,
   createUIMessageStreamResponse,
@@ -9,9 +8,9 @@ import {
   toUIMessageStream,
   type UIMessage,
 } from "ai";
-import { ambilBergantian, bacaKunci } from "./kunci";
 import { semuaAlat } from "../../../dashboard/asisten/alat";
 import { LAMPIRAN_MAKSIMAL } from "../../../dashboard/asisten/lampiran";
+import { isRecord, isText, plainResponse, siapkanModel, tolak } from "../penjaga";
 
 export const runtime = "nodejs";
 
@@ -22,12 +21,6 @@ const MAX_IMAGE_CHARS = 500_000;
 const MAX_REQUEST_CHARS = 120_000 + LAMPIRAN_MAKSIMAL * MAX_IMAGE_CHARS;
 const MAX_MESSAGE_CHARS = 60_000;
 const MAX_MESSAGES = 16;
-const rateLimitWindow = 60_000;
-// Satu pertanyaan bisa memakai beberapa giliran karena membaca data dulu.
-const rateLimitMaximum = 40;
-let rateLimitStartedAt = 0;
-let rateLimitCount = 0;
-
 // Tanpa `execute`: alatnya dijalankan di browser pemilik, server tidak memegang data usaha.
 const tools = Object.fromEntries(
   Object.entries(semuaAlat).map(([name, { description, bentuk }]) => [
@@ -35,36 +28,6 @@ const tools = Object.fromEntries(
     tool({ description, inputSchema: jsonSchema<Record<string, unknown>>(bentuk) }),
   ]),
 );
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function isText(value: unknown, maximum: number): value is string {
-  return typeof value === "string" && value.length <= maximum;
-}
-
-function isLocalDevelopmentRequest(request: Request) {
-  if (process.env.NODE_ENV !== "development") return false;
-  try {
-    const url = new URL(request.url);
-    if (!["localhost", "127.0.0.1", "::1", "[::1]"].includes(url.hostname)) return false;
-    const origin = request.headers.get("origin");
-    return !origin || new URL(origin).origin === url.origin;
-  } catch {
-    return false;
-  }
-}
-
-function hitRateLimit() {
-  const now = Date.now();
-  if (now - rateLimitStartedAt >= rateLimitWindow) {
-    rateLimitStartedAt = now;
-    rateLimitCount = 0;
-  }
-  rateLimitCount += 1;
-  return rateLimitCount > rateLimitMaximum;
-}
 
 function readContext(value: unknown): Context | null {
   if (
@@ -123,9 +86,6 @@ function onlySupportedMessages(messages: UIMessage[]) {
   );
 }
 
-const plainResponse = (message: string, status: number) =>
-  new Response(message, { status, headers: { "Cache-Control": "no-store" } });
-
 const readableDate = new Intl.DateTimeFormat("id-ID", { dateStyle: "full", timeZone: "UTC" });
 
 function instructionsFor({ nama, hariIni, fakta }: Context) {
@@ -144,12 +104,8 @@ function instructionsFor({ nama, hariIni, fakta }: Context) {
 }
 
 export async function POST(request: Request) {
-  if (!isLocalDevelopmentRequest(request)) {
-    return plainResponse("Asisten baru tersedia di komputer pengembangan.", 404);
-  }
-  if (hitRateLimit()) {
-    return plainResponse("Terlalu banyak pertanyaan. Coba lagi satu menit lagi.", 429);
-  }
+  const ditolak = tolak(request);
+  if (ditolak) return ditolak;
 
   let body: unknown;
   try {
@@ -172,19 +128,12 @@ export async function POST(request: Request) {
   const context = readContext(body.konteks);
   if (!context) return plainResponse("Data usaha tidak valid.", 400);
 
-  const kunci = bacaKunci(process.env.TOKENHARBOR_API_KEY);
-  if (!kunci.length) {
-    return plainResponse("Kunci asisten belum dipasang di server ini.", 503);
-  }
+  const model = siapkanModel();
+  if (!model) return plainResponse("Kunci asisten belum dipasang di server ini.", 503);
 
   try {
-    const provider = createOpenAICompatible({
-      name: "token-harbor",
-      fetch: ambilBergantian(kunci),
-      baseURL: "https://tokenharbor.ai/v1",
-    });
     const result = streamText({
-      model: provider(process.env.TOKENHARBOR_MODEL?.trim() || "deepseek-v4.1-flash:free"),
+      model,
       instructions: instructionsFor(context),
       messages: await convertToModelMessages(validated.data, {
         tools,
