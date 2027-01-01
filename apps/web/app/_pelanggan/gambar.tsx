@@ -40,7 +40,7 @@ export const jenisGambar = ["image/png", "image/jpeg", "image/webp"];
 export const BERKAS_MAKSIMAL = 10_000_000;
 
 /** Mengecilkan gambar di perangkat, sekaligus membuang metadatanya. */
-export async function kecilkanGambar(berkas: File, sisi: number) {
+export async function kecilkanGambar(berkas: Blob, sisi: number) {
   if (!jenisGambar.includes(berkas.type) || berkas.size > BERKAS_MAKSIMAL) {
     throw new Error("Jenis atau ukuran berkas ditolak");
   }
@@ -72,10 +72,6 @@ export const ambilBlob = (nilai: string) =>
 export const hapusBlob = (nilai: string) =>
   jalankan("readwrite", (lemari) => lemari.delete(nilai.slice(4)));
 
-/** Mengembalikan gambar yang dihapus ke alamat semula. */
-export const kembalikanBlob = (nilai: string, isi: Blob) =>
-  jalankan("readwrite", (lemari) => lemari.put(isi, nilai.slice(4)));
-
 /* Galeri usaha: semua gambar yang pernah diunggah, di lemari yang sama. */
 
 export interface BerkasGambar {
@@ -86,6 +82,14 @@ export interface BerkasGambar {
   nama: string;
   /** Waktu diunggah, atau 0 bila tidak diketahui. */
   dibuat: number;
+  /** Versi kecil untuk petak galeri. */
+  kecil?: Blob;
+  /** Sidik isi gambar, untuk mengenali unggahan yang sama. */
+  sidik?: string;
+  /** Album buatan pemilik usaha yang memuatnya. */
+  album?: string[];
+  /** Waktu masuk tempat sampah. */
+  dibuang?: number;
 }
 export type BerkasTersimpan = BerkasGambar & { kunci: string };
 
@@ -107,19 +111,38 @@ export const kunciLama = (src: string) =>
   `${AWALAN_GALERI}lama:${src.length}:${src.slice(-80)}`;
 
 export async function simpanKeGaleri(
-  { src, salinan, nama, dibuat }: BerkasGambar,
+  isi: BerkasGambar,
   kunci = `${AWALAN_GALERI}${crypto.randomUUID()}`,
 ): Promise<BerkasTersimpan> {
-  const isi = { src, nama, dibuat, ...(salinan?.length ? { salinan } : {}) };
   await jalankan("readwrite", (lemari) => lemari.put(isi, kunci));
   return { ...isi, kunci };
 }
 
+/** Mengubah catatan dari isinya yang terbaru, semuanya atau tidak sama sekali. */
+export async function ubahDiGaleri(
+  kunci: readonly string[],
+  ubah: (isi: BerkasGambar) => BerkasGambar,
+): Promise<BerkasTersimpan[]> {
+  if (kunci.length === 0) return [];
+  const hasil: BerkasTersimpan[] = [];
+  await jalankan("readwrite", (lemari) => {
+    const minta = kunci.map((k) => {
+      const m: IDBRequest<BerkasGambar | undefined> = lemari.get(k);
+      m.onsuccess = () => {
+        if (!m.result) return;
+        const baru = ubah(m.result);
+        lemari.put(baru, k);
+        hasil.push({ ...baru, kunci: k });
+      };
+      return m;
+    });
+    return minta[0]!;
+  });
+  return hasil;
+}
+
 export const hapusDariGaleri = (kunci: string) =>
   jalankan("readwrite", (lemari) => lemari.delete(kunci));
-
-export const simpanGambar = async (berkas: File, sisi = 1800) =>
-  simpanBlob((await kecilkanGambar(berkas, sisi)).hasil);
 
 /** Alamat yang bisa dipakai `<img>`, atau `null` selama dimuat atau hilang. */
 export function useGambar(nilai: string | undefined): string | null {

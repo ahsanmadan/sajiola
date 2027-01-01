@@ -2,16 +2,16 @@
 
 import { Dialog } from "@base-ui/react/dialog";
 import {
+  Add01Icon,
   Album02Icon,
   ArrowLeft01Icon,
-  ArrowRight01Icon,
+  ArrowTurnBackwardIcon,
   Cancel01Icon,
   Delete02Icon,
+  Download01Icon,
+  FolderLibraryIcon,
   ImageUploadIcon,
-  PaintBoardIcon,
-  RiceBowl01Icon,
   Search01Icon,
-  Store01Icon,
   Tick02Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -19,21 +19,32 @@ import { AnimatePresence, LayoutGroup, motion, MotionConfig } from "motion/react
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { toast } from "sonner";
 import { ikonHapus } from "@/components/ui/sonner";
-import { GambarToko, jenisGambar } from "../../_pelanggan/gambar";
+import { jenisGambar } from "../../_pelanggan/gambar";
 import { gayaTombolIkon, gayaTombolLain, gayaTombolUtama } from "../components/bagian-formulir";
 import { DashboardPageHeading } from "../components/dashboard-page-heading";
 import { Rangka, Tulang } from "../components/rangka";
+import { Segmen } from "../components/segmen";
 import {
   alamatGambar,
+  albumBuatan,
   albumGaleri,
+  HARI_SAMPAH,
+  kelompokTanggal,
+  NAMA_ALBUM_MAKSIMAL,
   saringGaleri,
-  tanggalUnggah,
+  sisaHari,
+  urutGaleri,
   type Album,
   type GambarGaleri,
-  type Pemakaian,
+  type IdAlbum,
+  type Urutan,
 } from "./galeri";
+import { IsiGambar } from "./isi-gambar";
 import { KipasGambar, type NamaLukisan } from "./kipas-gambar";
-import { siapkanGambar, useGaleri, type BentukGambar } from "./use-galeri";
+import { gayaFokus, ikonTempat, LihatGambar } from "./lihat-gambar";
+import { PilihAlbum } from "./pilih-album";
+import { isiGambar, useGaleri, type BentukGambar } from "./use-galeri";
+import { buatZip, namaBerkas } from "./zip";
 
 export interface ModePilih {
   maks: number;
@@ -46,14 +57,15 @@ export interface ModePilih {
 
 const luncur = { duration: 0.44, ease: [0.22, 1, 0.36, 1] } as const;
 const pegas = { type: "spring", stiffness: 380, damping: 22 } as const;
-const gayaFokus =
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
-const ikonTempat = {
-  Menu: RiceBowl01Icon,
-  "Toko online": Store01Icon,
-  Merek: PaintBoardIcon,
-  "Belum dipakai": Album02Icon,
-} as const;
+const gayaBilah =
+  "inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3 transition-colors hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-wait disabled:opacity-60 max-md:size-10 max-md:justify-center max-md:px-0 motion-reduce:transition-none";
+const gayaTautan = `cursor-pointer rounded-full px-2 py-1 text-[13px] font-medium text-[#4a4a4a] hover:text-ink hover:underline ${gayaFokus}`;
+const akhiranBerkas: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png" };
+const pilihanUrutan = [
+  { nilai: "baru", label: "Terbaru" },
+  { nilai: "lama", label: "Terlama" },
+  { nilai: "nama", label: "Nama" },
+] as const;
 const lukisanKosong: Record<(typeof albumGaleri)[number], NamaLukisan[]> = {
   Menu: ["teh", "piring", "sup"],
   "Toko online": ["pemandangan", "toko", "halaman"],
@@ -64,12 +76,20 @@ const lukisanUnggah: NamaLukisan[] = ["teh", "toko", "piring", "logo", "pemandan
 /** Kurang dari ini, sisa barisnya menjadi area unggah. */
 const SEDIKIT = 8;
 const TERBARU = 24;
+/** Petak yang ditambahkan tiap kali guliran mendekati akhir. */
+const SEKALI_MUAT = 24;
 
 /** Isi galeri. Tanpa `pilih` menjadi halaman kelola, dengan `pilih` menjadi pemilih gambar. */
 export function Galeri({ pilih }: { pilih?: ModePilih }) {
-  const { gambar, sibuk, galat, unggah, hapus, gantiNama } = useGaleri(pilih?.terpasang);
+  const galeri = useGaleri(pilih?.terpasang);
+  const { gambar, sampah, album: daftarAlbum, sibuk, galat } = galeri;
   const [album, setAlbum] = useState<Album | null>(null);
   const [cari, setCari] = useState("");
+  const [urutan, setUrutan] = useState<Urutan>("baru");
+  const [batas, setBatas] = useState(SEKALI_MUAT);
+  // Album yang sedang diisi dengan gambar dari galeri.
+  const [tujuan, setTujuan] = useState<IdAlbum | null>(null);
+  const [yakin, setYakin] = useState(false);
   const [modePilih, setModePilih] = useState(false);
   // `null` selama belum diubah: yang dipilih adalah gambar yang sudah terpasang.
   const [pilihan, setPilihan] = useState<string[] | null>(null);
@@ -83,16 +103,27 @@ export function Galeri({ pilih }: { pilih?: ModePilih }) {
   const rasio = useRef(new Map<string, number>());
 
   const semua = gambar ?? [];
+  const diSampah = album === "Tempat sampah";
+  const sumber = diSampah ? sampah : semua;
+  const namaAlbum = (id: Album | null) => daftarAlbum.find((a) => a.id === id)?.nama;
   const dipilih =
     pilihan ??
     (pilih?.terpasang ?? []).flatMap(
       (a) => semua.find((g) => alamatGambar(g).includes(a))?.src ?? [],
     );
-  const memilih = Boolean(pilih) || modePilih || dipilih.length > 0;
-  const kosong = gambar !== null && semua.length === 0 && sibuk === 0;
+  const terpilih = sumber.filter((g) => dipilih.includes(g.src));
+  const memilih = Boolean(pilih) || modePilih || diSampah || dipilih.length > 0;
+  const kosong = gambar !== null && semua.length === 0 && sibuk === 0 && !diSampah;
   const sedikit = semua.length + sibuk < SEDIKIT;
-  const tampil = saringGaleri(semua, album ?? "Semua", cari);
   const diAlbum = album === null && !cari.trim();
+  const tampil = diSampah
+    ? saringGaleri(sampah, "Semua", cari)
+    : urutGaleri(
+        saringGaleri(semua, album ?? "Semua", cari).filter(
+          (g) => !tujuan || !g.album.includes(tujuan),
+        ),
+        diAlbum ? "baru" : urutan,
+      );
   const terbuka = semua.find((g) => g.src === lihat?.src);
 
   useEffect(() => {
@@ -101,15 +132,20 @@ export function Galeri({ pilih }: { pilih?: ModePilih }) {
     return () => window.clearTimeout(jam);
   }, [kabar]);
 
+  useEffect(() => {
+    if (!yakin) return;
+    const jam = window.setTimeout(() => setYakin(false), 4000);
+    return () => window.clearTimeout(jam);
+  }, [yakin]);
+
   // Jendela pilih menutup halaman di belakangnya, jadi kabarnya tampil di dalam jendela.
   function beriKabar(teks: string, urungkan?: () => void) {
     if (pilih) setKabar({ teks, urungkan });
     else {
       toast(teks, {
         id: "galeri",
-        ...(urungkan
-          ? { icon: ikonHapus, action: { label: "Urungkan", onClick: urungkan } }
-          : {}),
+        icon: urungkan ? ikonHapus : undefined,
+        action: urungkan ? { label: "Urungkan", onClick: urungkan } : undefined,
       });
     }
   }
@@ -117,9 +153,14 @@ export function Galeri({ pilih }: { pilih?: ModePilih }) {
   async function tambah(files: File[]) {
     if (files.length === 0) return;
     setCari("");
-    // Unggahan baru belum dipakai, jadi tidak akan tampak di album lain.
-    if (album && album !== "Semua" && album !== "Belum dipakai") bukaAlbum(null);
-    const baru = (await unggah(files)).map((b) => b.src);
+    const ke = albumBuatan(album) ? album : undefined;
+    // Unggahan baru belum dipakai, jadi tidak akan tampak di album bawaan.
+    if (album && !ke && album !== "Semua" && album !== "Belum dipakai") bukaAlbum(null);
+    const { hasil, kembar } = await galeri.unggah(files, ke);
+    if (kembar > 0) {
+      beriKabar(kembar > 1 ? `${kembar} gambar sudah ada di galeri` : "Gambar itu sudah ada di galeri");
+    }
+    const baru = hasil.map((b) => b.src);
     if (!pilih || baru.length === 0) return;
     setPilihan((kini) =>
       pilih.maks === 1
@@ -143,15 +184,19 @@ export function Galeri({ pilih }: { pilih?: ModePilih }) {
     return () => window.removeEventListener("paste", saatTempel);
   }, []);
 
-  function bukaAlbum(tujuan: Album | null) {
+  function bukaAlbum(ke: Album | null, fokus?: string) {
     const asal = album;
-    setAlbum(tujuan);
+    setAlbum(ke);
     setCari("");
+    setBatas(SEKALI_MUAT);
+    setTujuan(null);
+    // Pilihan boleh dikumpulkan dari beberapa album, tetapi tidak dicampur dengan isi tempat sampah.
+    if (diSampah || ke === "Tempat sampah" || tujuan) selesaiMemilih();
     requestAnimationFrame(() => {
       const wadah = gulir.current ?? akar.current?.closest("main");
       wadah?.scrollTo({ top: 0, behavior: "instant" });
       akar.current
-        ?.querySelector<HTMLElement>(tujuan ? "[data-kembali]" : `[data-album="${asal}"]`)
+        ?.querySelector<HTMLElement>(fokus ?? (ke ? "[data-kembali]" : `[data-album="${asal}"]`))
         ?.focus({ preventScroll: true });
     });
   }
@@ -162,6 +207,17 @@ export function Galeri({ pilih }: { pilih?: ModePilih }) {
     else if (maks === 1) setPilihan([src]);
     else if (dipilih.length < maks) setPilihan([...dipilih, src]);
     else beriKabar(`Paling banyak ${maks} gambar`);
+  }
+
+  /** Memilih semuanya, atau melepasnya bila semuanya sudah terpilih. */
+  function tandaiSemua(target: readonly GambarGaleri[]) {
+    const src = target.map((g) => g.src);
+    setModePilih(true);
+    setPilihan(
+      src.every((x) => dipilih.includes(x))
+        ? dipilih.filter((x) => !src.includes(x))
+        : [...new Set([...dipilih, ...src])],
+    );
   }
 
   function tekan(g: GambarGaleri) {
@@ -186,11 +242,81 @@ export function Galeri({ pilih }: { pilih?: ModePilih }) {
   function selesaiMemilih() {
     setModePilih(false);
     setPilihan(null);
+    setYakin(false);
+  }
+
+  function albumBaru() {
+    const id = galeri.buatAlbum("Album baru");
+    if (id) bukaAlbum(id, "[data-nama-album]");
+  }
+
+  function hapusAlbum(id: IdAlbum) {
+    const urungkan = galeri.hapusAlbum(id);
+    if (!urungkan) return;
+    bukaAlbum(null);
+    beriKabar("Album dihapus, gambarnya tetap ada", () => void urungkan());
+  }
+
+  /** Memilih gambar galeri untuk dimasukkan ke album yang sedang dibuka. */
+  function isiAlbum(id: IdAlbum) {
+    bukaAlbum("Semua");
+    setTujuan(id);
+    setModePilih(true);
+    setPilihan(null);
+  }
+
+  async function unduh(target: readonly GambarGaleri[]) {
+    setMenyiapkan(true);
+    try {
+      const isi: { nama: string; blob: Blob }[] = [];
+      for (const g of target) {
+        const blob = await isiGambar(g.src);
+        if (blob) isi.push({ nama: g.nama, blob });
+      }
+      if (isi.length === 0) throw new Error("Gambar tidak ditemukan");
+      const nama = namaBerkas(
+        isi.map((b) => b.nama),
+        isi.map((b) => akhiranBerkas[b.blob.type] ?? "webp"),
+      );
+      const berkas =
+        isi.length === 1
+          ? isi[0]!.blob
+          : buatZip(
+              await Promise.all(
+                isi.map(async (b, i) => ({
+                  nama: nama[i]!,
+                  isi: new Uint8Array(await b.blob.arrayBuffer()),
+                })),
+              ),
+            );
+      const tautan = document.createElement("a");
+      tautan.href = URL.createObjectURL(berkas);
+      tautan.download = isi.length === 1 ? nama[0]! : "Galeri.zip";
+      tautan.click();
+      window.setTimeout(() => URL.revokeObjectURL(tautan.href), 60_000);
+      if (isi.length < target.length) beriKabar(`${target.length - isi.length} gambar hilang, tidak ikut terunduh`);
+    } catch {
+      beriKabar("Gambar belum terunduh. Coba lagi.");
+    }
+    setMenyiapkan(false);
+  }
+
+  async function dariSampah(kerja: "pulihkan" | "musnahkan") {
+    if (kerja === "musnahkan" && !yakin) return setYakin(true);
+    const n = terpilih.length;
+    try {
+      await galeri[kerja](terpilih);
+      selesaiMemilih();
+      const apa = n > 1 ? `${n} gambar` : "Gambar";
+      beriKabar(kerja === "pulihkan" ? `${apa} kembali ke galeri` : `${apa} terhapus selamanya`);
+    } catch {
+      beriKabar("Belum berhasil. Coba lagi.");
+    }
   }
 
   async function buang(target: GambarGaleri[]) {
     try {
-      const { dihapus, ditahan, urungkan } = await hapus(target);
+      const { dihapus, ditahan, urungkan } = await galeri.buang(target);
       if (dihapus.length === 0) {
         beriKabar(
           ditahan.length > 1
@@ -205,7 +331,7 @@ export function Galeri({ pilih }: { pilih?: ModePilih }) {
       else if (pilihan) setPilihan(pilihan.filter((s) => !hilang.has(s)));
       if (lihat && hilang.has(lihat.src)) setLihat(null);
       beriKabar(
-        (dihapus.length > 1 ? `${dihapus.length} gambar dihapus` : "Gambar dihapus") +
+        (dihapus.length > 1 ? `${dihapus.length} gambar masuk tempat sampah` : "Masuk tempat sampah") +
           (ditahan.length ? `, ${ditahan.length} masih dipakai` : ""),
         () => {
           setKabar(null);
@@ -227,7 +353,7 @@ export function Galeri({ pilih }: { pilih?: ModePilih }) {
       const hasil: { src: string; nama: string }[] = [];
       for (const src of dipilih) {
         const g = semua.find((x) => x.src === src);
-        if (g) hasil.push({ src: await siapkanGambar(g, pilih.bentuk), nama: g.nama });
+        if (g) hasil.push({ src: await galeri.siapkan(g, pilih.bentuk), nama: g.nama });
       }
       pilih.onSelesai(hasil);
     } catch {
@@ -236,6 +362,8 @@ export function Galeri({ pilih }: { pilih?: ModePilih }) {
     }
   }
 
+  // Letak petak hanya diukur ulang saat susunannya berubah, bukan tiap petak bertambah.
+  const susunan = [album, urutan, cari, tampil.length, sibuk, lihat?.src].join("|");
   const ubin = (g: GambarGaleri, i: number, melayang = true) => (
     <Ubin
       g={g}
@@ -249,9 +377,11 @@ export function Galeri({ pilih }: { pilih?: ModePilih }) {
       onTandai={() => ubahPilihan(g.src)}
       onTekan={() => tekan(g)}
       pemilih={pilih && { banyak: pilih.maks > 1 }}
+      sisa={diSampah ? sisaHari(g.dibuang!) : undefined}
+      susunan={susunan}
     />
   );
-  const memuat = Array.from({ length: sibuk }, (_, i) => (
+  const memuat = Array.from({ length: Math.min(sibuk, TERBARU) }, (_, i) => (
     <li aria-hidden="true" className="aspect-square" key={`muat-${i}`}>
       <Tulang className="size-full rounded-[14px]" />
     </li>
@@ -262,7 +392,7 @@ export function Galeri({ pilih }: { pilih?: ModePilih }) {
       onClick={() => masukan.current?.click()}
       type="button"
     >
-      <KipasGambar className="mb-5 hidden w-[84px] @sm:block @xl:w-[112px]" isi={lukisanUnggah} />
+      <KipasGambar className="mb-9 hidden w-[84px] @sm:block @xl:w-[112px]" isi={lukisanUnggah} />
       <span className="grid justify-items-center gap-1.5 px-2 @sm:flex @sm:items-center">
         <HugeiconsIcon aria-hidden="true" icon={ImageUploadIcon} size={20} strokeWidth={1.5} />
         Tambah gambar
@@ -273,6 +403,13 @@ export function Galeri({ pilih }: { pilih?: ModePilih }) {
   /** Kolom yang masih kosong di baris terakhir, diisi area unggah. */
   const sisa = (kolom: number) => kolom - ((semua.length + sibuk) % kolom);
   const ditumpuk = new Set<string>();
+  // Dikelompokkan seluruhnya, baru dibatasi, supaya jumlah tiap tanggalnya benar.
+  const kelompok: { judul: string; isi: GambarGaleri[] }[] =
+    diSampah || urutan === "nama" ? [{ judul: "", isi: tampil }] : kelompokTanggal(tampil);
+  if (kelompok.length === 0) kelompok.push({ judul: "", isi: [] });
+  let letak = 0;
+  const kolomDaftar =
+    tampil.length <= 8 ? "grid-cols-2 @2xl:grid-cols-4" : "grid-cols-3 @2xl:grid-cols-6 @6xl:grid-cols-8";
   const isi =
     gambar === null ? (
       <RangkaGaleri />
@@ -280,26 +417,60 @@ export function Galeri({ pilih }: { pilih?: ModePilih }) {
       <GaleriKosong onUnggah={() => masukan.current?.click()} />
     ) : diAlbum ? (
       <>
+        {pilih ? null : (
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm leading-6 font-semibold text-ink">Album</h2>
+            <button
+              className={`${gayaTautan} inline-flex items-center gap-1.5 max-md:py-2.5`}
+              onClick={albumBaru}
+              type="button"
+            >
+              <HugeiconsIcon aria-hidden="true" icon={Add01Icon} size={15} strokeWidth={1.8} />
+              Album baru
+            </button>
+          </div>
+        )}
         <ul className="grid grid-cols-2 gap-x-3.5 gap-y-5 @2xl:grid-cols-4 @2xl:gap-x-5">
-          {albumGaleri.map((nama) => {
-            const isiAlbum = saringGaleri(semua, nama);
-            return (
-              <li key={nama}>
-                <TumpukanAlbum
-                  gambar={isiAlbum}
-                  nama={nama}
-                  onBuka={() => bukaAlbum(nama)}
-                  sudah={ditumpuk}
-                />
-              </li>
-            );
-          })}
+          {[...albumGaleri.map((id) => ({ id, nama: id })), ...daftarAlbum].map(({ id, nama }) => (
+            <li key={id}>
+              <TumpukanAlbum
+                gambar={saringGaleri(semua, id)}
+                id={id}
+                nama={nama}
+                onBuka={() => bukaAlbum(id)}
+                sudah={ditumpuk}
+              />
+            </li>
+          ))}
+          {!pilih && daftarAlbum.length % 4 > 0 ? (
+            <li
+              className="@container/unggah col-[span_var(--sempit)] flex pt-3 pb-[34px] @2xl:col-[span_var(--lebar)]"
+              style={
+                {
+                  "--sempit": 2 - (daftarAlbum.length % 2),
+                  "--lebar": 4 - (daftarAlbum.length % 4),
+                } as CSSProperties
+              }
+            >
+              <button
+                className={`group/kipas grid min-h-20 w-full cursor-pointer place-content-center justify-items-center rounded-2xl bg-[#f5f5f5] text-[13px] font-medium text-[#4a4a4a] transition-colors hover:bg-[#f0f0f0] hover:text-ink motion-reduce:transition-none ${gayaFokus}`}
+                onClick={albumBaru}
+                type="button"
+              >
+                <KipasGambar className="mb-11 hidden w-[84px] @sm:block" isi={lukisanUnggah} />
+                <span className="flex items-center gap-1.5">
+                  <HugeiconsIcon aria-hidden="true" icon={Add01Icon} size={18} strokeWidth={1.6} />
+                  Album baru
+                </span>
+              </button>
+            </li>
+          ) : null}
         </ul>
         <div className="mt-7 mb-2.5 flex items-center justify-between">
           <h2 className="text-sm leading-6 font-semibold text-ink">Baru diunggah</h2>
           {semua.length > TERBARU ? (
             <button
-              className={`cursor-pointer rounded-full px-2 py-1 text-[13px] font-medium text-[#4a4a4a] hover:text-ink hover:underline ${gayaFokus}`}
+              className={`${gayaTautan} max-md:py-2.5`}
               data-album="Semua"
               onClick={() => bukaAlbum("Semua")}
               type="button"
@@ -329,35 +500,125 @@ export function Galeri({ pilih }: { pilih?: ModePilih }) {
         </ul>
       </>
     ) : tampil.length + sibuk > 0 ? (
-      <ul
-        className={`grid gap-1.5 @2xl:gap-2.5 ${
-          tampil.length <= 8
-            ? "grid-cols-2 @2xl:grid-cols-4"
-            : "grid-cols-3 @2xl:grid-cols-6 @6xl:grid-cols-8"
-        }`}
-      >
-        {memuat}
-        <AnimatePresence mode="popLayout">{tampil.map((g, i) => ubin(g, i))}</AnimatePresence>
-      </ul>
+      <>
+        {kelompok.map(({ judul, isi: anggota }, k) => {
+          const mulai = letak;
+          letak += anggota.length;
+          if (mulai >= batas) return null;
+          return (
+            <section aria-label={judul} className={k ? "mt-7" : ""} key={judul}>
+              {judul || (k === 0 && !diSampah) ? (
+                <div className="mb-2.5 flex min-h-8 flex-wrap items-center gap-x-2.5 gap-y-2">
+                  <h2 className="text-sm leading-6 font-semibold text-ink">{judul}</h2>
+                  {judul && kelompok.length > 1 ? (
+                    <span className="text-[13px] text-muted tabular-nums">{anggota.length}</span>
+                  ) : null}
+                  {memilih && !pilih && judul && kelompok.length > 1 ? (
+                    <button
+                      className={gayaTautan}
+                      onClick={() => tandaiSemua(anggota)}
+                      type="button"
+                    >
+                      {anggota.every((g) => dipilih.includes(g.src)) ? "Lepas" : "Pilih"}
+                      <span className="sr-only"> semua dari {judul}</span>
+                    </button>
+                  ) : null}
+                  {k === 0 && tampil.length > 1 && !diSampah ? (
+                    <Segmen
+                      className="ml-auto"
+                      label="Urutkan"
+                      nilai={urutan}
+                      onUbah={(u) => {
+                        setUrutan(u);
+                        setBatas(SEKALI_MUAT);
+                      }}
+                      pilihan={pilihanUrutan}
+                    />
+                  ) : null}
+                </div>
+              ) : null}
+              <ul className={`grid gap-1.5 @2xl:gap-2.5 ${kolomDaftar}`}>
+                {k === 0 ? memuat : null}
+                <AnimatePresence mode="popLayout">
+                  {anggota.slice(0, batas - mulai).map((g, i) => ubin(g, mulai + i))}
+                </AnimatePresence>
+                {albumBuatan(album) && !memilih && tampil.length < 8 && k === kelompok.length - 1 ? (
+                  <li
+                    className="@container/unggah col-[span_var(--sempit)] flex min-h-24 @2xl:col-[span_var(--lebar)]"
+                    style={
+                      {
+                        "--sempit": 2 - (anggota.length % 2),
+                        "--lebar": 4 - (anggota.length % 4),
+                      } as CSSProperties
+                    }
+                  >
+                    {areaUnggah}
+                  </li>
+                ) : null}
+              </ul>
+            </section>
+          );
+        })}
+        {tampil.length > batas ? (
+          <MuatLagi key={batas} onTampak={() => setBatas(batas + SEKALI_MUAT)} />
+        ) : null}
+      </>
     ) : (
-      <p className="m-auto py-20 text-center text-[13px] text-muted">
-        {cari.trim() ? "Tidak ada gambar yang cocok" : "Album ini kosong"}
-      </p>
+      <div className="m-auto grid justify-items-center py-16 text-center">
+        {cari.trim() ? null : (
+          <KipasGambar
+            className="mb-12 block w-[92px]"
+            isi={diSampah ? ["pemandangan", "piring", "teh"] : lukisanUnggah}
+          />
+        )}
+        <p className="text-sm leading-6 font-medium text-[#4a4a4a]">
+          {cari.trim()
+            ? "Tidak ada gambar yang cocok"
+            : diSampah
+              ? "Tempat sampah kosong"
+              : tujuan
+                ? "Semua gambar sudah ada di album ini"
+                : "Album ini kosong"}
+        </p>
+        {albumBuatan(album) && !cari.trim() ? (
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            <button className={gayaTombolUtama} onClick={() => isiAlbum(album)} type="button">
+              Pilih dari galeri
+            </button>
+            <button className={gayaTombolLain} onClick={() => masukan.current?.click()} type="button">
+              Unggah gambar
+            </button>
+          </div>
+        ) : null}
+      </div>
     );
 
   const jumlah = gambar && !kosong ? tampil.length : null;
+  const judulBiasa = tujuan
+    ? `Tambah ke ${namaAlbum(tujuan)}`
+    : album === "Semua"
+      ? "Semua gambar"
+      : (namaAlbum(album) ?? album);
   const judulAlbum = album ? (
     <>
       <button
-        aria-label="Kembali ke galeri"
+        aria-label={tujuan ? "Kembali ke album" : "Kembali ke galeri"}
         className={`${gayaTombolIkon} -ml-1.5`}
         data-kembali=""
-        onClick={() => bukaAlbum(null)}
+        onClick={() => bukaAlbum(tujuan)}
         type="button"
       >
         <HugeiconsIcon aria-hidden="true" icon={ArrowLeft01Icon} size={18} strokeWidth={1.5} />
       </button>
-      {album === "Semua" ? "Semua gambar" : album}
+      {albumBuatan(album) && !pilih ? (
+        <NamaAlbum
+          key={`${album}-${namaAlbum(album)}`}
+          nama={namaAlbum(album) ?? ""}
+          onNama={(nama) => galeri.namaiAlbum(album, nama)}
+        />
+      ) : (
+        judulBiasa
+      )}
     </>
   ) : null;
   const bilah =
@@ -411,7 +672,7 @@ export function Galeri({ pilih }: { pilih?: ModePilih }) {
                 <span className="text-[13px] text-muted tabular-nums">{jumlah}</span>
               ) : null}
             </div>
-            {semua.length > 6 ? (
+            {sumber.length > 6 ? (
               <label className="relative order-last w-full md:order-none md:w-56">
                 <span className="sr-only">Cari gambar</span>
                 <HugeiconsIcon
@@ -424,24 +685,88 @@ export function Galeri({ pilih }: { pilih?: ModePilih }) {
                 <input
                   autoComplete="off"
                   className={`h-8 w-full rounded-full border border-[#d8d8d8] bg-white pr-3 pl-9 text-[13px] text-ink placeholder:text-[#707070] max-md:h-10 max-md:text-base [&::-webkit-search-cancel-button]:cursor-pointer ${gayaFokus}`}
-                  onChange={(e) => setCari(e.target.value)}
+                  onChange={(e) => {
+                    setCari(e.target.value);
+                    setBatas(SEKALI_MUAT);
+                  }}
                   placeholder="Cari gambar"
                   type="search"
                   value={cari}
                 />
               </label>
             ) : null}
-            {semua.length > 0 && !pilih ? (
+            {memilih && !pilih && tampil.length > 0 ? (
+              <button
+                // Di ponsel, Kosongkan sudah memilih semuanya.
+                className={`${gayaTombolLain} ${diSampah ? "max-md:hidden" : ""}`}
+                onClick={() => tandaiSemua(tampil)}
+                type="button"
+              >
+                {tampil.every((g) => dipilih.includes(g.src)) ? "Lepas semua" : "Pilih semua"}
+              </button>
+            ) : null}
+            {diSampah && sampah.length > 0 ? (
+              <button
+                className={gayaTombolLain}
+                onClick={() => {
+                  setPilihan(sampah.map((g) => g.src));
+                  setYakin(true);
+                }}
+                type="button"
+              >
+                Kosongkan
+              </button>
+            ) : null}
+            {albumBuatan(album) && !pilih && !memilih && gambar !== null ? (
+              <>
+                {tampil.length > 0 && tampil.length < semua.length ? (
+                  <button
+                    className={`${gayaTombolLain} max-md:size-10! max-md:px-0!`}
+                    onClick={() => isiAlbum(album)}
+                    type="button"
+                  >
+                    <HugeiconsIcon aria-hidden="true" className="md:hidden" icon={Add01Icon} size={18} strokeWidth={1.6} />
+                    <span className="max-md:sr-only">Tambah dari galeri</span>
+                  </button>
+                ) : null}
+                <button
+                  className={`${gayaTombolLain} max-md:size-10! max-md:px-0!`}
+                  onClick={() => hapusAlbum(album)}
+                  type="button"
+                >
+                  <HugeiconsIcon aria-hidden="true" className="md:hidden" icon={Delete02Icon} size={18} strokeWidth={1.5} />
+                  <span className="max-md:sr-only">Hapus album</span>
+                </button>
+              </>
+            ) : null}
+            {!pilih && album === null && !memilih && gambar !== null ? (
+              <button
+                aria-label={`Tempat sampah, ${sampah.length} gambar`}
+                className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-2 text-[13px] text-[#4a4a4a] tabular-nums transition-colors hover:bg-[#f2f2f2] max-md:h-10 max-md:min-w-10 max-md:justify-center motion-reduce:transition-none ${gayaFokus}`}
+                data-album="Tempat sampah"
+                onClick={() => bukaAlbum("Tempat sampah")}
+                title="Tempat sampah"
+                type="button"
+              >
+                <HugeiconsIcon aria-hidden="true" icon={Delete02Icon} size={18} strokeWidth={1.5} />
+                {sampah.length || null}
+              </button>
+            ) : null}
+            {semua.length > 0 && !pilih && !diSampah && (memilih || tampil.length > 0) ? (
               <button
                 aria-pressed={memilih}
                 className={gayaTombolLain}
-                onClick={() => (memilih ? selesaiMemilih() : setModePilih(true))}
+                onClick={() => {
+                  if (tujuan) bukaAlbum(tujuan);
+                  else if (memilih) selesaiMemilih();
+                  else setModePilih(true);
+                }}
                 type="button"
               >
                 {memilih ? "Batal" : "Pilih"}
               </button>
             ) : null}
-            {gambar !== null && !kosong ? (
+            {gambar !== null && !kosong && (pilih || !memilih) ? (
               <button
                 aria-label="Unggah gambar"
                 className={`${pilih ? gayaTombolLain : gayaTombolUtama} group/unggah w-11 px-0!`}
@@ -474,6 +799,12 @@ export function Galeri({ pilih }: { pilih?: ModePilih }) {
             </p>
           ) : null}
 
+          {diSampah && sampah.length > 0 ? (
+            <p className="shrink-0 pb-3 text-[13px] leading-5 text-muted">
+              Terhapus sendiri setelah {HARI_SAMPAH} hari.
+            </p>
+          ) : null}
+
           {pilih ? (
             <motion.div
               className="@container flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4 pt-1 pb-6 md:px-6"
@@ -498,7 +829,7 @@ export function Galeri({ pilih }: { pilih?: ModePilih }) {
                 initial={{ opacity: 0, y: 26 }}
                 transition={pegas}
               >
-                <div className="pointer-events-auto flex max-w-[calc(100%-32px)] items-center gap-4 rounded-full bg-[#101010] py-1.5 pr-1.5 pl-5 text-[13px] font-medium text-white shadow-[0_10px_34px_rgba(0,0,0,0.28)]">
+                <div className="pointer-events-auto flex max-w-[calc(100%-32px)] items-center gap-4 rounded-full bg-[#101010] py-1.5 pr-1.5 pl-5 text-[13px] whitespace-nowrap font-medium text-white shadow-[0_10px_34px_rgba(0,0,0,0.28)]">
                   <span className="truncate tabular-nums" role="status">
                     {!pilih
                       ? `${dipilih.length} dipilih`
@@ -515,15 +846,58 @@ export function Galeri({ pilih }: { pilih?: ModePilih }) {
                     >
                       {menyiapkan ? "Memasang" : "Pakai"}
                     </button>
-                  ) : (
+                  ) : tujuan ? (
                     <button
-                      className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-[#b93434] px-4 transition-colors hover:bg-[#a02b2b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none"
-                      onClick={() => void buang(semua.filter((g) => dipilih.includes(g.src)))}
+                      className="h-9 cursor-pointer rounded-full bg-[#cdee7f] px-5 font-semibold text-[#17231b] transition-colors hover:bg-[#dcf59c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none"
+                      onClick={() =>
+                        void galeri.aturAlbum(terpilih, tujuan, true).then(() => bukaAlbum(tujuan))
+                      }
                       type="button"
                     >
-                      <HugeiconsIcon aria-hidden="true" icon={Delete02Icon} size={15} strokeWidth={1.6} />
-                      Hapus
+                      Tambahkan
                     </button>
+                  ) : (
+                    <div className="flex items-center gap-0.5">
+                      {diSampah ? (
+                        <button className={gayaBilah} onClick={() => void dariSampah("pulihkan")} type="button">
+                          <HugeiconsIcon aria-hidden="true" icon={ArrowTurnBackwardIcon} size={16} strokeWidth={1.6} />
+                          <span className="max-md:sr-only">Kembalikan</span>
+                        </button>
+                      ) : (
+                        <>
+                          <PilihAlbum
+                            album={daftarAlbum}
+                            className={gayaBilah}
+                            gambar={terpilih}
+                            onAtur={galeri.aturAlbum}
+                            onBuat={galeri.buatAlbum}
+                            sisi="top"
+                          >
+                            <HugeiconsIcon aria-hidden="true" icon={Album02Icon} size={16} strokeWidth={1.6} />
+                            <span className="max-md:sr-only">Album</span>
+                          </PilihAlbum>
+                          <button
+                            className={gayaBilah}
+                            disabled={menyiapkan}
+                            onClick={() => void unduh(terpilih)}
+                            type="button"
+                          >
+                            <HugeiconsIcon aria-hidden="true" icon={Download01Icon} size={16} strokeWidth={1.6} />
+                            <span className="max-md:sr-only">Unduh</span>
+                          </button>
+                        </>
+                      )}
+                      <button
+                        className={`ml-1.5 inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-4 whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none ${
+                          yakin ? "bg-white text-[#a02b2b] hover:bg-[#fbeeee]" : "bg-[#b93434] hover:bg-[#a02b2b]"
+                        }`}
+                        onClick={() => void (diSampah ? dariSampah("musnahkan") : buang(terpilih))}
+                        type="button"
+                      >
+                        <HugeiconsIcon aria-hidden="true" icon={Delete02Icon} size={15} strokeWidth={1.6} />
+                        {!diSampah ? "Hapus" : yakin ? "Ya, hapus selamanya" : "Hapus selamanya"}
+                      </button>
+                    </div>
                   )}
                 </div>
               </motion.div>
@@ -585,92 +959,37 @@ export function Galeri({ pilih }: { pilih?: ModePilih }) {
           />
         </div>
 
-        <LihatGambar
-          gambar={terbuka}
-          onGeser={(n) => {
-            const k = tampil.findIndex((g) => g.src === lihat?.src);
-            const tujuan = tampil[(k + n + tampil.length) % tampil.length];
-            if (lihat && tujuan) setLihat({ ...lihat, src: tujuan.src });
-          }}
-          onHapus={(g) => void buang([g])}
-          onNama={gantiNama}
-          onTutup={() => setLihat(null)}
-          rasio={rasio.current}
-          tepi={lihat?.tepi}
-        />
+        {pilih ? null : (
+          <LihatGambar
+            album={daftarAlbum}
+            gambar={terbuka}
+            onAturAlbum={galeri.aturAlbum}
+            onBerubah={galeri.segarkanPakai}
+            onBuatAlbum={galeri.buatAlbum}
+            onGeser={(n) => {
+              const k = tampil.findIndex((g) => g.src === lihat?.src);
+              const ke = tampil[(k + n + tampil.length) % tampil.length];
+              if (lihat && ke) setLihat({ ...lihat, src: ke.src });
+            }}
+            onHapus={(g) => void buang([g])}
+            onNama={galeri.gantiNama}
+            onPotong={async (g, hasil) => {
+              const bitmap = await createImageBitmap(hasil);
+              const { src } = await galeri.simpanPotongan(g, hasil);
+              rasio.current.set(src, bitmap.width / bitmap.height);
+              bitmap.close();
+              setLihat((kini) => kini && { ...kini, src });
+              beriKabar("Tersimpan sebagai gambar baru");
+            }}
+            onTutup={() => setLihat(null)}
+            onUnduh={(g) => void unduh([g])}
+            rasio={rasio.current}
+            siapkan={galeri.siapkan}
+            tepi={lihat?.tepi}
+          />
+        )}
       </LayoutGroup>
     </MotionConfig>
-  );
-}
-
-const alas = new Map<string, string | null>();
-
-/** Alas lembut dari warna gambarnya sendiri, atau `null` bila gambarnya tidak tembus pandang. */
-function warnaAlas(gambar: HTMLImageElement) {
-  const kanvas = document.createElement("canvas");
-  kanvas.width = kanvas.height = 24;
-  const kuas = kanvas.getContext("2d", { willReadFrequently: true });
-  if (!kuas) return null;
-  kuas.drawImage(gambar, 0, 0, 24, 24);
-  const titik = kuas.getImageData(0, 0, 24, 24).data;
-  const jumlah = [0, 0, 0];
-  let padat = 0;
-  for (let i = 0; i < titik.length; i += 4) {
-    if (titik[i + 3]! < 128) continue;
-    padat += 1;
-    for (let w = 0; w < 3; w += 1) jumlah[w]! += titik[i + w]!;
-  }
-  if (padat === 0 || padat > 24 * 24 * 0.94) return null;
-  const rata = jumlah.map((x) => x / padat);
-  // Logo putih tidak terlihat di atas alas terang.
-  if (Math.min(...rata) > 215) return "#3f4641";
-  return `rgb(${rata.map((x) => Math.round(255 - (255 - x) * 0.17)).join(" ")})`;
-}
-
-/** Gambar yang memenuhi petaknya. Logo dan gambar tembus pandang tampil utuh di atas alasnya. */
-function IsiGambar({
-  g,
-  sizes,
-  alt = "",
-  className = "",
-  pas = false,
-  onRasio,
-}: {
-  g: GambarGaleri;
-  sizes: string;
-  alt?: string;
-  className?: string;
-  /** Petaknya sudah seukuran gambar. */
-  pas?: boolean;
-  onRasio?: (rasio: number) => void;
-}) {
-  const [warna, setWarna] = useState(() => alas.get(g.src) ?? null);
-  const utuh = !pas && (warna !== null || g.pakai.some((p: Pemakaian) => p.tempat === "Merek"));
-  return (
-    <span
-      className="absolute inset-0 transition-colors duration-300 motion-reduce:transition-none"
-      style={{ backgroundColor: warna ?? undefined }}
-    >
-      <GambarToko
-        alt={alt}
-        className={`${className} ${utuh ? "object-contain p-[10%]" : "object-cover"}`}
-        fill
-        onLoad={({ currentTarget: e }) => {
-          onRasio?.(e.naturalWidth / e.naturalHeight);
-          if (!alas.has(g.src)) {
-            try {
-              alas.set(g.src, warnaAlas(e));
-            } catch {
-              // Gambar dari situs lain tidak boleh dibaca warnanya.
-              alas.set(g.src, null);
-            }
-          }
-          setWarna(alas.get(g.src) ?? null);
-        }}
-        sizes={sizes}
-        src={g.src}
-      />
-    </span>
   );
 }
 
@@ -681,6 +1000,8 @@ function Ubin({
   memilih,
   pemilih,
   melayang,
+  sisa,
+  susunan,
   onTekan,
   onTandai,
   onHapus,
@@ -693,6 +1014,9 @@ function Ubin({
   memilih: boolean;
   pemilih?: { banyak: boolean };
   melayang: boolean;
+  /** Hari sebelum terhapus selamanya, hanya di tempat sampah. */
+  sisa?: number;
+  susunan: string;
   onTekan: () => void;
   onTandai: () => void;
   onHapus: () => void;
@@ -725,7 +1049,9 @@ function Ubin({
       animate={{ opacity: 1, scale: 1 }}
       className="group/ubin relative aspect-square min-w-0"
       exit={{ opacity: 0, scale: 0.5, transition: { duration: 0.2 } }}
-      initial={{ opacity: 0, scale: 0.86 }}
+      // Petak tambahan dimuat di bawah layar, jadi animasi masuknya tidak pernah terlihat.
+      initial={i < SEKALI_MUAT && { opacity: 0, scale: 0.86 }}
+      layoutDependency={susunan}
       layoutId={melayang ? `gambar-${g.src}` : undefined}
       ref={ref}
       transition={{ ...luncur, delay: Math.min(i, 20) * 0.012, layout: luncur }}
@@ -748,9 +1074,15 @@ function Ubin({
             terpilih ? "shadow-[inset_0_0_0_3px_#35684a,inset_0_0_0_5px_#fff]" : ""
           }`}
         />
-        <span className="pointer-events-none absolute bottom-2 left-2 max-w-[calc(100%-16px)] translate-y-1.5 truncate rounded-full bg-white/95 px-2.5 py-0.5 text-xs leading-[18px] font-medium text-ink opacity-0 transition-[opacity,translate] duration-200 group-hover/ubin:translate-y-0 group-hover/ubin:opacity-100 pointer-coarse:hidden motion-reduce:transition-none">
-          {g.nama}
-        </span>
+        {sisa === undefined ? (
+          <span className="pointer-events-none absolute bottom-2 left-2 max-w-[calc(100%-16px)] translate-y-1.5 truncate rounded-full bg-white/95 px-2.5 py-0.5 text-xs leading-[18px] font-medium text-ink opacity-0 transition-[opacity,translate] duration-200 group-hover/ubin:translate-y-0 group-hover/ubin:opacity-100 pointer-coarse:hidden motion-reduce:transition-none">
+            {g.nama}
+          </span>
+        ) : (
+          <span className="pointer-events-none absolute bottom-2 left-2 rounded-full bg-white/95 px-2.5 py-0.5 text-xs leading-[18px] font-medium text-ink tabular-nums">
+            {sisa} hari lagi
+          </span>
+        )}
       </button>
       {pemilih || memilih ? (
         <span className="pointer-events-none">{tanda}</span>
@@ -786,12 +1118,14 @@ function Ubin({
 
 /** Tiga gambar terbaru bertumpuk, dan menyebar saat disorot. */
 function TumpukanAlbum({
+  id,
   nama,
   gambar,
   sudah,
   onBuka,
 }: {
-  nama: (typeof albumGaleri)[number];
+  id: (typeof albumGaleri)[number] | IdAlbum;
+  nama: string;
   gambar: GambarGaleri[];
   /** Gambar yang sudah tampil di tumpukan sebelumnya, karena satu gambar bisa di dua album. */
   sudah: Set<string>;
@@ -803,7 +1137,7 @@ function TumpukanAlbum({
       <HugeiconsIcon
         aria-hidden="true"
         className="hidden shrink-0 text-[#4a4a4a] @2xl:block"
-        icon={ikonTempat[nama]}
+        icon={id in ikonTempat ? ikonTempat[id as keyof typeof ikonTempat] : FolderLibraryIcon}
         size={18}
         strokeWidth={1.5}
       />
@@ -814,21 +1148,27 @@ function TumpukanAlbum({
     </span>
   );
   if (atas.length === 0) {
+    // Album bawaan terisi sendiri, jadi yang kosong tidak perlu dibuka.
+    const Wadah = albumBuatan(id) ? "button" : "div";
     return (
-      <div className="group/kipas" data-album={nama}>
+      <Wadah
+        className={`group/kipas block w-full text-left ${albumBuatan(id) ? `cursor-pointer rounded-2xl ${gayaFokus}` : ""}`}
+        data-album={id}
+        {...(albumBuatan(id) ? { onClick: onBuka, type: "button" } : {})}
+      >
         <span className="relative mb-2.5 block aspect-[1.08] @6xl:aspect-[1.3]">
           <span className="absolute inset-x-[9%] top-[11%] bottom-[3%] grid place-items-center overflow-hidden rounded-2xl bg-[#f5f5f5]">
-            <KipasGambar className="block w-[38%] @6xl:w-[33%]" isi={lukisanKosong[nama]} />
+            <KipasGambar className="block w-[38%] @6xl:w-[33%]" isi={id in lukisanKosong ? lukisanKosong[id as keyof typeof lukisanKosong] : lukisanUnggah.slice(1, 4)} />
           </span>
         </span>
         {keterangan}
-      </div>
+      </Wadah>
     );
   }
   return (
     <motion.button
       className={`block w-full cursor-pointer rounded-2xl text-left ${gayaFokus}`}
-      data-album={nama}
+      data-album={id}
       onClick={onBuka}
       type="button"
       whileHover="sebar"
@@ -859,154 +1199,47 @@ function TumpukanAlbum({
   );
 }
 
-function LihatGambar({
-  gambar,
-  tepi,
-  rasio,
-  onGeser,
-  onTutup,
-  onHapus,
-  onNama,
-}: {
-  gambar: GambarGaleri | undefined;
-  tepi: CSSProperties | undefined;
-  rasio: Map<string, number>;
-  onGeser: (arah: number) => void;
-  onTutup: () => void;
-  onHapus: (g: GambarGaleri) => void;
-  onNama: (g: GambarGaleri, nama: string) => void;
-}) {
-  const panah =
-    "absolute top-1/2 z-10 grid size-10 -translate-y-1/2 cursor-pointer place-items-center rounded-full bg-white text-ink shadow-[0_2px_10px_rgba(0,0,0,0.14)] transition-[scale] duration-200 hover:scale-110 motion-reduce:transition-none max-md:top-auto max-md:bottom-3 max-md:translate-y-0";
-  return (
-    <Dialog.Root onOpenChange={(buka) => !buka && onTutup()} open={gambar !== undefined}>
-      <AnimatePresence>
-        {gambar ? (
-          <Dialog.Portal key="lihat" keepMounted>
-            <Dialog.Popup
-              aria-label={gambar.nama}
-              className="fixed z-50 grid overflow-hidden bg-white text-ink outline-none max-md:grid-rows-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_288px] md:rounded-2xl"
-              onKeyDown={(e) => {
-                if (e.target instanceof HTMLInputElement) return;
-                if (e.key === "ArrowLeft") onGeser(-1);
-                if (e.key === "ArrowRight") onGeser(1);
-              }}
-              render={
-                <motion.div
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  initial={{ opacity: 0 }}
-                  transition={{ duration: 0.2 }}
-                />
-              }
-              style={tepi}
-            >
-              <div className="relative grid min-h-0 min-w-0 place-items-center overflow-hidden bg-[#f5f5f5] p-4 [--tinggi:46dvh] md:px-16 md:py-8 md:[--tinggi:calc(100dvh-90px)]">
-                <motion.div
-                  className="relative overflow-hidden rounded-[14px] bg-[#ebebeb]"
-                  key={gambar.src}
-                  layoutId={`gambar-${gambar.src}`}
-                  style={{
-                    aspectRatio: rasio.get(gambar.src) ?? 1,
-                    width: `min(100%, calc(var(--tinggi) * ${rasio.get(gambar.src) ?? 1}))`,
-                  }}
-                >
-                  <IsiGambar alt={gambar.nama} g={gambar} pas sizes="900px" />
-                </motion.div>
-                <button
-                  aria-label="Gambar sebelumnya"
-                  className={`${panah} left-3 ${gayaFokus}`}
-                  onClick={() => onGeser(-1)}
-                  type="button"
-                >
-                  <HugeiconsIcon aria-hidden="true" icon={ArrowLeft01Icon} size={18} strokeWidth={1.6} />
-                </button>
-                <button
-                  aria-label="Gambar berikutnya"
-                  className={`${panah} right-3 ${gayaFokus}`}
-                  onClick={() => onGeser(1)}
-                  type="button"
-                >
-                  <HugeiconsIcon aria-hidden="true" icon={ArrowRight01Icon} size={18} strokeWidth={1.6} />
-                </button>
-              </div>
-              <div className="flex min-h-0 flex-col gap-4 overflow-y-auto px-5 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-                <Dialog.Close
-                  aria-label="Tutup"
-                  className={`${gayaTombolIkon} size-8! self-end max-md:absolute max-md:top-3 max-md:right-3 max-md:z-10 max-md:size-10! max-md:bg-white`}
-                >
-                  <HugeiconsIcon aria-hidden="true" icon={Cancel01Icon} size={18} strokeWidth={1.5} />
-                </Dialog.Close>
-                <NamaGambar gambar={gambar} key={gambar.src} onNama={onNama} />
-                <div>
-                  <h2 className="text-[13px] leading-5 font-medium text-muted">
-                    {gambar.pakai.length ? "Dipakai di" : "Belum dipakai"}
-                  </h2>
-                  <ul className="mt-1 divide-y divide-[#ebebeb]">
-                    {gambar.pakai.map((p) => (
-                      <li className="flex items-center gap-2.5 py-2" key={`${p.tempat}-${p.nama}`}>
-                        <HugeiconsIcon
-                          aria-hidden="true"
-                          className="shrink-0 text-accent"
-                          icon={ikonTempat[p.tempat]}
-                          size={18}
-                          strokeWidth={1.5}
-                        />
-                        <span className="min-w-0 text-[13px] leading-[18px]">
-                          <span className="block truncate font-medium">{p.nama}</span>
-                          <span className="block text-xs text-muted">{p.tempat}</span>
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-                {gambar.dibuat ? (
-                  <p className="text-[13px] leading-5 text-muted">
-                    Diunggah {tanggalUnggah(gambar.dibuat)}
-                  </p>
-                ) : null}
-                <button
-                  className={`mt-auto inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#fbeeee] text-[13px] font-medium text-[#9a2d2d] transition-colors hover:bg-[#f5dddd] disabled:cursor-not-allowed disabled:bg-[#f1f1f1] disabled:text-[#616161] max-md:h-11 motion-reduce:transition-none ${gayaFokus}`}
-                  disabled={gambar.pakai.length > 0}
-                  onClick={() => onHapus(gambar)}
-                  type="button"
-                >
-                  <HugeiconsIcon aria-hidden="true" icon={Delete02Icon} size={16} strokeWidth={1.6} />
-                  {gambar.pakai.length ? "Masih dipakai" : "Hapus gambar"}
-                </button>
-              </div>
-            </Dialog.Popup>
-          </Dialog.Portal>
-        ) : null}
-      </AnimatePresence>
-    </Dialog.Root>
-  );
-}
-
-function NamaGambar({
-  gambar,
-  onNama,
-}: {
-  gambar: GambarGaleri;
-  onNama: (g: GambarGaleri, nama: string) => void;
-}) {
-  const [nama, setNama] = useState(gambar.nama);
+function NamaAlbum({ nama: awal, onNama }: { nama: string; onNama: (nama: string) => void }) {
+  const [nama, setNama] = useState(awal);
   return (
     <input
-      aria-label="Nama gambar"
+      aria-label="Nama album"
       autoComplete="off"
-      className={`-mx-2.5 h-10 w-[calc(100%+20px)] shrink-0 rounded-xl border border-transparent bg-transparent px-2.5 text-[17px] font-semibold text-ink outline-none transition-colors hover:bg-[#f2f2f2] focus:border-accent focus:bg-white motion-reduce:transition-none`}
-      maxLength={120}
+      className="-ml-1 field-sizing-content h-8 max-w-[min(320px,56vw)] min-w-16 rounded-[10px] bg-transparent px-1.5 text-base font-semibold text-ink outline-none transition-colors hover:bg-[#f2f2f2] focus:bg-white focus:shadow-[0_0_0_1.5px_var(--color-accent)] motion-reduce:transition-none"
+      data-nama-album=""
+      maxLength={NAMA_ALBUM_MAKSIMAL}
       onBlur={() => {
         const rapi = nama.trim();
-        setNama(rapi || gambar.nama);
-        if (rapi && rapi !== gambar.nama) onNama(gambar, rapi);
+        setNama(rapi || awal);
+        if (rapi && rapi !== awal) onNama(rapi);
       }}
       onChange={(e) => setNama(e.target.value)}
+      onFocus={(e) => e.currentTarget.select()}
       onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
       value={nama}
     />
   );
+}
+
+/** Menambah petak sebelum guliran sampai di akhir daftar. */
+function MuatLagi({ onTampak }: { onTampak: () => void }) {
+  const tanda = useRef<HTMLDivElement>(null);
+  const tampak = useRef(onTampak);
+  useEffect(() => {
+    tampak.current = onTampak;
+  });
+  useEffect(() => {
+    const el = tanda.current!;
+    let wadah = el.parentElement;
+    while (wadah && !/auto|scroll/.test(getComputedStyle(wadah).overflowY)) wadah = wadah.parentElement;
+    const pengamat = new IntersectionObserver(
+      ([e]) => e?.isIntersecting && tampak.current(),
+      { root: wadah, rootMargin: "800px" },
+    );
+    pengamat.observe(el);
+    return () => pengamat.disconnect();
+  }, []);
+  return <div aria-hidden="true" className="h-px" ref={tanda} />;
 }
 
 function GaleriKosong({ onUnggah }: { onUnggah: () => void }) {

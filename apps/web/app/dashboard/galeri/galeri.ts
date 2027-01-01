@@ -2,7 +2,24 @@
 import type { BerkasGambar, BerkasTersimpan } from "../../_pelanggan/gambar";
 
 export const albumGaleri = ["Menu", "Toko online", "Merek", "Belum dipakai"] as const;
-export type Album = (typeof albumGaleri)[number] | "Semua";
+/** Album buatan pemilik usaha beridentitas `#...`, supaya tidak tertukar dengan yang bawaan. */
+export type IdAlbum = `#${string}`;
+export type Album = (typeof albumGaleri)[number] | "Semua" | "Tempat sampah" | IdAlbum;
+export interface AlbumBuatan {
+  id: IdAlbum;
+  nama: string;
+}
+export const NAMA_ALBUM_MAKSIMAL = 40;
+export const albumBuatan = (album: Album | null): album is IdAlbum =>
+  album !== null && album.startsWith("#");
+
+/** Gambar di tempat sampah terhapus selamanya sesudah sekian hari. */
+export const HARI_SAMPAH = 30;
+const SEHARI = 86_400_000;
+export const sisaHari = (dibuang: number, kini = Date.now()) =>
+  Math.max(0, Math.ceil((dibuang + HARI_SAMPAH * SEHARI - kini) / SEHARI));
+
+export type Urutan = "baru" | "lama" | "nama";
 
 export interface Pemakaian {
   tempat: "Menu" | "Toko online" | "Merek";
@@ -15,6 +32,9 @@ export type DaftarPakai = Map<string, Pemakaian[]>;
 
 export interface GambarGaleri extends BerkasGambar {
   salinan: string[];
+  album: string[];
+  /** Isi gambarnya sudah tidak ada di penyimpanan. */
+  hilang?: boolean;
   /** Kosong bila gambarnya dipakai tetapi belum tercatat di galeri. */
   kunci: string[];
   pakai: Pemakaian[];
@@ -44,19 +64,23 @@ export function catatPakai(daftar: DaftarPakai, src: string, pakai: Pemakaian) {
 
 /** Terbaru lebih dulu. Gambar yang sama hanya muncul sekali. */
 export function gabungGaleri(
-  berkas: readonly BerkasTersimpan[],
+  berkas: readonly (BerkasTersimpan & { hilang?: boolean })[],
   pakai: DaftarPakai,
 ): GambarGaleri[] {
   const hasil: GambarGaleri[] = [];
   const indeks = new Map<string, GambarGaleri>();
-  const tambah = (b: BerkasGambar, kunci?: string) => {
+  const tambah = (b: BerkasGambar & { hilang?: boolean }, kunci?: string) => {
     const alamat = alamatGambar(b);
     let g = alamat.map((a) => indeks.get(a)).find(Boolean);
     if (!g) {
-      g = { src: b.src, nama: b.nama, dibuat: b.dibuat, salinan: [], kunci: [], pakai: [] };
+      g = { src: b.src, nama: b.nama, dibuat: b.dibuat, salinan: [], album: [], kunci: [], pakai: [] };
       hasil.push(g);
     }
     if (kunci) g.kunci.push(kunci);
+    g.kecil ??= b.kecil;
+    g.dibuang ??= b.dibuang;
+    g.hilang ??= b.hilang;
+    for (const a of b.album ?? []) if (!g.album.includes(a)) g.album.push(a);
     for (const a of alamat) {
       if (a !== g.src && !g.salinan.includes(a)) g.salinan.push(a);
       indeks.set(a, g);
@@ -79,7 +103,11 @@ export function saringGaleri(gambar: readonly GambarGaleri[], album: Album, cari
   const kata = cari.toLocaleLowerCase("id-ID").split(/\s+/).filter(Boolean);
   return gambar.filter((g) => {
     if (album === "Belum dipakai" && g.pakai.length > 0) return false;
-    if (album !== "Semua" && album !== "Belum dipakai" && !g.pakai.some((p) => p.tempat === album)) {
+    if (albumBuatan(album) && !g.album.includes(album)) return false;
+    if (
+      (album === "Menu" || album === "Toko online" || album === "Merek") &&
+      !g.pakai.some((p) => p.tempat === album)
+    ) {
       return false;
     }
     const teks = [g.nama, ...g.pakai.flatMap((p) => [p.tempat, p.nama])]
@@ -89,10 +117,73 @@ export function saringGaleri(gambar: readonly GambarGaleri[], album: Album, cari
   });
 }
 
-export function tanggalUnggah(dibuat: number, kini = new Date()) {
+/** Gambar tanpa tanggal selalu di belakang. */
+export function urutGaleri(gambar: readonly GambarGaleri[], urutan: Urutan) {
+  return [...gambar].sort((a, b) => {
+    if (urutan === "nama") return a.nama.localeCompare(b.nama, "id-ID", { numeric: true });
+    if (!a.dibuat || !b.dibuat) return Number(!a.dibuat) - Number(!b.dibuat);
+    return urutan === "baru" ? b.dibuat - a.dibuat : a.dibuat - b.dibuat;
+  });
+}
+
+/** Hari ini, kemarin, lalu per bulan. Urutan gambarnya tidak diubah. */
+export function kelompokTanggal(gambar: readonly GambarGaleri[], kini = new Date()) {
+  const hasil: { judul: string; isi: GambarGaleri[] }[] = [];
+  for (const g of gambar) {
+    const t = new Date(g.dibuat);
+    const selisih = selisihHari(t, kini);
+    const judul = !g.dibuat
+      ? "Tanpa tanggal"
+      : selisih === 0
+        ? "Hari ini"
+        : selisih === 1
+          ? "Kemarin"
+          : t.toLocaleDateString("id-ID", { month: "long", year: "numeric" });
+    const akhir = hasil.at(-1);
+    if (akhir?.judul === judul) akhir.isi.push(g);
+    else hasil.push({ judul, isi: [g] });
+  }
+  return hasil;
+}
+
+/** Daftar album dari simpanan browser. Isi yang rusak dilewati. */
+export function bacaAlbum(teks: string | null): AlbumBuatan[] {
+  let data: unknown;
+  try {
+    data = JSON.parse(teks ?? "[]");
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(data)) return [];
+  return data.flatMap((a: Partial<AlbumBuatan> | null) =>
+    typeof a?.id === "string" && a.id.startsWith("#") && typeof a.nama === "string" && a.nama.trim()
+      ? [{ id: a.id, nama: a.nama.slice(0, NAMA_ALBUM_MAKSIMAL) }]
+      : [],
+  );
+}
+
+/** Nama yang belum dipakai album lain: "Acara", lalu "Acara 2". */
+export function namaAlbumBebas(daftar: readonly AlbumBuatan[], nama: string) {
+  const dasar = nama.trim().slice(0, NAMA_ALBUM_MAKSIMAL) || "Album baru";
+  const ada = new Set<string>([
+    ...albumGaleri.map((a) => a.toLowerCase()),
+    ...daftar.map((a) => a.nama.toLowerCase()),
+  ]);
+  let hasil = dasar;
+  for (let n = 2; ada.has(hasil.toLowerCase()); n += 1) {
+    hasil = `${dasar.slice(0, NAMA_ALBUM_MAKSIMAL - 4)} ${n}`;
+  }
+  return hasil;
+}
+
+function selisihHari(tanggal: Date, kini: Date) {
   const awalHari = (t: Date) => new Date(t.getFullYear(), t.getMonth(), t.getDate()).getTime();
+  return Math.round((awalHari(kini) - awalHari(tanggal)) / SEHARI);
+}
+
+export function tanggalUnggah(dibuat: number, kini = new Date()) {
   const tanggal = new Date(dibuat);
-  const selisih = Math.round((awalHari(kini) - awalHari(tanggal)) / 86_400_000);
+  const selisih = selisihHari(tanggal, kini);
   if (selisih === 0) return "hari ini";
   if (selisih === 1) return "kemarin";
   return tanggal.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
