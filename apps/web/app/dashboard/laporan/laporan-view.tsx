@@ -45,6 +45,7 @@ import {
   tulisRentang,
 } from "./format";
 import { Grafik, judulTitik } from "./grafik";
+import { Nota } from "./nota";
 import { PilihRentang } from "./pilih-rentang";
 import { Rangka, Tulang } from "../components/rangka";
 
@@ -234,64 +235,6 @@ function PanelUtama({
         )}
       </div>
     </section>
-  );
-}
-
-function Rincian({ rincian }: { rincian: Analitik["rincian"] }) {
-  const isi: [string, number][] = [
-    ["Langganan", rincian.langganan],
-    ["Katering acara", rincian.acara],
-    ...(rincian.keduanya > 0
-      ? [["Menu untuk keduanya", rincian.keduanya] as [string, number]]
-      : []),
-    ["Ongkir", rincian.ongkir],
-    ...(rincian.pajak > 0
-      ? [["Pajak", rincian.pajak] as [string, number]]
-      : []),
-  ];
-  return (
-    <Kartu judul="Rincian nilai pesanan">
-      <dl className="mt-3 text-[13px] leading-5 [&>div]:flex [&>div]:justify-between [&>div]:gap-4 [&>div]:py-2 [&_dd]:text-right [&_dd]:tabular-nums">
-        {isi.map(([nama, nilai]) => (
-          <div key={nama}>
-            <dt className="text-muted">{nama}</dt>
-            <dd className="text-ink">{formatRupiah(nilai)}</dd>
-          </div>
-        ))}
-        <div className="border-t border-line font-semibold text-ink">
-          <dt>Total</dt>
-          <dd>{formatRupiah(rincian.total)}</dd>
-        </div>
-        <div className="mt-3">
-          <dt className="text-muted">Rata-rata per pesanan</dt>
-          <dd className="text-ink">
-            {rincian.rataRata === null ? "Belum ada" : formatRupiah(rincian.rataRata)}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-muted">Menunggu konfirmasi</dt>
-          <dd className="text-ink">
-            {rincian.menunggu.jumlah > 0 ? (
-              <Link className={gayaTautan} href="/dashboard/pesanan">
-                {rincian.menunggu.jumlah} pesanan
-              </Link>
-            ) : (
-              "Tidak ada"
-            )}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-muted">Ditolak</dt>
-          <dd className="text-ink">
-            {rincian.ditolak.jumlah > 0 ? `${rincian.ditolak.jumlah} pesanan` : "Tidak ada"}
-          </dd>
-        </div>
-      </dl>
-      <p className="mt-auto border-t border-line pt-3 text-xs leading-[18px] text-muted">
-        Dihitung dari pesanan yang diterima. Pembayaran belum tercatat di
-        Sajiola, jadi angka ini bukan uang masuk.
-      </p>
-    </Kartu>
   );
 }
 
@@ -583,7 +526,7 @@ export function LaporanView() {
         <div className="mt-4 grid gap-4">
           <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
             <PanelUtama analitik={hasil.analitik} kini={isi.kini} rentang={hasil.rentang} />
-            <Rincian rincian={hasil.analitik.rincian} />
+            <Nota rentang={hasil.rentang} rincian={hasil.analitik.rincian} />
           </div>
           <div className="grid gap-4 lg:grid-cols-2">
             <Kartu judul="Menu terlaris" keterangan="Dari pesanan yang diterima">
