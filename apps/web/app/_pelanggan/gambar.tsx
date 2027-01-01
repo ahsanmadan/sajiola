@@ -3,6 +3,7 @@
 import Image, { type ImageProps } from "next/image";
 import { useEffect, useState } from "react";
 import { ID_USAHA } from "../_usaha/pengaturan-usaha";
+import type { HasilGambar, PesananGambar } from "./olah-gambar.worker";
 
 const NAMA_BASIS = "sajiola-gambar-toko";
 const LEMARI = "gambar";
@@ -39,11 +40,43 @@ async function jalankan<T>(
 export const jenisGambar = ["image/png", "image/jpeg", "image/webp"];
 export const BERKAS_MAKSIMAL = 10_000_000;
 
+let pekerja: Worker | null | undefined;
+let nomorPesanan = 0;
+const ditunggu = new Map<number, (isi: HasilGambar | undefined) => void>();
+
+/** Hasil dari pekerja latar belakang, atau `undefined` bila browser tidak sanggup. */
+function kecilkanDiLatar(berkas: Blob, sisi: number): Promise<HasilGambar | undefined> {
+  if (pekerja === undefined) {
+    pekerja =
+      typeof Worker === "function" && typeof OffscreenCanvas === "function"
+        ? new Worker(new URL("./olah-gambar.worker.ts", import.meta.url), { type: "module" })
+        : null;
+    pekerja?.addEventListener("message", ({ data }: MessageEvent<{ id: number; isi?: HasilGambar }>) => {
+      ditunggu.get(data.id)?.(data.isi);
+      ditunggu.delete(data.id);
+    });
+    pekerja?.addEventListener("error", () => {
+      pekerja = null;
+      for (const jadi of ditunggu.values()) jadi(undefined);
+      ditunggu.clear();
+    });
+  }
+  const tujuan = pekerja;
+  if (!tujuan) return Promise.resolve(undefined);
+  return new Promise((jadi) => {
+    nomorPesanan += 1;
+    ditunggu.set(nomorPesanan, jadi);
+    tujuan.postMessage({ id: nomorPesanan, berkas, sisi } satisfies PesananGambar);
+  });
+}
+
 /** Mengecilkan gambar di perangkat, sekaligus membuang metadatanya. */
-export async function kecilkanGambar(berkas: Blob, sisi: number) {
+export async function kecilkanGambar(berkas: Blob, sisi: number): Promise<HasilGambar> {
   if (!jenisGambar.includes(berkas.type) || berkas.size > BERKAS_MAKSIMAL) {
     throw new Error("Jenis atau ukuran berkas ditolak");
   }
+  const dariLatar = await kecilkanDiLatar(berkas, sisi);
+  if (dariLatar) return dariLatar;
   const gambar = await createImageBitmap(berkas);
   const skala = Math.min(1, sisi / Math.max(gambar.width, gambar.height));
   const kanvas = document.createElement("canvas");
