@@ -32,18 +32,11 @@ import { muatPesanan } from "../../_usaha/pesanan";
 import { gayaKartu } from "../components/bagian-formulir";
 import { DaftarKosong } from "../components/daftar-kosong";
 import { DashboardPageHeading } from "../components/dashboard-page-heading";
-import { alamatHarian, Galat, tombolPutih, useLangganan } from "../langganan/bagian";
+import { Galat, tombolPutih, useLangganan } from "../langganan/bagian";
 import { useMenuCatalog } from "../menu/menu-catalog";
 import { formatRupiah } from "../menu/menu-utils";
-import {
-  angka,
-  hariPendek,
-  persen,
-  rupiahRingkas,
-  tanggalPendek,
-  tulisHari,
-  tulisRentang,
-} from "./format";
+import { BatangPorsi, totalHari } from "./batang-porsi";
+import { angka, persen, rupiahRingkas, tulisHari, tulisRentang } from "./format";
 import { Grafik, judulTitik } from "./grafik";
 import { Nota } from "./nota";
 import { PilihRentang } from "./pilih-rentang";
@@ -239,88 +232,26 @@ function PanelUtama({
   );
 }
 
-function PorsiMendatang({ hari }: { hari: PorsiHari[] }) {
-  const total = (h: PorsiHari) => h.langganan + h.acara;
-  const sibuk = hari.reduce((a, b) => (total(b) > total(a) ? b : a));
-  const terbesar = total(sibuk);
+function PorsiMendatang({
+  hari,
+  foto,
+}: {
+  hari: PorsiHari[];
+  foto: (namaMenu: string) => string | undefined;
+}) {
+  const sibuk = hari.reduce((a, b) => (totalHari(b) > totalHari(a) ? b : a));
+  const terbesar = totalHari(sibuk);
   return (
     <Kartu
       judul="Porsi 7 hari ke depan"
       keterangan={
-        terbesar === 0
-          ? undefined
-          : `Paling banyak ${tulisHari(sibuk.tanggal)}, ${angka(terbesar)} porsi${sibuk.menu ? `. Terbanyak ${sibuk.menu}` : ""}.`
+        terbesar === 0 ? undefined : `Paling banyak ${tulisHari(sibuk.tanggal)}, ${angka(terbesar)} porsi`
       }
     >
       {terbesar === 0 ? (
         <Kosong>Belum ada porsi yang dijadwalkan minggu ini.</Kosong>
       ) : (
-        <>
-          <ol className="mt-4 grid grid-cols-7 border-b border-[#cdd4cd]">
-            {hari.map((h) => {
-              const isi = [
-                [h.acara, "bg-[#d9822b]"],
-                [h.langganan, "bg-[#2f7d4f]"],
-              ].filter(([n]) => (n as number) > 0) as [number, string][];
-              return (
-                <li className="min-w-0" key={h.tanggal}>
-                  <Link
-                    aria-label={`${tulisHari(h.tanggal)}: ${total(h)} porsi, ${h.langganan} langganan dan ${h.acara} acara. Buka jadwal.`}
-                    className="group/hari relative flex flex-col items-center rounded-t-lg text-xs leading-5 no-underline hover:bg-[#f5f7f5] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
-                    href={alamatHarian(h.tanggal)}
-                  >
-                    <span className="flex h-[156px] w-6 flex-col items-center justify-end gap-0.5 max-sm:w-5">
-                      <span className={`tabular-nums ${total(h) > 0 ? "font-medium text-ink" : "text-muted"}`}>
-                        {total(h)}
-                      </span>
-                      {isi.map(([n, warna], i) => (
-                        <span
-                          className={`w-full shrink-0 transition-[height] duration-500 ease-[cubic-bezier(0.2,0.8,0,1)] starting:h-0! motion-reduce:transition-none ${i === 0 ? "rounded-t-[4px]" : ""} ${warna}`}
-                          key={warna}
-                          style={{ height: Math.max(3, (n / terbesar) * 130) }}
-                        />
-                      ))}
-                    </span>
-                    {total(h) > 0 ? (
-                      <span
-                        aria-hidden="true"
-                        className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden w-max -translate-x-1/2 rounded-xl bg-[#101010] px-3 py-2 text-left text-white shadow-[0_8px_24px_rgba(0,0,0,0.18)] md:group-hover/hari:block md:group-focus-visible/hari:block"
-                      >
-                        <span className="block font-semibold">{total(h)} porsi</span>
-                        <span className="block text-white/80">
-                          {h.langganan} langganan, {h.acara} acara
-                        </span>
-                        {h.menu ? (
-                          <span className="block text-white/80">Terbanyak {h.menu}</span>
-                        ) : null}
-                      </span>
-                    ) : null}
-                  </Link>
-                </li>
-              );
-            })}
-          </ol>
-          <div aria-hidden="true" className="mt-2 grid grid-cols-7 text-center text-xs leading-4 text-muted">
-            {hari.map((h, i) => (
-              <span key={h.tanggal}>
-                <span className={`block ${i === 0 ? "font-medium text-ink" : ""}`}>
-                  {i === 0 ? "Hari ini" : hariPendek(h.tanggal)}
-                </span>
-                <span className="tabular-nums max-sm:text-[11px]">{tanggalPendek(h.tanggal)}</span>
-              </span>
-            ))}
-          </div>
-          <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs leading-5 text-muted">
-            <li className="flex items-center gap-1.5">
-              <span aria-hidden="true" className="size-2.5 rounded-[3px] bg-[#2f7d4f]" />
-              Langganan, {angka(hari.reduce((n, h) => n + h.langganan, 0))} porsi
-            </li>
-            <li className="flex items-center gap-1.5">
-              <span aria-hidden="true" className="size-2.5 rounded-[3px] bg-[#d9822b]" />
-              Katering acara, {angka(hari.reduce((n, h) => n + h.acara, 0))} porsi
-            </li>
-          </ul>
-        </>
+        <BatangPorsi foto={foto} hari={hari} />
       )}
     </Kartu>
   );
@@ -338,33 +269,41 @@ function Pengiriman({ kiriman }: { kiriman: Analitik["kiriman"] }) {
           </Link>
         </Kosong>
       ) : (
-        <>
-          <p className="mt-3 text-[32px] leading-9 font-semibold tracking-[-0.03em] text-ink">
-            {persen(kiriman.terkirim / total, 1)}
-          </p>
-          <p className="text-[13px] leading-5 text-muted">
-            {angka(kiriman.terkirim)} dari {angka(total)} kiriman sampai
-          </p>
-          <div aria-hidden="true" className="mt-3 flex h-2 gap-0.5 overflow-hidden rounded-full">
-            {kiriman.terkirim > 0 ? (
-              <span className="bg-[#2f7d4f]" style={{ flexGrow: kiriman.terkirim }} />
-            ) : null}
+        <div className="mt-3.5 grid flex-1 grid-cols-[104px_minmax(0,1fr)] gap-[18px]">
+          <div className="relative flex min-h-[250px] flex-col gap-0.5 overflow-hidden rounded-2xl">
             {kiriman.gagal > 0 ? (
-              <span className="min-w-1 bg-[#b42318]" style={{ flexGrow: kiriman.gagal }} />
+              <span aria-hidden="true" className="min-h-3 bg-[#d9481c]" style={{ flexGrow: kiriman.gagal }} />
             ) : null}
+            {kiriman.terkirim > 0 ? (
+              <span aria-hidden="true" className="min-h-[78px] bg-[#101010]" style={{ flexGrow: kiriman.terkirim }} />
+            ) : null}
+            <p className="absolute inset-x-0 bottom-0 p-3 text-[13px] leading-5 font-medium text-white">
+              <span className="block text-4xl leading-[38px] font-semibold tracking-[-0.05em] tabular-nums">
+                {angka(kiriman.terkirim)}
+              </span>
+              sampai
+            </p>
           </div>
-          <h3 className="mt-5 text-[13px] leading-5 font-medium text-ink">
-            {kiriman.gagal > 0 ? `${angka(kiriman.gagal)} gagal, karena` : "Tidak ada yang gagal"}
-          </h3>
-          <ul className="mt-1 text-[13px] leading-5">
-            {kiriman.alasan.slice(0, 5).map((a) => (
-              <li className="flex justify-between gap-4 border-b border-line py-2 last:border-0" key={a.teks}>
-                <span className="min-w-0 wrap-anywhere text-ink">{a.teks}</span>
-                <span className="text-muted tabular-nums">{a.jumlah}</span>
-              </li>
-            ))}
-          </ul>
-        </>
+          <div className="flex min-w-0 flex-col">
+            <p className="text-[32px] leading-9 font-semibold tracking-[-0.045em] text-ink">
+              {persen(kiriman.terkirim / total, 1)}
+            </p>
+            <p className="text-[13px] leading-5 text-[#4a4a4a]">dari {angka(total)} kiriman</p>
+            <h3 className="mt-auto pt-4 pb-2 text-[13px] leading-5 font-medium text-ink">
+              {kiriman.gagal > 0 ? `${angka(kiriman.gagal)} gagal, karena` : "Tidak ada yang gagal"}
+            </h3>
+            <ul className="text-[13px] leading-5">
+              {kiriman.alasan.slice(0, 5).map((a) => (
+                <li className="border-t border-[#ededed] py-2 last:pb-0" key={a.teks}>
+                  <span className="block text-xl leading-6 font-semibold text-[#d9481c] tabular-nums">
+                    {angka(a.jumlah)}
+                  </span>
+                  <span className="block wrap-anywhere text-ink">{a.teks}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
       )}
     </Kartu>
   );
@@ -509,7 +448,12 @@ export function LaporanView() {
             </Kartu>
           </div>
           <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
-            <PorsiMendatang hari={hasil.mendatang} />
+            <PorsiMendatang
+              foto={(nama) =>
+                contoh ? fotoContoh(nama) : menus.find((m) => m.name === nama)?.imageDataUrl
+              }
+              hari={hasil.mendatang}
+            />
             <Pengiriman kiriman={hasil.analitik.kiriman} />
           </div>
         </div>

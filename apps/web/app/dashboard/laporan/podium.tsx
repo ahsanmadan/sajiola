@@ -21,12 +21,25 @@ const anakTangga = [
   { letak: "order-3", tinggi: "h-[150px] bg-[#ececea] text-ink", sisi: 66, redup: "text-[#4a4a4a]" },
 ];
 
-function Wajah({ nama, foto, sisi, gelap }: { nama: string; foto?: string; sisi: number; gelap?: boolean }) {
+/** Foto bulat, atau inisial bila belum ada fotonya. */
+export function Wajah({
+  nama,
+  foto,
+  sisi,
+  gelap,
+  className = "",
+}: {
+  nama: string;
+  foto?: string;
+  sisi: number;
+  gelap?: boolean;
+  className?: string;
+}) {
   const ukuran = { width: sisi, height: sisi };
   return foto ? (
     <Image
       alt=""
-      className="shrink-0 rounded-full object-cover"
+      className={`shrink-0 rounded-full object-cover ${className}`}
       height={sisi}
       src={foto}
       style={ukuran}
@@ -36,7 +49,7 @@ function Wajah({ nama, foto, sisi, gelap }: { nama: string; foto?: string; sisi:
   ) : (
     <span
       aria-hidden="true"
-      className={`grid shrink-0 place-items-center rounded-full font-semibold ${gelap ? "bg-[#101010] text-white" : "bg-[#e3e3e0] text-ink"}`}
+      className={`grid shrink-0 place-items-center rounded-full font-semibold ${gelap ? "bg-[#101010] text-white" : "bg-[#e3e3e0] text-ink"} ${className}`}
       style={{ ...ukuran, fontSize: sisi * 0.34 }}
     >
       {tulisInisial(nama)}
