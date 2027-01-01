@@ -14,6 +14,36 @@ const halamanTerbit = () => muatToko().terbit ?? contoh;
 /** Nama di kepala toko yang sedang terbit. Hanya dipanggil di browser. */
 export const namaToko = () => halamanTerbit().kepala.atur.nama ?? "Toko Anda";
 
+/**
+ * Memasang foto di spanduk beranda. Hanya drafnya yang berubah, jadi pelanggan
+ * baru melihatnya sesudah diterbitkan. Hasilnya cara mengurungkan, atau `null`
+ * bila beranda tidak punya spanduk atau penyimpanan gagal.
+ */
+export function pasangFotoSpanduk(foto: string): (() => boolean) | null {
+  const simpanan = muatToko();
+  const asal = simpanan.draf ?? simpanan.terbit ?? contoh;
+  if (!asal.bagian.some((b) => b.jenis === "spanduk")) return null;
+  const draf: Halaman = {
+    ...asal,
+    bagian: asal.bagian.map((b) =>
+      b.jenis === "spanduk"
+        ? {
+            ...b,
+            atur: {
+              ...b.atur,
+              foto,
+              fotoPonsel: "",
+              susunan: b.atur.susunan === "polos" ? "layar" : (b.atur.susunan ?? "layar"),
+            },
+          }
+        : b,
+    ),
+  };
+  return simpanHalaman(ID_USAHA, { ...simpanan, draf })
+    ? () => simpanHalaman(ID_USAHA, { ...muatToko(), draf: simpanan.draf })
+    : null;
+}
+
 /** Nama, logo, dan warna disimpan di tema toko, supaya editor dan Pengaturan sama. */
 export interface IdentitasToko {
   nama: string;
