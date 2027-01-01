@@ -4,7 +4,7 @@ import { Plus, X } from "@phosphor-icons/react";
 import Image from "next/image";
 import Link from "next/link";
 import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/react";
-import { useRef, useState } from "react";
+import { memo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ID_USAHA } from "../../_usaha/pengaturan-usaha";
 import type { IdLangkah, IdTugas } from "./langkah-beranda";
@@ -641,7 +641,11 @@ function PilLangkah({
   );
 }
 
-export function BerandaSetup({ isi, aturTutup }: ReturnType<typeof useBeranda>) {
+/** Tidak dirender ulang saat panel asisten dibuka atau pemilik mengetik. */
+export const BerandaSetup = memo(function BerandaSetup({
+  isi,
+  aturTutup,
+}: ReturnType<typeof useBeranda>) {
   const [semua, setSemua] = useState(false);
   const [status, setStatus] = useState("");
   const statusRef = useRef<HTMLParagraphElement>(null);
@@ -802,4 +806,4 @@ export function BerandaSetup({ isi, aturTutup }: ReturnType<typeof useBeranda>) 
       ) : null}
     </section>
   );
-}
+});

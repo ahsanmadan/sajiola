@@ -228,7 +228,7 @@ export function Percakapan({
   // Mengikuti jawaban, kecuali pemilik sedang menggulir ke atas.
   useLayoutEffect(() => {
     const w = wadah.current;
-    if (w && diBawah.current) w.scrollTop = w.scrollHeight;
+    if (w && pesan.length > 0 && diBawah.current) w.scrollTop = w.scrollHeight;
   });
 
   return (

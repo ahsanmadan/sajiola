@@ -17,11 +17,13 @@ import {
 import Link from "next/link";
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type KeyboardEvent as TekanTombol,
   type MouseEvent,
 } from "react";
+import { flushSync } from "react-dom";
 import { Popover as AnimatePopover } from "@animate-ui/react/primitives/radix-ui";
 import { KabarDikte, TombolDikte, useDikte } from "../asisten/dikte";
 import { LatarBumbu } from "../asisten/latar-bumbu";
@@ -44,6 +46,12 @@ const focusRing =
 
 const iconButton = `grid size-8 shrink-0 cursor-pointer place-items-center rounded-lg border-0 bg-transparent p-0 text-ink hover:bg-black/5 active:bg-black/10 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent ${focusRing}`;
 
+/** Lebar panel beserta celahnya. */
+const LEBAR_PANEL = 360;
+const LAMA_PANEL = 340;
+const gerakPanel = { duration: LAMA_PANEL, easing: "cubic-bezier(0.22, 1, 0.36, 1)" };
+const geserPanel =
+  "transition-[translate] duration-[340ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none";
 const tombolKepala = `grid size-9 shrink-0 cursor-pointer place-items-center rounded-[10px] border-0 bg-transparent p-0 text-ink transition-colors hover:bg-[#17231b]/10 active:bg-[#17231b]/15 max-md:size-10 motion-reduce:transition-none [&>svg]:transition-transform [&>svg]:duration-300 motion-reduce:[&>svg]:transition-none ${focusRing}`;
 
 /** Awal kalimat, tinggal dilengkapi lalu dikirim. */
@@ -198,19 +206,47 @@ export function BerandaHome() {
 
   useEffect(() => {
     if (panelBuka) {
-      if (panelTerbaru) panelJudulRef.current?.focus();
-      else inputPanelRef.current?.focus();
+      // Panelnya masih di luar layar, jadi jangan sampai halaman ikut bergulir ke sana.
+      (panelTerbaru ? panelJudulRef : inputPanelRef).current?.focus({ preventScroll: true });
     } else if (panelSebelumnyaBuka.current) {
-      triggerRef.current?.focus();
+      triggerRef.current?.focus({ preventScroll: true });
     }
     panelSebelumnyaBuka.current = panelBuka;
   }, [panelBuka, panelTerbaru]);
 
   useEffect(() => {
     if (panelBuka || !panelTerpasang) return;
-    const timer = window.setTimeout(() => setPanelTerpasang(false), 300);
+    const timer = window.setTimeout(() => setPanelTerpasang(false), LAMA_PANEL);
     return () => window.clearTimeout(timer);
   }, [panelBuka, panelTerpasang]);
+
+  // Tata letak berubah sekali saja, lalu isinya meluncur dari tempat lamanya. Menganimasikan
+  // lebarnya membuat seluruh halaman dihitung ulang di setiap frame.
+  const isiRef = useRef<HTMLDivElement>(null);
+  const bukaTerakhir = useRef(false);
+  useLayoutEffect(() => {
+    if (panelBuka === bukaTerakhir.current) return;
+    bukaTerakhir.current = panelBuka;
+    if (!window.matchMedia("(min-width: 768px) and (prefers-reduced-motion: no-preference)").matches) return;
+    const geser = (panelBuka ? 1 : -1) * (LEBAR_PANEL / 2);
+    isiRef.current?.animate([{ transform: `translateX(${geser}px)` }, { transform: "none" }], gerakPanel);
+  }, [panelBuka]);
+
+  const panelRef = useRef<HTMLElement>(null);
+  function ubahLebar() {
+    const lebar = !panelLebar;
+    flushSync(() => setPanelLebar(lebar));
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    panelRef.current?.animate(
+      lebar
+        ? [
+            { clipPath: `inset(0 0 0 calc(100% - ${LEBAR_PANEL - 4}px) round 20px)` },
+            { clipPath: "inset(0 round 20px)" },
+          ]
+        : [{ opacity: 0.5 }, { opacity: 1 }],
+      gerakPanel,
+    );
+  }
 
   function tutupPanel() {
     setPanelBuka(false);
@@ -307,28 +343,22 @@ export function BerandaHome() {
     setInputFokus(false);
     setPanelTerbaru(terbaru);
     setPanelTerpasang(true);
-    window.requestAnimationFrame(() => setPanelBuka(true));
+    setPanelBuka(true);
   }
 
   return (
     <div
-      className={`flex w-full items-stretch transition-[gap] duration-200 [transition-timing-function:cubic-bezier(0.2,0.8,0,1)] motion-reduce:transition-none ${
-        panelTerpasang
-          ? "h-[calc(100dvh-8px)] min-h-0 gap-1 overflow-hidden bg-[#0a0a0a] max-md:h-[calc(100dvh-58px)]"
-          : "min-h-[calc(100dvh-8px)] gap-0 bg-white"
+      className={`relative flex w-full items-stretch ${panelTerpasang ? "overflow-hidden" : ""} ${
+        panelBuka
+          ? "h-[calc(100dvh-8px)] min-h-0 bg-[#0a0a0a] max-md:h-[calc(100dvh-58px)]"
+          : "min-h-[calc(100dvh-8px)] bg-white"
       }`}
     >
       <section
         aria-hidden={panelLebar}
-        className={`min-w-0 transition-[flex-basis,opacity] duration-200 [transition-timing-function:cubic-bezier(0.2,0.8,0,1)] motion-reduce:transition-none ${
-          panelLebar
-            ? "invisible w-0 flex-none opacity-0"
-            : "min-w-0 flex-1 opacity-100"
-        } bg-white ${
-          panelTerpasang
-            ? "max-md:hidden h-full min-h-0 overflow-hidden rounded-r-[20px]"
-            : ""
-        }`}
+        className={`relative z-[2] min-w-0 flex-1 bg-white ${
+          panelBuka ? "h-full min-h-0 overflow-hidden rounded-r-[20px] max-md:hidden" : ""
+        } ${panelLebar ? "invisible [transition:visibility_0s_320ms] motion-reduce:[transition:none]" : ""}`}
       >
         <div
           className={
@@ -346,7 +376,8 @@ export function BerandaHome() {
             role={panelBuka ? "region" : undefined}
             tabIndex={panelBuka ? 0 : undefined}
           >
-            <div className="beranda-masuk px-5 pt-12 pb-10 md:px-8 md:pt-[128px]">
+            <div className="beranda-masuk" ref={isiRef}>
+            <div className="px-5 pt-12 pb-10 md:px-8 md:pt-[128px]">
             <h1 className="mx-auto max-w-[600px] text-center text-[28px] leading-[1.2] font-normal tracking-[-0.02em] text-ink">
               Selamat datang di{" "}
               <span className="italic text-[#6b963d]">Sajiola</span>
@@ -546,21 +577,30 @@ export function BerandaHome() {
               <BerandaSetup {...beranda} />
             </div>
             </div>
+            </div>
           </div>
           </div>
     </section>
+      {panelBuka ? (
+        <>
+          <div aria-hidden="true" className="w-[360px] shrink-0 max-md:hidden" />
+          {/* Tepi halaman yang mundur bersama datangnya panel. */}
+          <div
+            aria-hidden="true"
+            className={`absolute inset-y-0 right-0 z-[1] w-[380px] -translate-x-[360px] rounded-r-[20px] bg-white starting:translate-x-0 max-md:hidden ${geserPanel}`}
+          />
+        </>
+      ) : null}
       {panelTerpasang ? (
         <aside
           aria-hidden={!panelBuka}
           aria-label="Asisten Sajiola"
-          className={`asisten-bermotif relative isolate flex h-[calc(100dvh-8px)] shrink-0 flex-col overflow-hidden rounded-[20px] border border-line bg-[#e4eeda] shadow-[0_4px_20px_rgba(0,0,0,0.1)] transition-[width,flex-basis,opacity] duration-300 [transition-timing-function:cubic-bezier(0.2,0.8,0,1)] motion-reduce:transition-none ${
-            panelBuka
-              ? panelLebar
-                ? "min-w-0 flex-1 opacity-100"
-                : "w-[356px] max-w-full opacity-100"
-              : "invisible w-0 border-transparent opacity-0"
-          } ${panelBuka ? "max-md:ml-0 max-md:h-[calc(100dvh-58px)] max-md:w-auto max-md:flex-1" : ""}`}
+          className={`asisten-bermotif absolute top-0 right-0 isolate z-10 flex h-[calc(100dvh-8px)] max-w-full flex-col overflow-hidden rounded-[20px] border border-line bg-[#e4eeda] shadow-[0_4px_20px_rgba(0,0,0,0.1)] starting:translate-x-full max-md:h-[calc(100dvh-58px)] max-md:w-full ${geserPanel} ${
+            panelLebar ? "w-full" : "w-[356px]"
+          } ${panelBuka ? "" : "translate-x-full"}`}
           id="beranda-sidekick-panel"
+          inert={!panelBuka}
+          ref={panelRef}
         >
           <LatarBumbu />
         <header className="flex h-14 shrink-0 items-center justify-between gap-2 pr-2 pl-1.5">
@@ -605,7 +645,7 @@ export function BerandaHome() {
               aria-label={panelLebar ? "Sembunyikan" : "Perluas"}
               aria-pressed={panelLebar}
               className={`${tombolKepala} hover:[&>svg]:scale-[1.18]`}
-              onClick={() => setPanelLebar((sebelumnya) => !sebelumnya)}
+              onClick={ubahLebar}
               title={panelLebar ? "Kecilkan" : "Perluas"}
               type="button"
             >

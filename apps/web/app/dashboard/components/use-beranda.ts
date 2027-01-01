@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { kebijakanTampil, muatAturan } from "../../_usaha/aturan-usaha";
 import { muatLangganan, tarikDariPesanan } from "../../_usaha/langganan";
 import {
@@ -79,22 +79,12 @@ export function useBeranda() {
     return berhasil;
   }, []);
 
-  const langkah =
-    data && menuSiap && pelangganSiap
-      ? susunLangkah(
-          {
-            ...data.keadaan,
-            adaMenu: menus.length > 0,
-            adaPelanggan: customers.length > 0,
-          },
-          data.ditutup,
-        )
-      : null;
-  return {
-    isi:
-      data && langkah
-        ? { tugas: data.tugas, langkah, beres: langkah.selesai === langkah.semua }
-        : null,
-    aturTutup,
-  };
+  const adaMenu = menus.length > 0;
+  const adaPelanggan = customers.length > 0;
+  const isi = useMemo(() => {
+    if (!data || !menuSiap || !pelangganSiap) return null;
+    const langkah = susunLangkah({ ...data.keadaan, adaMenu, adaPelanggan }, data.ditutup);
+    return { tugas: data.tugas, langkah, beres: langkah.selesai === langkah.semua };
+  }, [adaMenu, adaPelanggan, data, menuSiap, pelangganSiap]);
+  return { isi, aturTutup };
 }
