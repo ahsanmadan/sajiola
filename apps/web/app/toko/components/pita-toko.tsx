@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { Rangka, Tulang } from "@/components/ui/rangka";
 import { fokus, judul, tepi } from "../../_pelanggan/gaya";
 import { LogoToko } from "../../_pelanggan/kepala";
 import { variabelWarna } from "../../_pelanggan/warna";
+import { ID_USAHA } from "../../_usaha/pengaturan-usaha";
 import {
   alamatToko,
   formatRupiah,
@@ -17,13 +19,29 @@ const sebutan = { Langganan: "langganan", "Katering Acara": "acara" };
 
 /** Satu toko di halaman daftar, memakai warna tokonya sendiri. */
 export function PitaToko({ contoh }: { contoh: Toko }) {
-  const { toko, halaman, terkunci } = useToko(contoh);
+  const { toko, halaman, terkunci, siap } = useToko(contoh);
   const { nama, logo } = halaman.kepala.atur;
   const kalimat = halaman.bagian
     .flatMap((b) => b.blok)
     .find((b) => b.jenis === "judul" && !b.sembunyi)?.atur.teks;
   const andalan = toko.katalog.find((m) => m.wakil) ?? toko.katalog[0];
   const layanan = layananTersedia(toko.katalog).map((l) => sebutan[l]);
+
+  // Toko milik dashboard menunggu isi aslinya, supaya data contoh tidak berkedip.
+  if (!siap && contoh.id === ID_USAHA) {
+    return (
+      <Rangka
+        className={`flex min-h-64 flex-col justify-center bg-[#f4f6f4] py-8 md:min-h-[clamp(18rem,26vw,25rem)] ${tepi}`}
+        label="Memuat toko"
+      >
+        <Tulang className="size-11 rounded-xl" />
+        <Tulang className="mt-4 h-[clamp(1.875rem,4.6vw,5rem)] w-3/5 max-w-[40rem] rounded-xl" />
+        <Tulang className="mt-4 h-5 w-64 max-w-full" />
+        <Tulang className="mt-3 h-4 w-48" />
+        <Tulang className="mt-5 h-12 w-32 !rounded-full" />
+      </Rangka>
+    );
+  }
 
   // Toko privat hanya dibuka lewat alamatnya, jadi tidak ikut didaftar.
   if (terkunci) return null;

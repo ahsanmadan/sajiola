@@ -39,6 +39,7 @@ import {
   type AkunDimuat,
 } from "./components/simpanan";
 import { SisaPorsi } from "./components/sisa-porsi";
+import { Rangka, Tulang } from "@/components/ui/rangka";
 
 const bagian = [
   { id: "jadwal", label: "Jadwal" },
@@ -210,9 +211,17 @@ export default function HalamanAkunPelanggan() {
                 </motion.div>
               </>
             ) : (
-              <h1 className={`${judul} text-[2.5rem]`} role="status">
-                Memuat jadwal kiriman...
-              </h1>
+              <Rangka
+                className="flex flex-1 flex-col [--tulang:rgb(11_61_46_/_0.14)]"
+                label="Memuat jadwal kiriman"
+              >
+                <Tulang className="h-[clamp(2.25rem,5.5vw,6rem)] w-4/5 max-w-[46rem] rounded-xl" />
+                <Tulang className="mt-3 h-[clamp(2.25rem,5.5vw,6rem)] w-3/5 max-w-[32rem] rounded-xl" />
+                <div className="mt-auto grid gap-2.5 pt-6">
+                  <Tulang className="h-5 w-72 max-w-full" />
+                  <Tulang className="h-5 w-52" />
+                </div>
+              </Rangka>
             )}
           </section>
 
@@ -458,7 +467,17 @@ export default function HalamanAkunPelanggan() {
                 </section>
               </div>
             </>
-          ) : null}
+          ) : (
+            <div aria-hidden="true" className={`pt-[clamp(1.5rem,3vw,3rem)] ${tepi}`}>
+              <Tulang className="h-9 w-72 max-w-full" />
+              <Tulang className="mt-4 h-4 w-96 max-w-full" />
+              <div className="mt-8 grid gap-3 lg:grid-cols-5">
+                {[0, 1, 2, 3, 4].map((k) => (
+                  <Tulang className="h-24 rounded-xl lg:h-56" key={k} />
+                ))}
+              </div>
+            </div>
+          )}
         </main>
         <Kaki>
           Akun dan jadwal ini data contoh. Perubahan hanya tersimpan di

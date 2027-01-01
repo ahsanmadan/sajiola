@@ -177,6 +177,23 @@
   animation: beranda-saran-masuk 200ms cubic-bezier(0.32, 0.72, 0, 1) both;
 }
 
+/* Kerangka saat memuat. Warnanya lewat --tulang bila latarnya bukan putih. */
+@keyframes rangka-kilau {
+  from {
+    background-position: 150% 0;
+  }
+
+  to {
+    background-position: -50% 0;
+  }
+}
+
+.rangka-tulang {
+  animation: rangka-kilau 1.6s linear infinite;
+  background: linear-gradient(100deg, transparent 35%, var(--kilau, rgb(255 255 255 / 0.55)) 50%, transparent 65%) 0 0 / 200% 100%
+    var(--tulang, #e9ece9);
+}
+
 /* Jawaban asisten yang sedang mengalir: tiap kata baru muncul halus. */
 @keyframes asisten-kata {
   from {
@@ -737,6 +754,11 @@ button:not(:disabled):active {
 
   .asisten-kata {
     animation: none;
+  }
+
+  .rangka-tulang {
+    animation: none;
+    background: var(--tulang, #e9ece9);
   }
 
   .asisten-kilau {

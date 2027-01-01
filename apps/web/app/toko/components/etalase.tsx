@@ -61,6 +61,7 @@ import { terbangKe } from "./terbang";
 import { TokoTerkunci } from "./toko-terkunci";
 import { TokoTidakAda } from "./toko-tidak-ada";
 import { TokoTutup } from "./toko-tutup";
+import { RangkaToko } from "../../_pelanggan/rangka";
 
 // Hanya dimuat di dalam editor, jadi pelanggan tidak ikut mengunduhnya.
 const AlatPratinjau = dynamic(() => import("./alat-pratinjau"));
@@ -208,7 +209,12 @@ export function Etalase({
   return (
     // Isi dari simpanan browser baru ada setelah halaman terpasang. Sampai saat
     // itu halaman disembunyikan, supaya data contoh tidak berkedip.
-    <div className={siap ? undefined : "invisible"}>
+    <div className={siap ? undefined : "invisible relative"}>
+      {siap ? null : (
+        <div className="visible absolute inset-x-0 top-0 z-10 h-dvh">
+          <RangkaToko />
+        </div>
+      )}
       <IsiToko
         halaman={pratinjau?.draf ?? terbit}
         judul={judulLain}

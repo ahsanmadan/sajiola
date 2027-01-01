@@ -75,6 +75,7 @@ import { muatKeranjang } from "../../toko/components/simpanan";
 import { TokoTerkunci } from "../../toko/components/toko-terkunci";
 import { tanggalPanjang } from "../../toko/components/toko-tutup";
 import { periksaJadwal } from "./jadwal-kirim";
+import { RangkaCheckout } from "../../_pelanggan/rangka";
 
 const ID_FORM = "form-checkout";
 
@@ -153,7 +154,7 @@ function Catatan({
 export function Checkout({ contoh }: { contoh: Toko }) {
   const { toko, halaman, terkunci, siap, buka } = useToko(contoh);
   // Keranjang dan akun ada di browser, jadi isinya menunggu halaman terpasang.
-  if (!siap) return <div className="min-h-dvh bg-white" />;
+  if (!siap) return <RangkaCheckout />;
   if (terkunci) {
     return (
       <TokoTerkunci
