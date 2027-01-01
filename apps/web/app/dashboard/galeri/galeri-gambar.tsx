@@ -16,7 +16,6 @@ import {
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AnimatePresence, LayoutGroup, motion, MotionConfig } from "motion/react";
-import Image from "next/image";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { toast } from "sonner";
 import { ikonHapus } from "@/components/ui/sonner";
@@ -33,6 +32,7 @@ import {
   type GambarGaleri,
   type Pemakaian,
 } from "./galeri";
+import { KipasGambar, type NamaLukisan } from "./kipas-gambar";
 import { siapkanGambar, useGaleri, type BentukGambar } from "./use-galeri";
 
 export interface ModePilih {
@@ -54,9 +54,13 @@ const ikonTempat = {
   Merek: PaintBoardIcon,
   "Belum dipakai": Album02Icon,
 } as const;
-/** Logo ditampilkan utuh, foto memenuhi petaknya. */
-const gayaIsi = (g: GambarGaleri) =>
-  g.pakai.some((p: Pemakaian) => p.tempat === "Merek") ? "object-contain p-[10%]" : "object-cover";
+const lukisanKosong: Record<(typeof albumGaleri)[number], NamaLukisan[]> = {
+  Menu: ["teh", "piring", "sup"],
+  "Toko online": ["pemandangan", "toko", "halaman"],
+  Merek: ["warna", "logo", "rantang"],
+  "Belum dipakai": ["sup", "pemandangan", "teh"],
+};
+const lukisanUnggah: NamaLukisan[] = ["teh", "toko", "piring", "logo", "pemandangan"];
 /** Kurang dari ini, sisa barisnya menjadi area unggah. */
 const SEDIKIT = 8;
 const TERBARU = 24;
@@ -252,14 +256,17 @@ export function Galeri({ pilih }: { pilih?: ModePilih }) {
       <Tulang className="size-full rounded-[14px]" />
     </li>
   ));
-  const tombolUnggah = (teks: string) => (
+  const areaUnggah = (
     <button
-      className={`grid size-full min-h-24 cursor-pointer place-content-center justify-items-center gap-1.5 rounded-[14px] bg-[#f5f5f5] px-3 text-center text-[13px] font-medium text-[#4a4a4a] transition-colors hover:bg-[#ebebeb] hover:text-ink motion-reduce:transition-none ${gayaFokus}`}
+      className={`group/kipas grid size-full cursor-pointer place-content-center justify-items-center gap-1.5 overflow-hidden rounded-[14px] bg-[#f5f5f5] text-center text-[13px] font-medium text-[#4a4a4a] transition-colors hover:bg-[#f0f0f0] hover:text-ink motion-reduce:transition-none ${gayaFokus}`}
       onClick={() => masukan.current?.click()}
       type="button"
     >
-      <HugeiconsIcon aria-hidden="true" icon={ImageUploadIcon} size={24} strokeWidth={1.5} />
-      {teks}
+      <KipasGambar className="mb-5 hidden w-[84px] @sm:block @xl:w-[112px]" isi={lukisanUnggah} />
+      <span className="grid justify-items-center gap-1.5 px-2 @sm:flex @sm:items-center">
+        <HugeiconsIcon aria-hidden="true" icon={ImageUploadIcon} size={20} strokeWidth={1.5} />
+        Tambah gambar
+      </span>
     </button>
   );
 
@@ -313,10 +320,10 @@ export function Galeri({ pilih }: { pilih?: ModePilih }) {
           </AnimatePresence>
           {sedikit ? (
             <li
-              className="col-[span_var(--sempit)] @2xl:col-[span_var(--lebar)]"
+              className="@container/unggah col-[span_var(--sempit)] @2xl:col-[span_var(--lebar)]"
               style={{ "--sempit": sisa(3), "--lebar": sisa(pilih ? 6 : 4) } as CSSProperties}
             >
-              {tombolUnggah("Tambah gambar")}
+              {areaUnggah}
             </li>
           ) : null}
         </ul>
@@ -596,6 +603,77 @@ export function Galeri({ pilih }: { pilih?: ModePilih }) {
   );
 }
 
+const alas = new Map<string, string | null>();
+
+/** Alas lembut dari warna gambarnya sendiri, atau `null` bila gambarnya tidak tembus pandang. */
+function warnaAlas(gambar: HTMLImageElement) {
+  const kanvas = document.createElement("canvas");
+  kanvas.width = kanvas.height = 24;
+  const kuas = kanvas.getContext("2d", { willReadFrequently: true });
+  if (!kuas) return null;
+  kuas.drawImage(gambar, 0, 0, 24, 24);
+  const titik = kuas.getImageData(0, 0, 24, 24).data;
+  const jumlah = [0, 0, 0];
+  let padat = 0;
+  for (let i = 0; i < titik.length; i += 4) {
+    if (titik[i + 3]! < 128) continue;
+    padat += 1;
+    for (let w = 0; w < 3; w += 1) jumlah[w]! += titik[i + w]!;
+  }
+  if (padat === 0 || padat > 24 * 24 * 0.94) return null;
+  const rata = jumlah.map((x) => x / padat);
+  // Logo putih tidak terlihat di atas alas terang.
+  if (Math.min(...rata) > 215) return "#3f4641";
+  return `rgb(${rata.map((x) => Math.round(255 - (255 - x) * 0.17)).join(" ")})`;
+}
+
+/** Gambar yang memenuhi petaknya. Logo dan gambar tembus pandang tampil utuh di atas alasnya. */
+function IsiGambar({
+  g,
+  sizes,
+  alt = "",
+  className = "",
+  pas = false,
+  onRasio,
+}: {
+  g: GambarGaleri;
+  sizes: string;
+  alt?: string;
+  className?: string;
+  /** Petaknya sudah seukuran gambar. */
+  pas?: boolean;
+  onRasio?: (rasio: number) => void;
+}) {
+  const [warna, setWarna] = useState(() => alas.get(g.src) ?? null);
+  const utuh = !pas && (warna !== null || g.pakai.some((p: Pemakaian) => p.tempat === "Merek"));
+  return (
+    <span
+      className="absolute inset-0 transition-colors duration-300 motion-reduce:transition-none"
+      style={{ backgroundColor: warna ?? undefined }}
+    >
+      <GambarToko
+        alt={alt}
+        className={`${className} ${utuh ? "object-contain p-[10%]" : "object-cover"}`}
+        fill
+        onLoad={({ currentTarget: e }) => {
+          onRasio?.(e.naturalWidth / e.naturalHeight);
+          if (!alas.has(g.src)) {
+            try {
+              alas.set(g.src, warnaAlas(e));
+            } catch {
+              // Gambar dari situs lain tidak boleh dibaca warnanya.
+              alas.set(g.src, null);
+            }
+          }
+          setWarna(alas.get(g.src) ?? null);
+        }}
+        sizes={sizes}
+        src={g.src}
+      />
+    </span>
+  );
+}
+
 function Ubin({
   g,
   i,
@@ -659,13 +737,11 @@ function Ubin({
         onClick={onTekan}
         type="button"
       >
-        <GambarToko
-          alt=""
-          className={`transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/ubin:scale-[1.035] motion-reduce:transition-none ${gayaIsi(g)}`}
-          fill
-          onLoad={({ currentTarget: e }) => onRasio(e.naturalWidth / e.naturalHeight)}
+        <IsiGambar
+          className="transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/ubin:scale-[1.035] motion-reduce:transition-none"
+          g={g}
+          onRasio={onRasio}
           sizes="200px"
-          src={g.src}
         />
         <span
           className={`pointer-events-none absolute inset-0 rounded-[14px] transition-shadow duration-200 motion-reduce:transition-none ${
@@ -722,21 +798,42 @@ function TumpukanAlbum({
   onBuka: () => void;
 }) {
   const atas = gambar.slice(0, 3).reverse();
+  const keterangan = (
+    <span className="flex items-center gap-2 px-[9%]">
+      <HugeiconsIcon
+        aria-hidden="true"
+        className="hidden shrink-0 text-[#4a4a4a] @2xl:block"
+        icon={ikonTempat[nama]}
+        size={18}
+        strokeWidth={1.5}
+      />
+      <span className="min-w-0 truncate text-sm leading-5 font-semibold text-ink">{nama}</span>
+      <span className="ml-auto shrink-0 text-[13px] leading-5 text-muted tabular-nums">
+        {gambar.length}<span className="sr-only"> gambar</span>
+      </span>
+    </span>
+  );
+  if (atas.length === 0) {
+    return (
+      <div className="group/kipas" data-album={nama}>
+        <span className="relative mb-2.5 block aspect-[1.08] @6xl:aspect-[1.3]">
+          <span className="absolute inset-x-[9%] top-[11%] bottom-[3%] grid place-items-center overflow-hidden rounded-2xl bg-[#f5f5f5]">
+            <KipasGambar className="block w-[38%] @6xl:w-[33%]" isi={lukisanKosong[nama]} />
+          </span>
+        </span>
+        {keterangan}
+      </div>
+    );
+  }
   return (
     <motion.button
-      className={`block w-full rounded-2xl text-left enabled:cursor-pointer ${gayaFokus}`}
+      className={`block w-full cursor-pointer rounded-2xl text-left ${gayaFokus}`}
       data-album={nama}
-      disabled={gambar.length === 0}
       onClick={onBuka}
       type="button"
       whileHover="sebar"
     >
       <span className="relative mb-2.5 block aspect-[1.08] @6xl:aspect-[1.3]">
-        {atas.length === 0 ? (
-          <span className="absolute inset-x-[9%] top-[11%] bottom-[3%] grid place-items-center rounded-2xl bg-[#f5f5f5] text-[#a3a3a3]">
-            <HugeiconsIcon aria-hidden="true" icon={ikonTempat[nama]} size={30} strokeWidth={1.4} />
-          </span>
-        ) : null}
         {atas.map((g, j) => {
           const n = [-1, 1, 0][j + 3 - atas.length]!;
           const pertama = !sudah.has(g.src);
@@ -751,15 +848,12 @@ function TumpukanAlbum({
               transition={{ ...pegas, layout: luncur }}
               variants={{ sebar: { rotate: n * 9, x: n * 18, y: n * -9 } }}
             >
-              <GambarToko alt="" className={gayaIsi(g)} fill sizes="280px" src={g.src} />
+              <IsiGambar g={g} sizes="280px" />
             </motion.span>
           );
         })}
       </span>
-      <span className="block px-[9%] text-sm leading-5 font-semibold text-ink">{nama}</span>
-      <span className="block px-[9%] text-[13px] leading-5 text-muted tabular-nums">
-        {gambar.length ? `${gambar.length} gambar` : "Belum ada"}
-      </span>
+      {keterangan}
     </motion.button>
   );
 }
@@ -816,7 +910,7 @@ function LihatGambar({
                     width: `min(100%, calc(var(--tinggi) * ${rasio.get(gambar.src) ?? 1}))`,
                   }}
                 >
-                  <GambarToko alt={gambar.nama} className="object-cover" fill sizes="900px" src={gambar.src} />
+                  <IsiGambar alt={gambar.nama} g={gambar} pas sizes="900px" />
                 </motion.div>
                 <button
                   aria-label="Gambar sebelumnya"
@@ -914,45 +1008,19 @@ function NamaGambar({
   );
 }
 
-const contohKosong = [
-  { src: "/assets/beranda-v2/menu-rantang.png", miring: -11, naik: 8, penuh: false },
-  { src: "/assets/toko/menu-ayam-madu.webp", miring: 0, naik: -6, penuh: true },
-  { src: "/assets/menu-demo/donat.png", miring: 11, naik: 8, penuh: false },
-];
-
 function GaleriKosong({ onUnggah }: { onUnggah: () => void }) {
   return (
     <button
-      className={`group/kosong grid min-h-[360px] flex-1 cursor-pointer place-content-center justify-items-center rounded-[22px] bg-[#f5f5f5] px-6 py-10 text-center transition-colors hover:bg-[#efefef] motion-reduce:transition-none ${gayaFokus}`}
+      className={`group/kipas grid min-h-[360px] flex-1 cursor-pointer place-content-center justify-items-center rounded-[22px] bg-[#f5f5f5] px-6 py-10 text-center transition-colors hover:bg-[#efefef] motion-reduce:transition-none ${gayaFokus}`}
       onClick={onUnggah}
       type="button"
     >
-      <span aria-hidden="true" className="mb-6 flex justify-center">
-        {contohKosong.map((c, i) => (
-          <motion.span
-            animate={{ opacity: 1, rotate: c.miring, scale: 1, y: c.naik }}
-            className={`-mx-3 block h-[124px] w-[104px] rounded-2xl bg-white p-2 shadow-[0_8px_24px_rgba(0,0,0,0.1)] ${i === 1 ? "z-10" : ""}`}
-            initial={{ opacity: 0, rotate: 0, scale: 0.7, y: 60 }}
-            key={c.src}
-            transition={{ type: "spring", stiffness: 240, damping: 18, delay: 0.08 + i * 0.09 }}
-          >
-            <span className="grid size-full place-items-center overflow-hidden rounded-[10px] bg-[#f1f1f1]">
-              <Image
-                alt=""
-                className={c.penuh ? "size-full object-cover" : "size-[84%] object-contain"}
-                height={160}
-                src={c.src}
-                width={160}
-              />
-            </span>
-          </motion.span>
-        ))}
-      </span>
+      <KipasGambar className="mb-9 block w-[92px] md:w-[136px]" isi={lukisanUnggah} />
       <strong className="text-lg leading-7 font-semibold text-ink">Galeri masih kosong</strong>
       <span className="mt-0.5 max-w-[38ch] text-sm leading-5 text-balance text-[#4a4a4a]">
         Foto menu, spanduk, dan logo cukup diunggah sekali.
       </span>
-      <span className="mt-5 inline-flex h-9 items-center gap-1.5 rounded-full bg-[#101010] px-4.5 text-[13px] font-medium text-white transition-colors group-hover/kosong:bg-[#303030] max-md:h-11 motion-reduce:transition-none">
+      <span className="mt-5 inline-flex h-9 items-center gap-1.5 rounded-full bg-[#101010] px-4.5 text-[13px] font-medium text-white transition-colors group-hover/kipas:bg-[#303030] max-md:h-11 motion-reduce:transition-none">
         <HugeiconsIcon aria-hidden="true" icon={ImageUploadIcon} size={18} strokeWidth={1.6} />
         Unggah gambar
       </span>
