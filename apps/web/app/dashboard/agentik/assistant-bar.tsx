@@ -111,7 +111,7 @@ export function AssistantBar({
 
   if (mobile) {
     return (
-      <section aria-label="Asisten Sajiola" className="sticky bottom-3 z-30 mt-auto flex justify-end pt-6">
+      <section aria-label="Asisten Sajiola" className="sticky bottom-[calc(0.75rem+var(--nav-ponsel))] z-30 mt-auto flex justify-end pt-6">
         <BottomSheet
           onOpenChange={setOpen}
           open={open}
@@ -129,7 +129,7 @@ export function AssistantBar({
   return (
     <section
       aria-label="Asisten Sajiola"
-      className="pointer-events-none sticky bottom-3 z-30 mx-auto mt-auto w-full max-w-[640px] pt-6"
+      className="pointer-events-none sticky bottom-[calc(0.75rem+var(--nav-ponsel))] z-30 mx-auto mt-auto w-full max-w-[640px] pt-6"
       onKeyDown={(event) => {
         if (event.key === "Escape" && open) collapse();
       }}

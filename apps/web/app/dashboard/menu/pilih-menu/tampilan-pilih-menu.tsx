@@ -78,7 +78,7 @@ export function TampilanPilihMenu({
 }) {
   return (
     <div
-      className={`flex min-h-[calc(100dvh-3.5rem)] flex-col px-5 pb-8 transition-[opacity,translate] ease-[cubic-bezier(0.2,0.8,0,1)] sm:px-4 md:min-h-[calc(100dvh-0.5rem)] motion-reduce:transition-none ${
+      className={`flex min-h-[calc(100dvh-3.5rem-var(--nav-ponsel,0px))] flex-col px-5 pb-8 transition-[opacity,translate] ease-[cubic-bezier(0.2,0.8,0,1)] sm:px-4 md:min-h-[calc(100dvh-0.5rem)] motion-reduce:transition-none ${
         keluar ? "translate-y-4 opacity-0 duration-[160ms]"
           : "duration-[280ms] starting:translate-y-6 starting:opacity-0"
       }`}
@@ -225,7 +225,7 @@ export function TampilanPilihMenu({
       )}
 
       {ringkasan ? (
-        <div className="sticky bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] z-20 mx-auto mt-auto flex max-w-full w-max items-center gap-3 rounded-full bg-[#101010] py-1.5 pr-1.5 pl-4 text-white shadow-[0_12px_32px_rgba(0,0,0,0.3)] transition-[opacity,translate] duration-200 ease-[cubic-bezier(0.2,0.8,0,1)] starting:translate-y-4 starting:opacity-0 max-md:gap-2.5 max-md:pl-3.5 motion-reduce:transition-none">
+        <div className="sticky bottom-[calc(1rem+var(--nav-ponsel,0px))] z-20 mx-auto mt-auto flex max-w-full w-max items-center gap-3 rounded-full bg-[#101010] py-1.5 pr-1.5 pl-4 text-white shadow-[0_12px_32px_rgba(0,0,0,0.3)] transition-[opacity,translate] duration-200 ease-[cubic-bezier(0.2,0.8,0,1)] starting:translate-y-4 starting:opacity-0 max-md:gap-2.5 max-md:pl-3.5 motion-reduce:transition-none">
           <span className="flex shrink-0 items-center max-[359px]:hidden">
             {dipilih.slice(0, 4).map(({ id, menu }) => (
               <span

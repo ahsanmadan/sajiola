@@ -653,7 +653,7 @@ export function Galeri({ pilih }: { pilih?: ModePilih }) {
     <MotionConfig reducedMotion="user" transition={luncur}>
         <div
           className={`relative flex flex-col ${
-            pilih ? "min-h-0 flex-1" : "min-h-[calc(100dvh-57px)] px-5 pt-4 md:min-h-[calc(100dvh-8px)] sm:px-6"
+            pilih ? "min-h-0 flex-1" : "min-h-[calc(100dvh-56px-var(--nav-ponsel))] px-5 pt-4 md:min-h-[calc(100dvh-8px)] sm:px-6"
           }`}
           onDragLeave={(e) => {
             if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setSeret(false);
@@ -851,7 +851,7 @@ export function Galeri({ pilih }: { pilih?: ModePilih }) {
               <motion.div
                 animate={{ opacity: 1, y: 0 }}
                 className={`pointer-events-none z-20 flex justify-center ${
-                  pilih ? "absolute inset-x-0 bottom-5" : "sticky bottom-5"
+                  pilih ? "absolute inset-x-0 bottom-5" : "sticky bottom-[calc(1.25rem+var(--nav-ponsel))]"
                 }`}
                 exit={{ opacity: 0, y: 20, transition: { duration: 0.16 } }}
                 initial={{ opacity: 0, y: 26 }}

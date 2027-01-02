@@ -35,6 +35,7 @@ import {
 } from "../../_usaha/pengaturan-usaha";
 import { useNotifikasi } from "../notifikasi/use-notifikasi";
 import { AgentikIcon } from "./agentik-icon";
+import { LencanaBelumDibaca, NavPonsel } from "./nav-ponsel";
 import { useSorotMenu } from "./sorot-menu";
 import { TokoOnlineIcon } from "./toko-online-icon";
 
@@ -82,24 +83,6 @@ function TooltipHint({
         <TooltipShortcut className={keyCap} shortcut="b" />
       </span>
     </TooltipContent>
-  );
-}
-
-function LencanaBelumDibaca({
-  jumlah,
-  className,
-}: {
-  jumlah: number;
-  className: string;
-}) {
-  if (jumlah === 0) return null;
-  return (
-    <span
-      className={`grid h-4 min-w-4 shrink-0 place-items-center rounded-full bg-[#cdee7f] px-1 text-[10px] leading-none font-semibold text-[#17231b] tabular-nums ${className}`}
-    >
-      <span aria-hidden="true">{jumlah > 9 ? "9+" : jumlah}</span>
-      <span className="sr-only">{jumlah} notifikasi belum dibaca</span>
-    </span>
   );
 }
 
@@ -261,8 +244,12 @@ export function DashboardSidebar({ current }: { current: string }) {
 
   return (
     <>
-      <header className="flex items-center justify-between bg-[#0a0a0a] px-4 py-3 md:hidden">
-        <Link aria-label="Sajiola" className={`inline-flex ${focusRing}`} href="/dashboard">
+      <header className="flex h-14 items-center justify-between bg-[#0a0a0a] pr-2 pl-3 md:hidden">
+        <Link
+          aria-label="Sajiola"
+          className={`inline-flex size-11 items-center justify-center rounded-full ${focusRing}`}
+          href="/dashboard"
+        >
           <Image
             alt=""
             className="block h-auto w-8"
@@ -271,36 +258,22 @@ export function DashboardSidebar({ current }: { current: string }) {
             width={1024}
           />
         </Link>
-        <div className="flex">
-          <Link
-            className={`relative rounded-lg p-2 text-white/70 hover:bg-white/[0.08] hover:text-white ${focusRing}`}
-            href="/dashboard/notifikasi"
-          >
-            <HugeiconsIcon
-              aria-hidden="true"
-              color="currentColor"
-              icon={Notification03Icon}
-              size={18}
-              strokeWidth={1.5}
-            />
-            <span className="sr-only">Notifikasi</span>
-            <LencanaBelumDibaca className="absolute top-0.5 right-0" jumlah={jumlahBelum} />
-          </Link>
-          <Link
-            aria-label="Pengaturan"
-            className={`rounded-lg p-2 text-white/70 hover:bg-white/[0.08] hover:text-white ${focusRing}`}
-            href="/dashboard/pengaturan"
-          >
-            <HugeiconsIcon
-              aria-hidden="true"
-              color="currentColor"
-              icon={Settings01Icon}
-              size={18}
-              strokeWidth={1.5}
-            />
-          </Link>
-        </div>
+        <Link
+          className={`relative grid size-11 place-items-center rounded-full text-white/80 hover:bg-white/[0.08] hover:text-white ${focusRing}`}
+          href="/dashboard/notifikasi"
+        >
+          <HugeiconsIcon
+            aria-hidden="true"
+            color="currentColor"
+            icon={Notification03Icon}
+            size={22}
+            strokeWidth={1.5}
+          />
+          <span className="sr-only">Notifikasi</span>
+          <LencanaBelumDibaca className="absolute top-1 right-0.5" jumlah={jumlahBelum} />
+        </Link>
       </header>
+      <NavPonsel current={current} jumlahBelum={jumlahBelum} />
 
       <Container
         className="sticky top-0 hidden h-dvh w-60 flex-col group-data-[collapsible=icon]:w-[3.75rem] md:flex overflow-hidden whitespace-nowrap transition-[width] duration-[250ms] ease-[cubic-bezier(0.2,0.8,0,1)] motion-reduce:transition-none"

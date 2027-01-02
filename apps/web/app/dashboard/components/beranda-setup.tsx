@@ -572,7 +572,7 @@ function PilLangkah({
 
   return (
     <div
-      className={`pointer-events-none sticky bottom-5 z-10 mt-6 flex max-md:bottom-4 ${ciut ? "justify-end" : "justify-center"}`}
+      className={`pointer-events-none sticky bottom-5 z-10 mt-6 flex max-md:bottom-[calc(1rem+var(--nav-ponsel))] ${ciut ? "justify-end" : "justify-center"}`}
     >
       <AnimatePresence initial={false} mode="popLayout">
         {ciut ? (

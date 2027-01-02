@@ -124,7 +124,7 @@ export function AgenticDashboard({ developmentMode }: { developmentMode: boolean
   const slideCustom: SlideCustom = { direction, time: reduceMotion ? 0 : 1 };
 
   return (
-    <div className="flex min-h-[calc(100dvh-0.5rem)] flex-col px-5 py-4 sm:px-6 sm:pb-5">
+    <div className="flex min-h-[calc(100dvh-0.5rem)] max-md:min-h-[calc(100dvh-56px-var(--nav-ponsel))] flex-col px-5 py-4 sm:px-6 sm:pb-5">
       <header className="kepala-lekat flex min-h-7 items-center">
         <DashboardPageHeading icon={<AgentikIcon aria-hidden="true" size={20} />} title="Agentik" />
       </header>

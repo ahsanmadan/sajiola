@@ -92,13 +92,13 @@ export function DashboardShell({
   }, []);
 
   useLayoutEffect(() => {
-    // Isian yang difokus lewat Tab tidak boleh bersembunyi di balik kepala yang menempel.
+    // Isian yang difokus lewat Tab tidak boleh bersembunyi di balik kepala atau navigasi ponsel.
     const gulirHp = document.documentElement.classList;
     document.body.dataset.dashboard = "";
-    gulirHp.add("scroll-pt-16");
+    gulirHp.add("scroll-pt-16", "max-md:scroll-pb-24");
     return () => {
       delete document.body.dataset.dashboard;
-      gulirHp.remove("scroll-pt-16");
+      gulirHp.remove("scroll-pt-16", "max-md:scroll-pb-24");
     };
   }, []);
 
@@ -141,7 +141,7 @@ export function DashboardShell({
 
   return (
     <SidebarProvider
-      className="sajiola-scroll-theme group isolate flex min-h-dvh flex-col bg-[#0a0a0a] transition-[padding-top] duration-[460ms] ease-[cubic-bezier(0.22,1,0.36,1)] md:h-dvh md:flex-row md:overflow-hidden motion-reduce:transition-none [body:has([data-view-as])_&]:pt-13"
+      className="sajiola-scroll-theme group isolate flex min-h-dvh [--nav-ponsel:calc(5.5rem+env(safe-area-inset-bottom,0px))] md:[--nav-ponsel:0px] flex-col bg-[#0a0a0a] transition-[padding-top] duration-[460ms] ease-[cubic-bezier(0.22,1,0.36,1)] md:h-dvh md:flex-row md:overflow-hidden motion-reduce:transition-none [body:has([data-view-as])_&]:pt-13"
       data-collapsible={terbuka ? "" : "icon"}
       onOpenChange={diPengaturan ? setBukaDiPengaturan : setOpen}
       open={terbuka}
@@ -166,7 +166,7 @@ export function DashboardShell({
         />
       ) : null}
       <main
-        className="relative min-w-0 flex-1 scroll-pt-16 bg-white md:mb-1 md:ml-1 md:mr-1 md:mt-1 md:min-h-0 md:overflow-y-auto md:scroll-smooth md:rounded-2xl"
+        className="relative min-w-0 flex-1 scroll-pt-16 bg-white pb-(--nav-ponsel) md:mb-1 md:ml-1 md:mr-1 md:mt-1 md:min-h-0 md:overflow-y-auto md:scroll-smooth md:rounded-2xl"
         ref={mainRef}
       >
         {/* Tempat bilah simpan, supaya di tengah area kerja dan ikut bergeser dengan sidebar. */}

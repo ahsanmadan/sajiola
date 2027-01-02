@@ -350,7 +350,7 @@ export function BerandaHome() {
     <div
       className={`relative flex w-full items-stretch ${panelTerpasang ? "overflow-hidden" : ""} ${
         panelBuka
-          ? "h-[calc(100dvh-8px)] min-h-0 bg-[#0a0a0a] max-md:h-[calc(100dvh-58px)]"
+          ? "h-[calc(100dvh-8px)] min-h-0 bg-[#0a0a0a] max-md:h-[calc(100dvh-56px-var(--nav-ponsel))]"
           : "min-h-[calc(100dvh-8px)] bg-white"
       }`}
     >
@@ -595,7 +595,7 @@ export function BerandaHome() {
         <aside
           aria-hidden={!panelBuka}
           aria-label="Asisten Sajiola"
-          className={`asisten-bermotif absolute top-0 right-0 isolate z-10 flex h-[calc(100dvh-8px)] max-w-full flex-col overflow-hidden rounded-[20px] border border-line bg-[#e4eeda] shadow-[0_4px_20px_rgba(0,0,0,0.1)] starting:translate-x-full max-md:h-[calc(100dvh-58px)] max-md:w-full ${geserPanel} ${
+          className={`asisten-bermotif absolute top-0 right-0 isolate z-10 flex h-[calc(100dvh-8px)] max-w-full flex-col overflow-hidden rounded-[20px] border border-line bg-[#e4eeda] shadow-[0_4px_20px_rgba(0,0,0,0.1)] starting:translate-x-full max-md:h-[calc(100dvh-56px-var(--nav-ponsel))] max-md:w-full ${geserPanel} ${
             panelLebar ? "w-full" : "w-[356px]"
           } ${panelBuka ? "" : "translate-x-full"}`}
           id="beranda-sidekick-panel"
