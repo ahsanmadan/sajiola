@@ -291,17 +291,37 @@ export const namaMenu = (
   paket.nama;
 
 /** Yang dimasak dan dikirim pada satu tanggal. */
-export function ringkasHari(
+export const ringkasHari = (
   data: DataLangganan,
   tanggal: string,
   kini: Date,
+): RingkasanHari => ringkasBeberapaHari(data, [tanggal], kini)[0]!;
+
+/** Sama dengan `ringkasHari` per tanggal, tetapi jadwalnya cukup disusun sekali. */
+export function ringkasBeberapaHari(
+  data: DataLangganan,
+  tanggal: string[],
+  kini: Date,
+): RingkasanHari[] {
+  const akhir = tanggal.reduce((a, b) => (a > b ? a : b), "");
+  const perHari = new Map<string, KirimanHari[]>(tanggal.map((t) => [t, []]));
+  for (const langganan of data.langganan) {
+    for (const jadwal of jadwalLangganan(langganan, data.batas, akhir, kini)) {
+      const hari = perHari.get(jadwal.tanggal);
+      if (!hari) continue;
+      const menu = namaMenu(data.menu, langganan.paket, jadwal.tanggal);
+      hari.push({ langganan, jadwal, menu });
+    }
+  }
+  return tanggal.map((t) => ringkasKiriman(data, t, kini, perHari.get(t)!));
+}
+
+function ringkasKiriman(
+  data: DataLangganan,
+  tanggal: string,
+  kini: Date,
+  semua: KirimanHari[],
 ): RingkasanHari {
-  const semua = data.langganan.flatMap((langganan) => {
-    const jadwal = jadwalPada(langganan, data.batas, tanggal, kini);
-    return jadwal
-      ? [{ langganan, jadwal, menu: namaMenu(data.menu, langganan.paket, tanggal) }]
-      : [];
-  });
   const kiriman = semua
     .filter((k) => k.jadwal.keadaan === "kirim")
     .sort(

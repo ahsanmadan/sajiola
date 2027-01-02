@@ -2,7 +2,7 @@
 // Pembayaran belum tersedia, jadi "nilai pesanan" bukan uang masuk.
 import {
   geserTanggal,
-  ringkasHari,
+  ringkasBeberapaHari,
   tanggalIso,
   type DataLangganan,
 } from "./langganan";
@@ -273,6 +273,9 @@ export interface PorsiHari {
   menu: string | null;
 }
 
+const tanggalMulai = (kini: Date, hari: number) =>
+  Array.from({ length: hari }, (_, i) => geserTanggal(tanggalIso(kini), i));
+
 /** Porsi yang harus dimasak mulai hari ini. */
 export function porsiMendatang(
   pesanan: Pesanan[],
@@ -280,9 +283,9 @@ export function porsiMendatang(
   kini: Date,
   hari = 7,
 ): PorsiHari[] {
-  return Array.from({ length: hari }, (_, i) => {
-    const tanggal = geserTanggal(tanggalIso(kini), i);
-    const { porsi, dapur } = ringkasHari(data, tanggal, kini);
+  const semua = tanggalMulai(kini, hari);
+  return ringkasBeberapaHari(data, semua, kini).map(({ porsi, dapur }, i) => {
+    const tanggal = semua[i]!;
     const perMenu = new Map(dapur.map((d) => [d.menu, d.porsi]));
     let acara = 0;
     for (const p of pesanan) {
@@ -316,8 +319,9 @@ export function kebutuhanPorsi(
   kini: Date,
   hari = 7,
 ): { tanggal: string; menu: KebutuhanMenu[] }[] {
-  return Array.from({ length: hari }, (_, i) => {
-    const tanggal = geserTanggal(tanggalIso(kini), i);
+  const semua = tanggalMulai(kini, hari);
+  return ringkasBeberapaHari(data, semua, kini).map(({ kiriman }, i) => {
+    const tanggal = semua[i]!;
     const menu = new Map<string, KebutuhanMenu>();
     const tambah = (menuId: string, nama: string, porsi: number) => {
       const kunci = menuId || nama;
@@ -325,7 +329,7 @@ export function kebutuhanPorsi(
       if (ada) ada.porsi += porsi;
       else menu.set(kunci, { menuId, nama, porsi });
     };
-    for (const k of ringkasHari(data, tanggal, kini).kiriman) {
+    for (const k of kiriman) {
       if (k.jadwal.catatan) continue;
       const { menuId, nama } = k.langganan.paket;
       tambah(k.menu === nama ? menuId : "", k.menu, k.jadwal.porsi);

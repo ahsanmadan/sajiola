@@ -16,6 +16,7 @@ import {
   muatLangganan,
   perkiraanHabis,
   perluDicek,
+  ringkasBeberapaHari,
   ringkasHari,
   sisaJatah,
   statusLangganan,
@@ -227,6 +228,31 @@ const pesanan = (ubah = {}) => ({
   dp: null,
   alasan: "",
   ...ubah,
+});
+
+test("ringkasan beberapa hari sama dengan jadwal tiap harinya", () => {
+  const a = buat();
+  buat({ jatah: 3 }, { mulai: "2027-01-06", hari: [3, 4, 5, 6], porsi: 2 });
+  buat({ paket: { menuId: "b", nama: "Ikan" } }, { jam: "08:00" });
+  const kini = jam("2027-01-06", "20:00");
+  berhasil(tandaiKirim(U, [a], "2027-01-06", { status: "Terkirim" }, kini));
+  berhasil(aturTanggal(U, a, "2027-01-08", 3, kini));
+  const data = muatLangganan(U);
+  // Termasuk hari sebelum mulai, akhir pekan, dan urutan yang tidak berurutan.
+  const tanggal = ["2027-01-08", "2027-01-03", "2027-01-06", "2027-01-07", "2027-01-09", "2027-01-20"];
+  const hasil = ringkasBeberapaHari(data, tanggal, kini);
+  for (const [i, t] of tanggal.entries()) {
+    const harusnya = data.langganan.flatMap((l) =>
+      jadwalLangganan(l, data.batas, t, kini).filter(
+        (j) => j.tanggal === t && j.keadaan === "kirim",
+      ),
+    );
+    assert.equal(hasil[i].kiriman.length, harusnya.length, t);
+    assert.equal(hasil[i].porsi, harusnya.reduce((n, j) => n + j.porsi, 0), t);
+    assert.deepEqual(hasil[i], ringkasHari(data, t, kini));
+  }
+  assert.ok(hasil[0].porsi > 3 && hasil[1].porsi === 0);
+  assert.deepEqual(ringkasBeberapaHari(data, [], kini), []);
 });
 
 test("pesanan langganan yang diterima ditarik sekali dan menunggu jadwal", () => {
