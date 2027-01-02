@@ -200,6 +200,41 @@
   }
 }
 
+/* Sorotan menu samping, digerakkan useSorotMenu. Selalu hanya satu menu yang menyala:
+   latar menu aktif padam selama sorotan ada di menu lain. */
+.sorot-menu {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  border-radius: 0.75rem;
+  background-color: #1f1f1f;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 140ms cubic-bezier(0.2, 0.8, 0, 1),
+    opacity 100ms ease-out;
+}
+
+.sorot-menu[data-tampil] {
+  opacity: 1;
+}
+
+.sorot-aktif {
+  transition: opacity 100ms ease-out;
+}
+
+[data-menyorot] .sorot-aktif {
+  /* Motion menulis opacity langsung di elemen Toko online. */
+  opacity: 0 !important;
+}
+
+/* Kursor di tempat kosong: tulisan menu terakhir ikut tetap menyala. */
+[data-disorot],
+[data-disorot] > a {
+  color: #fff;
+}
+
 /* Halaman dashboard yang baru ditekan. */
 .geser-halaman {
   animation: halaman-geser 180ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -1107,6 +1142,11 @@ button:not(:disabled):active {
   .geser-halaman,
   .masuk-halaman {
     animation: none;
+  }
+
+  .sorot-menu,
+  .sorot-aktif {
+    transition: none;
   }
 
   .asisten-kata {

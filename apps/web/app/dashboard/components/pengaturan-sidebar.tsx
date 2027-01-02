@@ -30,6 +30,7 @@ import { domainGratis } from "../../_usaha/pengaturan-usaha";
 import { LogoUsaha } from "../pengaturan/components/logo-usaha";
 import { useUsaha } from "../pengaturan/components/use-draf";
 import { Tulang } from "./rangka";
+import { useSorotMenu } from "./sorot-menu";
 
 const menuPengaturan: {
   href: string;
@@ -116,6 +117,7 @@ export function PengaturanSidebar({
   animasiMasuk?: boolean;
 }) {
   const { halaman: pathname } = useHalaman();
+  const { sorotan, wadah } = useSorotMenu(pathname);
   const usaha = useUsaha();
   const [kata, setKata] = useState("");
   const dicari = kata.trim().toLowerCase();
@@ -233,9 +235,11 @@ export function PengaturanSidebar({
         </div>
 
         <nav
+          {...wadah}
           aria-label="Menu pengaturan"
-          className="flex-1 overflow-y-auto px-3.5 pt-3"
+          className="relative isolate flex-1 overflow-y-auto px-3.5 pt-3"
         >
+          {sorotan}
           <ul className="flex flex-col gap-0.5 pb-3">
             {cocok.map((item, urutan) => {
               const aktif = pathname === item.href;
@@ -244,16 +248,23 @@ export function PengaturanSidebar({
                 <li key={item.href} {...baris(urutan + 2)}>
                   <Link
                     aria-current={aktif ? "page" : undefined}
-                    className={`group/item flex min-h-7 w-full items-center gap-1.5 rounded-[13px] px-1.5 py-1 text-left text-[13px] leading-5 tracking-[-0.01em] no-underline transition-colors ${focusRing} ${
+                    className={`group/item relative isolate flex min-h-7 w-full items-center gap-1.5 rounded-[13px] px-1.5 py-1 text-left text-[13px] leading-5 tracking-[-0.01em] no-underline ${focusRing} ${
                       aktif
-                        ? "bg-[#222222] font-medium text-[#fcfcfc]"
-                        : "font-[450] text-[#dcdcdc] hover:bg-[#1a1a1a] hover:text-[#fcfcfc]"
+                        ? "font-medium text-[#fcfcfc]"
+                        : "font-[450] text-[#dcdcdc] hover:text-[#fcfcfc]"
                     }`}
+                    data-sorot=""
                     href={item.href}
                   >
+                    {aktif ? (
+                      <span
+                        aria-hidden="true"
+                        className="sorot-aktif absolute inset-0 -z-10 rounded-[13px] bg-[#222222]"
+                      />
+                    ) : null}
                     <HugeiconsIcon
                       aria-hidden="true"
-                      className={`shrink-0 transition-[color,opacity] duration-150 ease-[cubic-bezier(0.25,0.1,0.25,1)] ${
+                      className={`shrink-0 ${
                         aktif
                           ? "text-[#fcfcfc] opacity-100"
                           : "text-[#8c8c8c] opacity-90 group-hover/item:text-[#dcdcdc] group-hover/item:opacity-100 group-focus-visible/item:text-[#dcdcdc] group-focus-visible/item:opacity-100"

@@ -35,6 +35,7 @@ import {
 } from "../../_usaha/pengaturan-usaha";
 import { useNotifikasi } from "../notifikasi/use-notifikasi";
 import { AgentikIcon } from "./agentik-icon";
+import { useSorotMenu } from "./sorot-menu";
 import { TokoOnlineIcon } from "./toko-online-icon";
 
 type NavIcon = ComponentProps<typeof HugeiconsIcon>["icon"];
@@ -102,6 +103,10 @@ function LencanaBelumDibaca({
   );
 }
 
+/** Latar menu yang sedang dibuka. Padam selama kursor ada di menu lain, lihat useSorotMenu. */
+const gayaAktif =
+  "sorot-aktif absolute inset-0 -z-10 rounded-[0.75rem] bg-gradient-to-b from-[#303030] to-[#202020] shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_1px_2px_rgba(0,0,0,0.24)]";
+
 function NavLink({
   href,
   label,
@@ -120,16 +125,18 @@ function NavLink({
   return (
     <Link
       aria-current={active ? "page" : undefined}
-      className={`group relative isolate flex h-[30px] items-center gap-3 overflow-hidden rounded-[0.75rem] px-3 py-0 text-[13px] no-underline transition-[height,padding,background-color,color] ${gerakMenu} ${focusRing} ${
+      className={`group relative isolate flex h-[30px] items-center gap-3 overflow-hidden rounded-[0.75rem] px-3 py-0 text-[13px] no-underline transition-[height,padding] ${gerakMenu} ${focusRing} ${
         active
-          ? "bg-gradient-to-b from-[#303030] to-[#202020] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_1px_2px_rgba(0,0,0,0.24)]"
-          : "text-white/60 hover:bg-[#1a1a1a] hover:text-white"
+          ? "font-medium text-white"
+          : "text-white/60 hover:text-white"
       } group-data-[collapsible=icon]:h-9 group-data-[collapsible=icon]:p-2`}
       data-sidebar="menu-button"
+      data-sorot=""
       href={href}
       title={open ? undefined : label}
       transitionTypes={transitionTypes}
     >
+      {active ? <span aria-hidden="true" className={gayaAktif} /> : null}
       <HugeiconsIcon
         aria-hidden="true"
         className="relative shrink-0"
@@ -155,13 +162,15 @@ function NavSubLink({
   return (
     <Link
       aria-current={active ? "page" : undefined}
-      className={`group flex h-[30px] items-center rounded-[0.75rem] pr-3 pl-[41px] text-[12px] no-underline transition-colors duration-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70 ${
+      className={`group relative isolate flex h-[30px] items-center rounded-[0.75rem] pr-3 pl-[41px] text-[12px] no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70 ${
         active
-          ? "bg-gradient-to-b from-[#303030] to-[#202020] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_1px_2px_rgba(0,0,0,0.24)]"
-          : "text-white/60 hover:bg-[#1a1a1a] hover:text-white"
+          ? "font-medium text-white"
+          : "text-white/60 hover:text-white"
       }`}
+      data-sorot=""
       href={href}
     >
+      {active ? <span aria-hidden="true" className={gayaAktif} /> : null}
       {label}
     </Link>
   );
@@ -190,18 +199,18 @@ function SubTokoOnline({ current }: { current: string }) {
       const aktif =
         i === 0 ? current === href : current === href || current.startsWith(`${href}/`);
       return (
-        <li className="group/toko relative" key={href}>
+        <li className="group/toko relative" data-sorot="" key={href}>
           <Link
             aria-current={aktif ? "page" : undefined}
-            className={`relative isolate flex h-[30px] items-center gap-4 rounded-[0.75rem] text-[12px] no-underline transition-colors duration-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70 ${
+            className={`relative isolate flex h-[30px] items-center gap-4 rounded-[0.75rem] text-[12px] no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70 ${
               i === 0 ? "px-3" : "pr-3 pl-11"
-            } ${aktif ? "font-medium text-white" : "text-white/60 hover:bg-[#1a1a1a] hover:text-white"}`}
+            } ${aktif ? "font-medium text-white" : "text-white/60 group-hover/toko:text-white"}`}
             href={href}
           >
             {aktif ? (
               <motion.span
                 aria-hidden="true"
-                className="absolute inset-0 -z-10 rounded-[0.75rem] bg-gradient-to-b from-[#303030] to-[#202020] shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_1px_2px_rgba(0,0,0,0.24)]"
+                className={gayaAktif}
                 layoutId="sidebar-toko-aktif"
                 transition={
                   diam
@@ -246,7 +255,7 @@ function SubTokoOnline({ current }: { current: string }) {
 export function DashboardSidebar({ current }: { current: string }) {
   const { open, toggleSidebar } = useSidebar();
   const { jumlahBelum } = useNotifikasi();
-  const [kursor, setKursor] = useState(false);
+  const { sorotan, wadah } = useSorotMenu(current);
   const agentikAktif = current.startsWith("/dashboard/agentik");
   const tokoAktif = current.startsWith("/dashboard/toko-online");
 
@@ -298,13 +307,12 @@ export function DashboardSidebar({ current }: { current: string }) {
         role="complementary"
       >
         <Highlight
-          animateOnHover={kursor}
-          className="flex size-full flex-col"
-          // Pengukurannya berat, dan di layar sentuh tidak pernah terlihat.
-          onPointerEnter={(e) => {
-            if (e.pointerType === "mouse") setKursor(true);
-          }}
+          {...wadah}
+          // Diganti useSorotMenu: bawaannya lambat dan tidak mencakup submenu.
+          animateOnHover={false}
+          className="relative isolate flex size-full flex-col"
         >
+          {sorotan}
           <div
             className={`flex items-center justify-between px-5 pb-4 pt-5 transition-[padding] group-data-[collapsible=icon]:px-3 ${gerakMenu}`}
           >
@@ -478,13 +486,15 @@ export function DashboardSidebar({ current }: { current: string }) {
                   <li>
                     <Link
                       aria-current={current === "/dashboard/agentik" ? "page" : undefined}
-                      className={`flex h-[30px] items-center gap-4 rounded-[0.75rem] px-3 text-[12px] no-underline transition-colors duration-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70 ${
+                      className={`relative isolate flex h-[30px] items-center gap-4 rounded-[0.75rem] px-3 text-[12px] no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70 ${
                         agentikAktif
-                          ? "bg-gradient-to-b from-[#303030] to-[#202020] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_1px_2px_rgba(0,0,0,0.24)]"
-                          : "text-white/60 hover:bg-[#1a1a1a] hover:text-white"
+                          ? "font-medium text-white"
+                          : "text-white/60 hover:text-white"
                       }`}
+                      data-sorot=""
                       href="/dashboard/agentik"
                     >
+                      {agentikAktif ? <span aria-hidden="true" className={gayaAktif} /> : null}
                       <AgentikIcon
                         aria-hidden="true"
                         className="shrink-0"
@@ -501,11 +511,12 @@ export function DashboardSidebar({ current }: { current: string }) {
                             ? "page"
                             : undefined
                         }
-                        className={`flex h-[30px] items-center rounded-[0.75rem] pr-3 pl-11 text-[12px] no-underline transition-colors duration-100 hover:bg-[#1a1a1a] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70 ${
+                        className={`flex h-[30px] items-center rounded-[0.75rem] pr-3 pl-11 text-[12px] no-underline hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70 ${
                           current === "/dashboard/agentik/basis-pengetahuan"
                             ? "font-medium text-white"
                             : "text-white/60"
                         }`}
+                        data-sorot=""
                         href="/dashboard/agentik/basis-pengetahuan"
                       >
                         Basis pengetahuan
