@@ -1,7 +1,14 @@
 // Jalankan: node --test app/_usaha/langganan.test.mjs
 import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
 import { beforeEach, test } from "node:test";
-import {
+
+// Berkas _usaha saling mengimpor tanpa akhiran, seperti yang diminta Next.
+registerHooks({
+  resolve: (alamat, konteks, lanjut) =>
+    lanjut(/^\.\/[\w-]+$/.test(alamat) ? `${alamat}.ts` : alamat, konteks),
+});
+const {
   akhiriLangganan,
   aturBatas,
   aturJadwal,
@@ -24,7 +31,7 @@ import {
   tandaiKirim,
   tanggalTerbuka,
   tarikDariPesanan,
-} from "./langganan.ts";
+} = await import("./langganan.ts");
 
 const U = "usaha-uji";
 let isi;

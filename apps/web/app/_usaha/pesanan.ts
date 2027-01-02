@@ -2,6 +2,8 @@
 // sama persis di kedua sisi. Checkout membuat, dashboard memutuskan.
 // shortcut: simpanan di browser ini saja, ganti dengan API pesanan saat tersedia.
 
+import { bacaSimpanan, sekaliSah } from "./simpanan";
+
 export const statusPesanan = [
   "Menunggu konfirmasi",
   "Diterima",
@@ -212,7 +214,7 @@ function pajakSah(nilai: unknown): boolean {
   );
 }
 
-function pesananSah(nilai: unknown): nilai is Pesanan {
+const pesananSah = sekaliSah((nilai): nilai is Pesanan => {
   const p = objek(nilai);
   return (
     p !== null &&
@@ -247,13 +249,11 @@ function pesananSah(nilai: unknown): nilai is Pesanan {
         p.tahap.length <= tahapPesanan(p as Pick<Pesanan, "ambil">).length &&
         p.tahap.every((t) => typeof t === "string" && !Number.isNaN(Date.parse(t)))))
   );
-}
+});
 
 function muatMentah(idUsaha: string): unknown[] {
   try {
-    const data: unknown = JSON.parse(
-      window.localStorage.getItem(kunciPesanan(idUsaha)) ?? "[]",
-    );
+    const data = bacaSimpanan(kunciPesanan(idUsaha));
     return Array.isArray(data) ? data : [];
   } catch {
     return [];

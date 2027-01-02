@@ -6,6 +6,7 @@
 // API langganan dan zona waktu usaha saat server tersedia.
 
 import type { Pesanan } from "./pesanan";
+import { bacaSimpanan, sekaliSah } from "./simpanan";
 
 export interface Pola {
   /** Waktu ISO saat pola disimpan. */
@@ -119,11 +120,19 @@ const hariKe = (tanggal: string) => new Date(`${tanggal}T12:00`).getDay();
 const jamSah = (nilai: unknown): nilai is string =>
   typeof nilai === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(nilai);
 
-const tanggalSah = (nilai: unknown): nilai is string =>
-  typeof nilai === "string" &&
-  /^\d{4}-\d\d-\d\d$/.test(nilai) &&
-  !Number.isNaN(Date.parse(`${nilai}T12:00`)) &&
-  tanggalIso(new Date(`${nilai}T12:00`)) === nilai;
+// Tanggal yang sama muncul di ribuan catatan, jadi cukup diperiksa sekali.
+const pernahSah = new Set<string>();
+
+function tanggalSah(nilai: unknown): nilai is string {
+  if (typeof nilai !== "string") return false;
+  if (pernahSah.has(nilai)) return true;
+  const sah =
+    /^\d{4}-\d\d-\d\d$/.test(nilai) &&
+    !Number.isNaN(Date.parse(`${nilai}T12:00`)) &&
+    tanggalIso(new Date(`${nilai}T12:00`)) === nilai;
+  if (sah) pernahSah.add(nilai);
+  return sah;
+}
 
 /* Batas perubahan */
 
@@ -138,6 +147,29 @@ export const waktuKunci = (batas: Batas, tanggal: string) =>
 
 export const terkunci = (batas: Batas, tanggal: string, kini: Date) =>
   kini >= waktuKunci(batas, tanggal);
+
+interface HariKalender {
+  kunci: number;
+  hari: number;
+  besok: string;
+}
+const kalender = new WeakMap<Batas, Map<string, HariKalender>>();
+
+/** Sama untuk semua langganan, jadi tiap tanggal cukup dihitung sekali per batas. */
+function hariKalender(batas: Batas, tanggal: string): HariKalender {
+  let isi = kalender.get(batas);
+  if (!isi) kalender.set(batas, (isi = new Map()));
+  let hari = isi.get(tanggal);
+  if (!hari) {
+    hari = {
+      kunci: waktuKunci(batas, tanggal).getTime(),
+      hari: hariKe(tanggal),
+      besok: geserTanggal(tanggal, 1),
+    };
+    isi.set(tanggal, hari);
+  }
+  return hari;
+}
 
 /** Tanggal terdekat yang jadwalnya masih bisa diubah. */
 export function tanggalTerbuka(batas: Batas, kini: Date): string {
@@ -185,13 +217,22 @@ export function jadwalLangganan(
     porsi: t.porsi,
   }));
 
-  for (let t = l.mulai; t <= sampai; t = geserTanggal(t, 1)) {
-    const kunci = waktuKunci(batas, t).getTime();
-    const sebelumKunci = (waktu: string) => Date.parse(waktu) < kunci;
-    tersedia += jumlah(nanti.filter((n) => n.waktu < kunci).map((n) => n.porsi));
-    nanti = nanti.filter((n) => n.waktu >= kunci);
+  const waktuPola = l.pola.map((p) => Date.parse(p.waktu));
+  const jeda = l.jeda.map((j) => ({
+    mulai: Date.parse(j.mulai),
+    akhir: j.akhir ? Date.parse(j.akhir) : Infinity,
+  }));
+  const berhenti = l.berhenti ? Date.parse(l.berhenti.waktu) : Infinity;
 
-    const pola = l.pola.findLast((p) => sebelumKunci(p.waktu)) ?? l.pola[0]!;
+  for (let t = l.mulai, besok; t <= sampai; t = besok) {
+    const { kunci, hari, besok: lanjut } = hariKalender(batas, t);
+    besok = lanjut;
+    if (nanti.length > 0) {
+      tersedia += jumlah(nanti.filter((n) => n.waktu < kunci).map((n) => n.porsi));
+      nanti = nanti.filter((n) => n.waktu >= kunci);
+    }
+
+    const pola = l.pola[waktuPola.findLastIndex((w) => w < kunci)] ?? l.pola[0]!;
     const catatan = l.kirim[t] ?? null;
     if (catatan) {
       tersedia -= catatan.porsi;
@@ -212,13 +253,11 @@ export function jadwalLangganan(
       continue;
     }
 
-    if (l.berhenti && sebelumKunci(l.berhenti.waktu)) continue;
+    if (berhenti < kunci) continue;
     const khusus = l.khusus[t];
-    const rencana = khusus ?? (pola.hari.includes(hariKe(t)) ? pola.porsi : null);
+    const rencana = khusus ?? (pola.hari.includes(hari) ? pola.porsi : null);
     if (rencana === null) continue;
-    const dijeda = l.jeda.some(
-      (j) => sebelumKunci(j.mulai) && !(j.akhir && sebelumKunci(j.akhir)),
-    );
+    const dijeda = jeda.some((j) => j.mulai < kunci && j.akhir >= kunci);
     const porsi =
       dijeda || rencana === 0 ? 0 : Math.max(0, Math.min(rencana, tersedia));
     if (!dijeda && rencana > 0 && porsi === 0) continue;
@@ -425,7 +464,7 @@ const hariSah = (nilai: unknown) =>
   new Set(nilai).size === nilai.length &&
   nilai.every((h) => Number.isInteger(h) && h >= 0 && h <= 6);
 
-function langgananSah(nilai: unknown): nilai is Langganan {
+const langgananSah = sekaliSah((nilai): nilai is Langganan => {
   const l = objek(nilai);
   return (
     l !== null &&
@@ -466,7 +505,7 @@ function langgananSah(nilai: unknown): nilai is Langganan {
       );
     })
   );
-}
+});
 
 interface Mentah {
   batas: Batas;
@@ -477,9 +516,7 @@ interface Mentah {
 function muatMentah(idUsaha: string): Mentah {
   let d: Objek | null = null;
   try {
-    d = objek(
-      JSON.parse(window.localStorage.getItem(kunciLangganan(idUsaha)) ?? "null"),
-    );
+    d = objek(bacaSimpanan(kunciLangganan(idUsaha)));
   } catch {
     // Isi rusak atau penyimpanan diblokir: mulai dari kosong.
   }
@@ -534,7 +571,7 @@ export function tarikDariPesanan(
   const data = muatMentah(idUsaha);
   const ada = new Set(data.langganan.map((l) => objek(l)?.id));
   const baru: Langganan[] = [];
-  let nomor = nomorBerikut(data.langganan);
+  let nomor: number | undefined;
   for (const p of [...pesanan].sort((a, b) => a.nomor - b.nomor)) {
     if (p.status !== "Diterima") continue;
     p.paket.forEach((paket, i) => {
@@ -542,6 +579,7 @@ export function tarikDariPesanan(
       if (paket.layanan !== "Langganan" || ada.has(id)) return;
       if (!bulat(paket.jumlahPorsi, 1)) return;
       const { penerima, noHp, alamatLengkap, patokan } = p.tujuan;
+      nomor ??= nomorBerikut(data.langganan);
       baru.push({
         id,
         nomor: nomor++,

@@ -1,7 +1,14 @@
 // Jalankan: node --test app/_usaha/pesanan.test.mjs
 import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
 import { beforeEach, test } from "node:test";
-import {
+
+// Berkas _usaha saling mengimpor tanpa akhiran, seperti yang diminta Next.
+registerHooks({
+  resolve: (alamat, konteks, lanjut) =>
+    lanjut(/^\.\/[\w-]+$/.test(alamat) ? `${alamat}.ts` : alamat, konteks),
+});
+const {
   buatPesanan,
   kunciPesanan,
   muatPesanan,
@@ -14,7 +21,7 @@ import {
   tandaiTahap,
   totalPesanan,
   urungkanTahap,
-} from "./pesanan.ts";
+} = await import("./pesanan.ts");
 
 const U = "usaha-uji";
 let isi;
@@ -166,4 +173,20 @@ test("pesanan dengan tahap yang rusak dilewati", () => {
     isi.set(kunciPesanan(U), JSON.stringify([{ ...p, tahap }]));
     assert.deepEqual(muatPesanan(U), []);
   }
+});
+
+test("simpanan yang sama dipakai ulang, perubahan langsung terbaca", () => {
+  buatPesanan(U, baru());
+  const [awal] = muatPesanan(U);
+  assert.equal(muatPesanan(U)[0], awal);
+  assert.notEqual(muatPesanan(U), muatPesanan(U));
+  // Tab lain menulis langsung ke simpanan.
+  const ubahan = JSON.parse(isi.get(kunciPesanan(U)));
+  ubahan[0].catatan = "dari tab lain";
+  isi.set(kunciPesanan(U), JSON.stringify([...ubahan, { rusak: true }]));
+  assert.deepEqual(muatPesanan(U).map((p) => p.catatan), ["dari tab lain"]);
+  isi.set(kunciPesanan(U), "{rusak");
+  assert.deepEqual(muatPesanan(U), []);
+  isi.delete(kunciPesanan(U));
+  assert.deepEqual(muatPesanan(U), []);
 });
