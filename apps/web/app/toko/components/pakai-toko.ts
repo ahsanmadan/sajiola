@@ -61,6 +61,34 @@ export function muatToko(contoh: Toko): Toko {
   };
 }
 
+const bacaSemua = (contoh: Toko) => ({
+  toko: muatToko(contoh),
+  halaman: muatSimpanan(contoh.id, contoh.halaman).terbit ?? contoh.halaman,
+  lain: contoh.id === ID_USAHA ? muatHalamanLain(contoh.id) : [],
+  terkunci: tokoTerkunci(contoh.id),
+  siap: true,
+});
+
+const PASANG = {};
+let bersama: {
+  saat: object;
+  toko: Map<Toko, ReturnType<typeof bacaSemua>>;
+} | null = null;
+
+/**
+ * Tiap pesanan di akun menautkan tokonya. Yang membaca pada saat yang sama,
+ * yaitu saat dipasang atau oleh satu kabar simpanan, cukup membaca sekali.
+ */
+function bacaBersama(contoh: Toko, saat: object) {
+  if (bersama?.saat !== saat) {
+    bersama = { saat, toko: new Map() };
+    if (saat === PASANG) queueMicrotask(() => (bersama = null));
+  }
+  let isi = bersama.toko.get(contoh);
+  if (!isi) bersama.toko.set(contoh, (isi = bacaSemua(contoh)));
+  return isi;
+}
+
 /**
  * Toko beserta halaman yang sudah terbit. `siap` benar setelah simpanan di
  * browser dibaca. Perubahan dari tab dashboard langsung ikut tampil.
@@ -73,22 +101,12 @@ export function useToko(contoh: Toko) {
     terkunci: false,
     siap: false,
   });
-  const muat = useCallback(
-    () =>
-      setIsi({
-        toko: muatToko(contoh),
-        halaman: muatSimpanan(contoh.id, contoh.halaman).terbit ?? contoh.halaman,
-        lain: contoh.id === ID_USAHA ? muatHalamanLain(contoh.id) : [],
-        terkunci: tokoTerkunci(contoh.id),
-        siap: true,
-      }),
-    [contoh],
-  );
   useEffect(() => {
-    muat();
+    const muat = (kabar: Event) => setIsi(bacaBersama(contoh, kabar));
+    setIsi(bacaBersama(contoh, PASANG));
     window.addEventListener("storage", muat);
     return () => window.removeEventListener("storage", muat);
-  }, [muat]);
+  }, [contoh]);
   /** Dipanggil setelah kata sandi yang benar dimasukkan. */
   const buka = useCallback(
     () => setIsi((lama) => ({ ...lama, terkunci: false })),

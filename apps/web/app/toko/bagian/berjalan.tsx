@@ -102,11 +102,13 @@ export function TeksBerjalan({ bagian }: PropsBagian) {
     const durasi = () => ((trek.scrollWidth / 2) / KECEPATAN_PX_DETIK) * 1000;
     const animasi = trek.animate(
       [{ transform: "translateX(0)" }, { transform: "translateX(-50%)" }],
-      { duration: durasi(), iterations: Infinity, easing: "linear" },
+      // Lamanya dipasang pengukur di bawah sebelum gambar pertama, supaya tata
+      // letak tidak dipaksa dihitung saat halaman masih disusun.
+      { duration: 60_000, iterations: Infinity, easing: "linear" },
     );
     animasi.playbackRate = lajuDari(kecepatanHalus.get());
     animasiRef.current = animasi;
-    // Lebar berubah saat ukuran layar berubah, durasi ikut disesuaikan.
+    // Kabar pertama datang begitu dipasang, lalu tiap kali lebarnya berubah.
     const pengukur = new ResizeObserver(() => {
       animasi.effect?.updateTiming({ duration: durasi() });
     });

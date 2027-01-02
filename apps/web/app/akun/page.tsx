@@ -49,6 +49,8 @@ const bagian = [
 ];
 
 const judulBagian = `${judul} text-[clamp(2rem,3.8vw,3.75rem)] leading-none`;
+/** Pesanan per langkah, supaya Alamat dan Profil di bawahnya tetap terjangkau. */
+const LANGKAH_PESANAN = 20;
 const hariPanjang = new Intl.DateTimeFormat("id-ID", {
   weekday: "long",
   day: "numeric",
@@ -84,6 +86,7 @@ export default function HalamanAkunPelanggan() {
   } | null>(null);
   const [formProfil, setFormProfil] = useState({ buka: false, urutan: 0 });
   const pesananToko = usePesananToko();
+  const [banyakPesanan, setBanyakPesanan] = useState(LANGKAH_PESANAN);
   const sudahGulir = useRef(false);
 
   useEffect(() => {
@@ -315,9 +318,18 @@ export default function HalamanAkunPelanggan() {
                   Pesanan
                 </h2>
                 <div className="mt-8">
-                  {pesananToko.map((p) => (
+                  {pesananToko.slice(0, banyakPesanan).map((p) => (
                     <Pesanan key={p.id} pesanan={p} />
                   ))}
+                  {pesananToko.length > banyakPesanan ? (
+                    <button
+                      className={`${tombolGaris} mb-7`}
+                      onClick={() => setBanyakPesanan((n) => n + LANGKAH_PESANAN)}
+                      type="button"
+                    >
+                      Lihat {Math.min(LANGKAH_PESANAN, pesananToko.length - banyakPesanan)} pesanan lagi
+                    </button>
+                  ) : null}
                   {pesananToko.length > 0 ? (
                     <p className="py-5 text-(--t-sekunder)">
                       Pesanan di bawah ini contoh.
