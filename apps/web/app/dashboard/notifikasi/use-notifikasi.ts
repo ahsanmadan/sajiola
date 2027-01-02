@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { muatLangganan, tarikDariPesanan } from "../../_usaha/langganan";
+import { kunciLangganan, muatLangganan, tarikDariPesanan } from "../../_usaha/langganan";
 import {
   belumDibaca,
   muatDibaca,
@@ -11,7 +11,7 @@ import {
   type Notifikasi,
 } from "../../_usaha/notifikasi";
 import { ID_USAHA } from "../../_usaha/pengaturan-usaha";
-import { muatPesanan } from "../../_usaha/pesanan";
+import { kunciPesanan, muatPesanan } from "../../_usaha/pesanan";
 
 export const PERISTIWA = "sajiola:berubah";
 /** Peristiwa `storage` tidak sampai ke tab yang mengubahnya, jadi dikabarkan sendiri. */
@@ -23,12 +23,38 @@ interface Isi {
   kini: Date;
 }
 
-function muat(): Isi {
-  const kini = new Date();
+/** Isi simpanan dan menitnya, karena sebagian notifikasi muncul menurut waktu. */
+function tandaIsi(kini: Date): string | null {
+  try {
+    return [
+      Math.floor(kini.getTime() / 60_000),
+      window.localStorage.getItem(kunciPesanan(ID_USAHA)),
+      window.localStorage.getItem(kunciLangganan(ID_USAHA)),
+    ].join("\n");
+  } catch {
+    return null;
+  }
+}
+
+let terakhir: { tanda: string; daftar: Notifikasi[] } | null = null;
+
+/** Lencana di sidebar menghitung ini di tiap halaman, jadi hasilnya dipakai ulang. */
+function daftarKini(kini: Date): Notifikasi[] {
+  const sebelum = tandaIsi(kini);
+  if (terakhir && terakhir.tanda === sebelum) return terakhir.daftar;
   const pesanan = muatPesanan(ID_USAHA);
   tarikDariPesanan(ID_USAHA, pesanan, kini);
+  const daftar = susunNotifikasi(pesanan, muatLangganan(ID_USAHA), kini);
+  // Dibaca lagi, karena menarik langganan bisa mengubah simpanannya.
+  const tanda = tandaIsi(kini);
+  terakhir = tanda === null ? null : { tanda, daftar };
+  return daftar;
+}
+
+function muat(): Isi {
+  const kini = new Date();
   return {
-    daftar: susunNotifikasi(pesanan, muatLangganan(ID_USAHA), kini),
+    daftar: daftarKini(kini),
     dibaca: muatDibaca(ID_USAHA),
     kini,
   };

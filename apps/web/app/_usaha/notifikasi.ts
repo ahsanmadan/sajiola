@@ -5,7 +5,7 @@
 import {
   geserTanggal,
   perluDicek,
-  ringkasHari,
+  ringkasBeberapaHari,
   tanggalIso,
   terkunci,
   waktuKunci,
@@ -43,12 +43,13 @@ const GABUNG_MULAI = 3;
 export const kunciNotifikasi = (idUsaha: string) =>
   `sajiola_notifikasi_v1:${idUsaha}`;
 
+const formatHari = new Intl.DateTimeFormat("id-ID", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+});
 const tulisHari = (tanggal: string) =>
-  new Intl.DateTimeFormat("id-ID", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-  }).format(new Date(`${tanggal}T12:00`));
+  formatHari.format(new Date(`${tanggal}T12:00`));
 const harian = (tanggal: string) => `/dashboard/langganan?tanggal=${tanggal}`;
 const pukul = (tanggal: string, jam: string) =>
   new Date(`${tanggal}T${jam}`).toISOString();
@@ -149,10 +150,12 @@ export function susunNotifikasi(
     });
   }
 
-  for (const geser of [-1, 0, 1, 2]) {
-    const tanggal = geserTanggal(hariIni, geser);
-    if (!terkunci(data.batas, tanggal, kini)) continue;
-    const { porsi, kiriman, dapur } = ringkasHari(data, tanggal, kini);
+  const pasti = [-1, 0, 1, 2]
+    .map((geser) => geserTanggal(hariIni, geser))
+    .filter((tanggal) => terkunci(data.batas, tanggal, kini));
+  const ringkasan = ringkasBeberapaHari(data, pasti, kini);
+  for (const [i, { porsi, kiriman, dapur }] of ringkasan.entries()) {
+    const tanggal = pasti[i]!;
     if (porsi === 0) continue;
     hasil.push({
       id: [`dapur:${tanggal}`],
