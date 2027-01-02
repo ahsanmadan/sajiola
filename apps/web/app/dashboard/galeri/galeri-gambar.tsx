@@ -21,7 +21,7 @@ import { ikonHapus } from "@/components/ui/sonner";
 import { jenisGambar } from "../../_pelanggan/gambar";
 import { gayaTombolIkon, gayaTombolLain, gayaTombolUtama } from "../components/bagian-formulir";
 import { DashboardPageHeading } from "../components/dashboard-page-heading";
-import { Rangka, Tulang } from "../components/rangka";
+import { RangkaGaleri, Tulang } from "../components/rangka";
 import { Segmen } from "../components/segmen";
 import { DaftarUbin, type KelompokUbin } from "./daftar-ubin";
 import {
@@ -483,7 +483,7 @@ export function Galeri({ pilih }: { pilih?: ModePilih }) {
   };
   const isi =
     gambar === null ? (
-      <RangkaGaleri />
+      <RangkaGaleri label="Memuat galeri" />
     ) : kosong ? (
       <GaleriKosong onUnggah={() => masukan.current?.click()} />
     ) : diAlbum ? (
@@ -1140,29 +1140,5 @@ function GaleriKosong({ onUnggah }: { onUnggah: () => void }) {
         Unggah gambar
       </span>
     </button>
-  );
-}
-
-function RangkaGaleri(): ReactNode {
-  return (
-    <Rangka label="Memuat galeri">
-      <div className="grid grid-cols-2 gap-x-6 gap-y-5 @2xl:grid-cols-4 @2xl:gap-x-8">
-        {Array.from({ length: 4 }, (_, i) => (
-          <div key={i}>
-            <div className="mb-2.5 aspect-[1.15] pt-3 @6xl:aspect-[1.4]">
-              <Tulang className="size-full rounded-2xl" />
-            </div>
-            <Tulang className="h-3.5 w-24" />
-            <Tulang className="mt-2 h-3 w-16" />
-          </div>
-        ))}
-      </div>
-      <Tulang className="mt-8 mb-3.5 h-3.5 w-28" />
-      <div className="grid grid-cols-3 gap-1.5 @2xl:grid-cols-6 @2xl:gap-2.5 @6xl:grid-cols-8">
-        {Array.from({ length: 12 }, (_, i) => (
-          <Tulang className="aspect-square rounded-[14px]" key={i} />
-        ))}
-      </div>
-    </Rangka>
   );
 }

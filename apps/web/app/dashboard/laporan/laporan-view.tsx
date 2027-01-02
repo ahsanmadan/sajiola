@@ -41,7 +41,7 @@ import { Grafik, judulTitik, puncakSeri } from "./grafik";
 import { Nota } from "./nota";
 import { PilihRentang } from "./pilih-rentang";
 import { Podium } from "./podium";
-import { Rangka, Tulang } from "../components/rangka";
+import { RangkaLaporan } from "../components/rangka";
 
 const daftarMetrik: {
   id: IdMetrik;
@@ -344,7 +344,8 @@ export function LaporanView() {
   function ke(isian: Record<string, string>, denganContoh = contoh) {
     const tujuan = new URLSearchParams(isian);
     if (denganContoh) tujuan.set("contoh", "1");
-    router.replace(`/dashboard/laporan${tujuan.size ? `?${tujuan}` : ""}`, { scroll: false });
+    // Isinya dihitung di browser, jadi server tidak perlu ditanya lagi.
+    window.history.replaceState(null, "", `/dashboard/laporan${tujuan.size ? `?${tujuan}` : ""}`);
   }
 
   const kosong =
@@ -395,16 +396,7 @@ export function LaporanView() {
       ) : null}
 
       {!isi || !hasil ? (
-        <Rangka className="mt-4 grid gap-4" label="Menghitung laporan">
-          <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
-            <Tulang className="h-[420px] rounded-[20px]" />
-            <Tulang className="h-[420px] rounded-[20px] max-xl:h-48" />
-          </div>
-          <div className="grid gap-4 lg:grid-cols-2">
-            <Tulang className="h-[376px] rounded-[20px]" />
-            <Tulang className="h-[376px] rounded-[20px]" />
-          </div>
-        </Rangka>
+        <RangkaLaporan label="Menghitung laporan" />
       ) : kosong ? (
         <DaftarKosong
           aksi={{ label: "Lihat dengan data contoh", onClick: () => ke({}, true) }}

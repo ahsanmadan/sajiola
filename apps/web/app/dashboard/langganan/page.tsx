@@ -7,7 +7,7 @@ export const metadata: Metadata = {
 };
 
 // Tanpa Suspense: isi yang menyusul membuat React menjalankan transisi sebelum
-// hydration dan menghapus style PageTransition. useSearchParams aman di sini
+// hydration. useSearchParams aman di sini
 // karena layout dashboard membaca cookie, jadi halamannya selalu dinamis.
 export default function LanggananPage() {
   return <LanggananView />;

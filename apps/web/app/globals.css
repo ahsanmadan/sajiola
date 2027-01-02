@@ -200,6 +200,18 @@
   }
 }
 
+/* Halaman dashboard yang baru ditekan. */
+.geser-halaman {
+  animation: halaman-geser 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes halaman-geser {
+  from {
+    opacity: 0;
+    transform: translateX(60px);
+  }
+}
+
 .masuk-halaman {
   animation: halaman-masuk 200ms cubic-bezier(0.25, 0.1, 0.25, 1) both;
 }
@@ -1092,6 +1104,7 @@ button:not(:disabled):active {
     scale: 1;
   }
 
+  .geser-halaman,
   .masuk-halaman {
     animation: none;
   }

@@ -24,7 +24,7 @@ import {
   FlipButtonFront,
 } from "@/components/animate-ui/buttons/flip";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { useHalaman } from "./perpindahan";
 import { useState } from "react";
 import { domainGratis } from "../../_usaha/pengaturan-usaha";
 import { LogoUsaha } from "../pengaturan/components/logo-usaha";
@@ -115,7 +115,7 @@ export function PengaturanSidebar({
   closing?: boolean;
   animasiMasuk?: boolean;
 }) {
-  const pathname = usePathname();
+  const { halaman: pathname } = useHalaman();
   const usaha = useUsaha();
   const [kata, setKata] = useState("");
   const dicari = kata.trim().toLowerCase();

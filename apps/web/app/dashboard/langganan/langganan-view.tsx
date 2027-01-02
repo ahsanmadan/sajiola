@@ -114,7 +114,11 @@ export function LanggananView() {
             }`}
             href={t.href}
             key={t.id}
-            scroll={false}
+            // Isinya sudah ada di browser, jadi cukup alamatnya yang diganti.
+            onNavigate={(kejadian) => {
+              kejadian.preventDefault();
+              window.history.pushState(null, "", t.href);
+            }}
           >
             {t.label}
             {t.id === "dicek" && dicek.length > 0 ? ` (${dicek.length})` : ""}

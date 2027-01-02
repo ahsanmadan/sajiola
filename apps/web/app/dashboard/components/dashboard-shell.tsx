@@ -1,7 +1,6 @@
 "use client";
 
 import { Provider as SidebarProvider } from "@animate-ui/react/primitives/sidebar";
-import { usePathname } from "next/navigation";
 import {
   useEffect,
   useLayoutEffect,
@@ -10,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { ID_TEMPAT_BILAH } from "./kapsul-simpan";
+import { useHalaman } from "./perpindahan";
 import { DashboardSidebar } from "./dashboard-sidebar";
 import { PengaturanSidebar } from "./pengaturan-sidebar";
 import { MenuCatalogProvider } from "../menu/menu-catalog";
@@ -24,7 +24,7 @@ export function DashboardShell({
   defaultOpen: boolean;
   children: ReactNode;
 }) {
-  const pathname = usePathname();
+  const { halaman: pathname, memuat } = useHalaman();
   const diPengaturan = pathname.startsWith("/dashboard/pengaturan");
   // Pilihan pengguna di luar Pengaturan. Pengaturan selalu mulai menciut
   // tanpa menimpanya, jadi saat kembali posisinya sama seperti sebelumnya.
@@ -117,7 +117,8 @@ export function DashboardShell({
     pulihkan();
     const raf = requestAnimationFrame(pulihkan);
     return () => cancelAnimationFrame(raf);
-  }, [pathname]);
+    // Kerangkanya pendek, jadi posisinya dipulihkan lagi saat isinya tiba.
+  }, [pathname, memuat]);
 
   useEffect(() => {
     const sebelumnya = pathnameSebelumnya.current;

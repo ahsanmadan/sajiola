@@ -86,9 +86,12 @@ function Isian({ tinggi = "h-9" }: { tinggi?: string }) {
 export function RangkaFormulir({
   label,
   samping = true,
+  foto = false,
 }: {
   label: string;
   samping?: boolean;
+  /** Formulir menu: kotak foto, nama, lalu deskripsi. */
+  foto?: boolean;
 }) {
   return (
     <Rangka className="px-5 pt-8 pb-8 sm:px-4 sm:pt-3" label={label}>
@@ -104,8 +107,9 @@ export function RangkaFormulir({
         }`}
       >
         <div className="grid content-start gap-6">
+          {foto ? <Tulang className="h-[148px] rounded-[20px]" /> : null}
           <Isian />
-          <Isian tinggi="h-28" />
+          {foto ? <Tulang className="h-[204px] rounded-[20px]" /> : <Isian tinggi="h-28" />}
           <div className="grid gap-6 sm:grid-cols-2">
             <Isian />
             <Isian />
@@ -213,6 +217,47 @@ export function RangkaBeranda() {
           </div>
         </div>
       ))}
+    </Rangka>
+  );
+}
+
+/** Album di atas, lalu ubin gambar. */
+export function RangkaGaleri({ label }: { label: string }) {
+  return (
+    <Rangka label={label}>
+      <div className="grid grid-cols-2 gap-x-6 gap-y-5 @2xl:grid-cols-4 @2xl:gap-x-8">
+        {urutan(4).map((i) => (
+          <div key={i}>
+            <div className="mb-2.5 aspect-[1.15] pt-3 @6xl:aspect-[1.4]">
+              <Tulang className="size-full rounded-2xl" />
+            </div>
+            <Tulang className="h-3.5 w-24" />
+            <Tulang className="mt-2 h-3 w-16" />
+          </div>
+        ))}
+      </div>
+      <Tulang className="mt-8 mb-3.5 h-3.5 w-28" />
+      <div className="grid grid-cols-3 gap-1.5 @2xl:grid-cols-6 @2xl:gap-2.5 @6xl:grid-cols-8">
+        {urutan(12).map((i) => (
+          <Tulang className="aspect-square rounded-[14px]" key={i} />
+        ))}
+      </div>
+    </Rangka>
+  );
+}
+
+/** Grafik dan nota, lalu dua kartu podium. */
+export function RangkaLaporan({ label }: { label: string }) {
+  return (
+    <Rangka className="mt-4 grid gap-4" label={label}>
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <Tulang className="h-[420px] rounded-[20px]" />
+        <Tulang className="h-[420px] rounded-[20px] max-xl:h-48" />
+      </div>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Tulang className="h-[376px] rounded-[20px]" />
+        <Tulang className="h-[376px] rounded-[20px]" />
+      </div>
     </Rangka>
   );
 }
