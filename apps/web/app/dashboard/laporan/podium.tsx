@@ -12,6 +12,8 @@ import { rupiahRingkas } from "./format";
 
 /** Separuh tinggi satu baris: sebanyak itu baris keempat mengintip. */
 const INTIP = 32;
+/** Cukup untuk gerak masuk saat dibuka. Selebihnya baru digambar setelah diminta. */
+const SIAP = 9;
 const halus = [0.22, 1, 0.36, 1] as const;
 
 // Urutan bacanya tetap 1, 2, 3. Yang pertama digeser ke tengah lewat `order`.
@@ -71,6 +73,7 @@ export function Podium({
   foto?: (p: Peringkat) => string | undefined;
 }) {
   const [buka, setBuka] = useState(false);
+  const [semua, setSemua] = useState(false);
   const wadah = useRef<HTMLDivElement>(null);
   const tombol = useRef<HTMLButtonElement>(null);
   const terlihat = useInView(wadah, { once: true, amount: 0.3 });
@@ -132,6 +135,7 @@ export function Podium({
             inert={!buka}
             initial={false}
             onAnimationComplete={() => {
+              if (!buka) setSemua(false);
               // Setelah daftar panjang diringkas, tombolnya jangan hilang dari layar.
               if (document.activeElement === tombol.current) {
                 tombol.current?.scrollIntoView({ block: "nearest" });
@@ -140,7 +144,7 @@ export function Podium({
             transition={diam ? { duration: 0 } : { duration: 0.5, ease: halus }}
           >
             <ol start={4}>
-              {sisa.map((p, i) => (
+              {(semua ? sisa : sisa.slice(0, SIAP)).map((p, i) => (
                 <li
                   className={`flex min-h-16 items-center gap-3 border-t border-[#ededed] py-2 text-sm leading-5 transition-[opacity,filter,translate] duration-300 motion-reduce:transition-none max-sm:gap-2.5 ${
                     buka ? "" : i === 0 ? "opacity-85 blur-[2.5px]" : "translate-y-4 opacity-0"
@@ -170,7 +174,10 @@ export function Podium({
               aria-controls={idSisa}
               aria-expanded={buka}
               className={`${gayaTombolUtama} group/podium ring-3 ring-white focus-visible:outline-offset-4! scroll-mt-24 scroll-mb-6 gap-1.5 pr-2.5!`}
-              onClick={() => setBuka(!buka)}
+              onClick={() => {
+                setSemua(true);
+                setBuka(!buka);
+              }}
               ref={tombol}
               type="button"
             >

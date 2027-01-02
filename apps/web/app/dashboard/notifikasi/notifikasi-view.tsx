@@ -16,6 +16,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useState, type ComponentProps } from "react";
 import { toast } from "sonner";
+import { pemformatWaktu } from "../../_usaha/format-waktu";
 import {
   belumDibaca,
   kelompokkan,
@@ -58,8 +59,7 @@ function tulisWaktu(waktu: string, kini: Date) {
   if (menit < 1) return "Baru saja";
   if (menit < 60) return `${menit} menit lalu`;
   const kelompok = kelompokWaktu(waktu, kini);
-  return new Intl.DateTimeFormat(
-    "id-ID",
+  return pemformatWaktu(
     kelompok === "Hari ini" || kelompok === "Kemarin"
       ? { hour: "2-digit", minute: "2-digit" }
       : { day: "numeric", month: "short" },
@@ -137,7 +137,7 @@ function Baris({
           <time
             className="text-xs leading-5 text-muted tabular-nums sm:order-last sm:w-24 sm:text-right"
             dateTime={n.waktu}
-            title={new Intl.DateTimeFormat("id-ID", { dateStyle: "full", timeStyle: "short" }).format(new Date(n.waktu))}
+            title={pemformatWaktu({ dateStyle: "full", timeStyle: "short" }).format(new Date(n.waktu))}
           >
             {tulisWaktu(n.waktu, kini)}
           </time>

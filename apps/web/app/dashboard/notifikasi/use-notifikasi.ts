@@ -67,11 +67,13 @@ export function useNotifikasi() {
 
   useEffect(() => {
     const segarkan = () => setIsi(muat());
-    segarkan();
+    // Setelah isi halaman, supaya lencana tidak menahan yang sedang dibuka.
+    const awal = window.setTimeout(segarkan);
     window.addEventListener("storage", segarkan);
     window.addEventListener(PERISTIWA, segarkan);
     const jeda = window.setInterval(segarkan, 60_000);
     return () => {
+      window.clearTimeout(awal);
       window.removeEventListener("storage", segarkan);
       window.removeEventListener(PERISTIWA, segarkan);
       window.clearInterval(jeda);

@@ -66,9 +66,10 @@ export function Grafik({
 
   useLayoutEffect(() => {
     const el = wadah.current!;
-    const ukur = () => setUkuran({ lebar: el.clientWidth, tinggi: el.clientHeight });
-    ukur();
-    const pengamat = new ResizeObserver(ukur);
+    // Kabar pertamanya datang setelah tata letak jadi, tanpa memaksanya dihitung dua kali.
+    const pengamat = new ResizeObserver(() =>
+      setUkuran({ lebar: el.clientWidth, tinggi: el.clientHeight }),
+    );
     pengamat.observe(el);
     return () => pengamat.disconnect();
   }, []);
