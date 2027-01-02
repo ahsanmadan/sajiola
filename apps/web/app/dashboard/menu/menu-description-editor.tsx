@@ -186,6 +186,7 @@ export default function MenuDescriptionEditor({
   placeholder = "Tambahkan deskripsi menu",
   htmlLabel = "HTML deskripsi menu",
   konteks,
+  fokus = false,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -194,6 +195,8 @@ export default function MenuDescriptionEditor({
   htmlLabel?: string;
   /** Fakta yang boleh dipakai AI saat menulis. Yang pertama namanya. */
   konteks: Record<string, string>;
+  /** Langsung siap diketik, karena dibuka dengan menekan kolomnya. */
+  fokus?: boolean;
 }) {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<TinyEditor | null>(null);
@@ -334,6 +337,7 @@ export default function MenuDescriptionEditor({
       }}
       value={value}
       init={{
+        auto_focus: fokus ? true : undefined,
         min_height: 204,
         max_height: 330,
         autoresize_bottom_margin: 24,

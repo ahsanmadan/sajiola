@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { Combobox } from "@animate-ui/react/primitives/base-ui/combobox";
@@ -50,6 +49,7 @@ import { simpanKeGaleri } from "../../_pelanggan/gambar";
 import { maxPhotos, MenuPhotos, readPhotos } from "./menu-photos";
 import { PilihGambar } from "../galeri/pilih-gambar";
 import { KapsulSimpan } from "../components/kapsul-simpan";
+import { EditorDeskripsi } from "./editor-deskripsi";
 import { RangkaFormulir } from "../components/rangka";
 
 type FormVariant = {
@@ -160,9 +160,6 @@ const inventoryAdjustmentReasons: InventoryAdjustmentReason[] = [
   "Pencurian atau kehilangan",
   "Promosi atau donasi",
 ];
-const MenuDescriptionEditor = dynamic(() => import("./menu-description-editor"), {
-  ssr: false,
-});
 const menuMediaDecorations = [
   {
     src: "/assets/menu-demo/burger.png",
@@ -1014,7 +1011,7 @@ export function MenuForm({ menuId }: { menuId?: string }) {
 
   if (!ready) {
     return (
-      <RangkaFormulir label="Memuat menu" />
+      <RangkaFormulir foto label="Memuat menu" />
     );
   }
 
@@ -1037,7 +1034,7 @@ export function MenuForm({ menuId }: { menuId?: string }) {
 
   if (activeMenuId && fieldsMenuId !== activeMenuId) {
     return (
-      <RangkaFormulir label="Memuat menu" />
+      <RangkaFormulir foto label="Memuat menu" />
     );
   }
 
@@ -1399,7 +1396,7 @@ export function MenuForm({ menuId }: { menuId?: string }) {
           </div>
           <section className="pb-5">
             <label className="sr-only" htmlFor="menu-field-description">Deskripsi menu</label>
-            <MenuDescriptionEditor
+            <EditorDeskripsi
               key={`${menuId ?? "new"}-${editorRevision}`}
               konteks={{
                 "Nama menu": fields.name,

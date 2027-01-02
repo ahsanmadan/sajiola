@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
@@ -33,13 +32,11 @@ import { gayaTertutup, PilihMenu, useLayarPenuh } from "./pilih-menu/pilih-menu"
 import { ubinPilih } from "./pilih-menu/pilihan-menu";
 import { useMenuCatalog, type MenuCollectionCondition, type MenuCollectionRecord, type MenuRecord } from "./menu-catalog";
 import { KapsulSimpan } from "../components/kapsul-simpan";
+import { EditorDeskripsi } from "./editor-deskripsi";
 import { Segmen } from "../components/segmen";
 import { RangkaFormulir } from "../components/rangka";
 import { PilihGambar } from "../galeri/pilih-gambar";
 
-const MenuDescriptionEditor = dynamic(() => import("./menu-description-editor"), {
-  ssr: false,
-});
 
 type CollectionFields = Omit<MenuCollectionRecord, "id">;
 type CollectionStatusFilter = "Aktif" | "Draf" | "Tidak dicantumkan" | "Ditangguhkan";
@@ -614,7 +611,7 @@ export function MenuCollectionForm({ collectionId }: { collectionId?: string }) 
 
           <section aria-label="Deskripsi koleksi">
             <label className="sr-only" htmlFor="collection-description">Deskripsi koleksi</label>
-            <MenuDescriptionEditor
+            <EditorDeskripsi
               htmlLabel="HTML deskripsi koleksi"
               id="collection-description"
               konteks={{ "Nama koleksi": fields.title }}
