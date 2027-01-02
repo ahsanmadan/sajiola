@@ -12,6 +12,7 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import { toast } from "sonner";
+import { pemformatWaktu } from "../../_usaha/format-waktu";
 import { ID_USAHA } from "../../_usaha/pengaturan-usaha";
 import {
   ALASAN_MAKSIMAL,
@@ -44,7 +45,7 @@ import { formatRupiah } from "../menu/menu-utils";
 import { kabarkanPerubahan } from "../notifikasi/use-notifikasi";
 
 export const formatWaktu = (nilai: string, opsi: Intl.DateTimeFormatOptions) =>
-  new Intl.DateTimeFormat("id-ID", opsi).format(new Date(nilai));
+  pemformatWaktu(opsi).format(new Date(nilai));
 
 export const jadwalKirim = (p: Pesanan) =>
   `${formatWaktu(`${p.tanggal}T00:00`, { dateStyle: "medium" })}, ${p.jam}`;

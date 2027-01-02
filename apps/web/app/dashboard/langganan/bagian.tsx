@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { toast } from "sonner";
+import { pemformatWaktu } from "../../_usaha/format-waktu";
 import {
   geserTanggal,
   jadwalLangganan,
@@ -64,7 +65,7 @@ export const formatTanggal = (
   tanggal: string,
   opsi: Intl.DateTimeFormatOptions = { dateStyle: "long" },
 ) =>
-  new Intl.DateTimeFormat("id-ID", opsi).format(new Date(`${tanggal}T12:00`));
+  pemformatWaktu(opsi).format(new Date(`${tanggal}T12:00`));
 
 /** Contoh: Kamis, 31 Desember 2026 */
 export const formatHariTanggal = (tanggal: string) =>

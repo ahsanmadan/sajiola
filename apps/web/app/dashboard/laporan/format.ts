@@ -1,7 +1,8 @@
 import type { Rentang } from "../../_usaha/analitik";
+import { pemformatWaktu } from "../../_usaha/format-waktu";
 
 const tulis = (tanggal: string, opsi: Intl.DateTimeFormatOptions) =>
-  new Intl.DateTimeFormat("id-ID", opsi).format(new Date(`${tanggal}T12:00`));
+  pemformatWaktu(opsi).format(new Date(`${tanggal}T12:00`));
 
 export const tanggalPendek = (t: string) =>
   tulis(t, { day: "numeric", month: "short" });
@@ -21,14 +22,18 @@ export function tulisRentang({ dari, sampai }: Rentang) {
 export const tulisHari = (t: string) =>
   tulis(t, { weekday: "long", day: "numeric", month: "long" });
 
-export const angka = (n: number) => new Intl.NumberFormat("id-ID").format(n);
+const bilangan = new Intl.NumberFormat("id-ID");
+const ringkas = new Intl.NumberFormat("id-ID", {
+  notation: "compact",
+  maximumFractionDigits: 1,
+});
+
+export const angka = (n: number) => bilangan.format(n);
 /** Misalnya "Rp 1,5 jt". */
 export const rupiahRingkas = (n: number) =>
   n === 0
     ? "Rp 0"
-    : `Rp ${new Intl.NumberFormat("id-ID", { notation: "compact", maximumFractionDigits: 1 })
-        .format(n)
-        .replace(/ /g, " ")}`;
+    : `Rp ${ringkas.format(n).replace(/ /g, " ")}`;
 export const persen = (n: number, desimal = 0) =>
   new Intl.NumberFormat("id-ID", {
     style: "percent",

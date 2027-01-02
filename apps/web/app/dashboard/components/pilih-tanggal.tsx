@@ -4,12 +4,13 @@ import { Popover } from "@base-ui/react/popover";
 import { ArrowLeft01Icon, ArrowRight01Icon, Calendar03Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { pemformatWaktu } from "../../_usaha/format-waktu";
 import { geserTanggal } from "../../_usaha/langganan";
 import { gayaTombolIkon } from "./bagian-formulir";
 import { geserBulan, jepitTanggal, kisiBulan } from "./waktu";
 
 const tulis = (tanggal: string, opsi: Intl.DateTimeFormatOptions) =>
-  new Intl.DateTimeFormat("id-ID", opsi).format(new Date(`${tanggal}T12:00`));
+  pemformatWaktu(opsi).format(new Date(`${tanggal}T12:00`));
 
 const hariIni = () => {
   const d = new Date();

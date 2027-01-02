@@ -1,12 +1,14 @@
-export function formatRupiah(amount: number, decimalPlaces: 0 | 2 = 0) {
-  return new Intl.NumberFormat("id-ID", {
+const rupiah = (decimalPlaces: number) =>
+  new Intl.NumberFormat("id-ID", {
     style: "currency",
     currency: "IDR",
     minimumFractionDigits: decimalPlaces,
     maximumFractionDigits: decimalPlaces,
-  })
-    .format(amount)
-    .replace(/\u00a0/g, " ");
+  });
+const pemformatRupiah = { 0: rupiah(0), 2: rupiah(2) };
+
+export function formatRupiah(amount: number, decimalPlaces: 0 | 2 = 0) {
+  return pemformatRupiah[decimalPlaces].format(amount).replace(/\u00a0/g, " ");
 }
 
 const unitFactors: Record<string, { dimension: string; factor: number }> = {
@@ -58,11 +60,19 @@ export function calculateUnitPrice(
   );
 }
 
+// Mengurai HTML itu lambat, dan pencarian serta saran asisten membaca semua menu berulang kali.
+const teksDeskripsi = new Map<string, string>();
+
 export function menuDescriptionText(description: string) {
+  const ada = teksDeskripsi.get(description);
+  if (ada !== undefined) return ada;
   const { body } = new DOMParser().parseFromString(description, "text/html");
   body.querySelectorAll("br").forEach((element) => element.replaceWith(" "));
   body
     .querySelectorAll("p, li, blockquote, pre, h1, h2, h3, h4, h5, h6, div")
     .forEach((element) => element.append(" "));
-  return body.textContent?.replace(/\s+/g, " ").trim() ?? "";
+  const teks = body.textContent?.replace(/\s+/g, " ").trim() ?? "";
+  if (teksDeskripsi.size >= 1000) teksDeskripsi.clear();
+  teksDeskripsi.set(description, teks);
+  return teks;
 }
