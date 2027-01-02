@@ -73,6 +73,49 @@ export function RangkaDaftar({
   );
 }
 
+/** Baris daftar Menu: piring, nama, porsi, lalu harga. */
+export function BarisRangkaMenu({ label, baris = 6 }: { label: string; baris?: number }) {
+  return (
+    <Rangka className="mt-1" label={label}>
+      {urutan(baris).map((b) => (
+        <div className="flex min-h-[100px] items-center gap-4 border-b border-[#ebebe8] last:border-b-0 @3xl:min-h-24 @3xl:gap-5 @3xl:px-3.5" key={b}>
+          <Tulang className="size-[18px] shrink-0 @max-3xl:hidden" />
+          <Tulang className="size-[76px] shrink-0 rounded-full @3xl:size-[84px]" />
+          <div className="grid min-w-0 flex-1 gap-2">
+            <Tulang className={`h-4 max-w-48 ${lebar[b % lebar.length]}`} />
+            <Tulang className="h-3 w-20" />
+          </div>
+          <Tulang className="h-4 w-20 shrink-0" />
+        </div>
+      ))}
+    </Rangka>
+  );
+}
+
+/** Isi halaman Menu: angka saringan, pencarian, lalu barisnya. */
+export function RangkaMenu({ label }: { label: string }) {
+  return (
+    <div>
+      <div className="mt-4 flex gap-4 overflow-hidden md:mt-5 md:border-b md:border-line max-md:mt-[76px]">
+        {urutan(5).map((i) => (
+          <div className="min-w-[72px] flex-1 pb-3" key={i}>
+            <Tulang className="my-1 h-3 w-14" />
+            <Tulang className="my-1.5 h-8 w-9 max-md:h-[26px]" />
+          </div>
+        ))}
+      </div>
+      <div className="@container mt-4">
+        <Tulang className="h-11 w-full rounded-full max-md:h-12" />
+        <div className="mt-3 flex h-9 items-center justify-between max-md:h-11">
+          <Tulang className="ml-3.5 h-3.5 w-24" />
+          <Tulang className="h-3.5 w-24" />
+        </div>
+        <BarisRangkaMenu label={label} />
+      </div>
+    </div>
+  );
+}
+
 function Isian({ tinggi = "h-9" }: { tinggi?: string }) {
   return (
     <div className="grid gap-2">

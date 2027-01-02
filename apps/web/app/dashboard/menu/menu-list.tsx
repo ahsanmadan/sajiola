@@ -2,11 +2,8 @@
 
 import {
   Add01Icon,
-  ArrowDown01Icon,
-  ArrowUp01Icon,
   ArrowUpDownIcon,
   ArchiveIcon,
-  Calendar01Icon,
   Cancel01Icon,
   ChevronDownIcon,
   Delete01Icon,
@@ -14,6 +11,7 @@ import {
   EyeIcon,
   Layout3ColumnIcon,
   MoreHorizontalIcon,
+  PencilEdit02Icon,
   RiceBowl01Icon,
   Search01Icon,
   Upload01Icon,
@@ -22,7 +20,16 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
+import {
+  memo,
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+} from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { toast } from "sonner";
 import {
@@ -32,16 +39,7 @@ import {
   KonfirmasiDiTempat,
 } from "../components/bagian-formulir";
 import { PanelSamping } from "../components/panel-samping";
-import {
-  Popover as AnimatePopover,
-  RadioGroup as AnimateRadioGroup,
-} from "@animate-ui/react/primitives/radix-ui";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { Popover as AnimatePopover } from "@animate-ui/react/primitives/radix-ui";
 import { MuatLagi, useBertahap } from "../components/bertahap";
 import { DashboardSelect } from "../components/dashboard-select";
 import { ViewAsBar, ViewAsTable, type ViewAs } from "./menu-view-as";
@@ -51,22 +49,26 @@ import { MenuNavigation } from "./menu-navigation";
 import { useMenuCatalog, type MenuRecord, type MenuService, type MenuStatus } from "./menu-catalog";
 import { calculateUnitPrice, formatRupiah, menuDescriptionText } from "./menu-utils";
 import { exportMenuCsv, parseMenuCsv, type MenuCsvRow } from "./menu-csv";
-import { RangkaTabel } from "../components/rangka";
+import { BarisRangkaMenu, Tulang } from "../components/rangka";
+import { GarisTab } from "../components/segmen";
 
-type StatusFilter = "Semua" | MenuStatus;
-type MetricRange = "Hari ini" | "7 hari terakhir" | "30 hari terakhir";
+type StatusFilter = "Semua" | "Habis" | MenuStatus;
 type ServiceFilter = "Semua layanan" | MenuService;
-type SortKey = "name" | "status" | "stock" | "category" | "service" | "portion" | "price";
+type SortKey = "name" | "stock" | "category" | "price";
 type SortState = { key: SortKey; direction: "asc" | "desc" };
 type TableColumn = "status" | "stock" | "category" | "service" | "portion" | "price";
 type ImportPreview = { fileName: string; rows: MenuCsvRow[]; errors: string[] };
 type MenuBulkDialogMode = "edit" | "delete" | null;
 
-const statusFilters: StatusFilter[] = ["Semua", "Aktif", "Draf", "Tidak terdaftar"];
-const metricRanges: { value: MetricRange; comparison: string }[] = [
-  { value: "Hari ini", comparison: "Dibandingkan dengan kemarin hingga jam saat ini" },
-  { value: "7 hari terakhir", comparison: "Dibandingkan dengan 7 hari sebelumnya" },
-  { value: "30 hari terakhir", comparison: "Dibandingkan dengan 30 hari sebelumnya" },
+const statusFilters: StatusFilter[] = ["Semua", "Aktif", "Habis", "Draf", "Tidak terdaftar"];
+const urutanMenu: (SortState & { label: string })[] = [
+  { key: "name", direction: "asc", label: "Nama A ke Z" },
+  { key: "name", direction: "desc", label: "Nama Z ke A" },
+  { key: "stock", direction: "asc", label: "Porsi paling sedikit" },
+  { key: "stock", direction: "desc", label: "Porsi paling banyak" },
+  { key: "price", direction: "asc", label: "Harga terendah" },
+  { key: "price", direction: "desc", label: "Harga tertinggi" },
+  { key: "category", direction: "asc", label: "Kategori" },
 ];
 const serviceFilters: ServiceFilter[] = ["Semua layanan", "Langganan", "Acara", "Keduanya"];
 const tableColumns: { id: TableColumn; label: string }[] = [
@@ -103,80 +105,174 @@ function menuStockAt(menu: MenuRecord, locationId: string) {
     : menu.stockByLocation[locationId] ?? 0;
 }
 
-function SortHeader({
-  label,
-  column,
-  sort,
-  onSort,
-}: {
-  label: string;
-  column: SortKey;
-  sort: SortState;
-  onSort: (column: SortKey) => void;
-}) {
-  const active = sort.key === column;
-  const direction = active ? sort.direction : undefined;
-  const ariaSort =
-    direction === "asc" ? "ascending" : direction === "desc" ? "descending" : "none";
-  const sortIcon =
-    direction === "asc" ? ArrowUp01Icon : direction === "desc" ? ArrowDown01Icon : ArrowUpDownIcon;
+const gayaKotakCentang =
+  "col-start-1 row-start-1 size-[18px] cursor-pointer appearance-none rounded-md border border-[#8a8a86] bg-white checked:border-[#1a1a1a] checked:bg-[#1a1a1a] indeterminate:border-[#1a1a1a] indeterminate:bg-[#1a1a1a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50 forced-colors:appearance-auto";
+const tombolKepala =
+  "inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border border-line bg-white px-2.5 text-xs font-normal text-ink hover:bg-[#f5f7f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40";
+const pilihanMelayang = `flex h-7 w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 text-left text-xs leading-4 text-ink hover:bg-[#f5f6f5] focus-visible:outline-2 focus-visible:outline-accent max-md:h-11 max-md:text-sm ${popupItemMotion}`;
+const tombolBilah =
+  "inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-full px-3 text-[13px] font-medium whitespace-nowrap text-white transition-[background-color,scale] duration-150 hover:bg-white/15 active:scale-95 focus-visible:outline-2 focus-visible:outline-white max-md:h-10 motion-reduce:transition-none";
+
+/** Tanda centang di atas kotaknya, dan garis bila baru sebagian. */
+function TandaCentang() {
   return (
-    <th
-      aria-sort={ariaSort}
-      className="last:rounded-r-lg px-3 py-2.5 font-medium"
-      scope="col"
+    <svg
+      aria-hidden="true"
+      className="pointer-events-none col-start-1 row-start-1 size-3.5 stroke-white forced-colors:hidden"
+      fill="none"
+      viewBox="0 0 14 14"
     >
-      <button
-        className="group inline-flex items-center gap-1 text-left hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        onClick={() => onSort(column)}
-        type="button"
-      >
-        {label}
-        <span
-          aria-hidden="true"
-          className="grid size-3.5 place-items-center opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"
-        >
-          <HugeiconsIcon color="currentColor" icon={sortIcon} size={14} strokeWidth={1.5} />
-        </span>
-      </button>
-    </th>
+      <path
+        className="opacity-0 group-has-checked/centang:opacity-100"
+        d="M3 8L6 11L11 3.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={2}
+      />
+      <path
+        className="opacity-0 group-has-indeterminate/centang:opacity-100"
+        d="M3 7H11"
+        strokeLinecap="round"
+        strokeWidth={2}
+      />
+    </svg>
   );
 }
 
-function MetricTooltip({
-  title,
-  description,
-  formula,
-}: {
-  title: string;
-  description: string;
-  formula: string;
-}) {
+/** Foto menu di atas piring gelap. Tanpa foto, piring terang yang kosong. */
+function PiringMenu({ src }: { src?: string }) {
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <button
-          className="cursor-help border-0 bg-transparent p-0 text-left text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          type="button"
-        >
-          {title}
-        </button>
-      </TooltipTrigger>
-      <TooltipContent
-        align="start"
-        className="max-w-[360px] rounded-xl bg-[#101010] px-4 py-3 text-left text-white shadow-[0_12px_28px_rgba(0,0,0,0.24)]"
-        side="bottom"
-        sideOffset={6}
-      >
-        <div className="grid gap-1">
-          <p className="text-sm leading-5 font-semibold">{title}</p>
-          <p className="text-sm leading-5">{description}</p>
-          <p className="font-mono text-xs leading-4 text-[#b6b6b6]">{formula}</p>
-        </div>
-      </TooltipContent>
-    </Tooltip>
+    <span className={`relative z-[1] grid size-[76px] shrink-0 place-items-center @max-[300px]:size-14 rounded-full p-1 ${src ? "bg-[#2b2b2a]" : "bg-[#ececea]"} transition-[scale,rotate] duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/baris:scale-[1.12] group-hover/baris:-rotate-6 motion-reduce:transition-none @3xl:size-[84px]`}>
+      {src ? (
+        <Image alt="" className="size-full rounded-full object-cover" height={76} src={src} unoptimized width={76} />
+      ) : (
+        <span className="grid size-[78%] place-items-center rounded-full bg-[#f8f8f7] text-[#8a8a86] shadow-[0_0_0_1px_#dededb]">
+          <HugeiconsIcon aria-hidden="true" icon={RiceBowl01Icon} size={24} strokeWidth={1.5} />
+        </span>
+      )}
+    </span>
   );
 }
+
+/** Dihafal supaya mencentang, menyaring, dan memuat lanjutannya tidak menggambar ulang semua baris. */
+const BarisMenu = memo(function BarisMenu({
+  menu,
+  urutan,
+  kategori,
+  porsi,
+  porsiTerbanyak,
+  lokasi,
+  columns,
+  terpilih,
+  onBuka,
+  onPilih,
+}: {
+  menu: MenuRecord;
+  urutan: number;
+  kategori: string;
+  porsi: number | null;
+  porsiTerbanyak: number;
+  lokasi?: string;
+  columns: Record<TableColumn, boolean>;
+  terpilih: boolean;
+  onBuka: (id: string) => void;
+  onPilih: (id: string) => void;
+}) {
+  const keterangan = [
+    columns.category && kategori,
+    columns.service && menu.service,
+    columns.portion && menu.portionLabel,
+  ].filter(Boolean);
+  return (
+    <li
+      className={`group/baris relative flex min-h-[100px] [content-visibility:auto] [contain-intrinsic-size:auto_100px] cursor-pointer items-center gap-4 rounded-[20px] @max-3xl:-mx-2 @max-3xl:px-2 @max-[300px]:gap-3 before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-[#ebebe8] first:before:hidden @3xl:min-h-24 @3xl:gap-5 @3xl:px-3.5 ${
+        terpilih ? "bg-[#f0f0ee]" : "hover:bg-[#f6f6f4]"
+      } ${
+        urutan < 8
+          ? "transition-[opacity,translate] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] starting:translate-y-4 starting:opacity-0 motion-reduce:transition-none"
+          : ""
+      }`}
+      onClick={(event) => {
+        if (event.target instanceof Element && event.target.closest("a, button, input, label")) return;
+        onBuka(menu.id);
+      }}
+      style={urutan < 8 ? { transitionDelay: `${urutan * 35}ms` } : undefined}
+    >
+      <label className="group/centang z-[2] grid size-11 shrink-0 cursor-pointer place-items-center @max-3xl:absolute @max-3xl:top-1 @max-3xl:left-0 @3xl:-mx-3.5">
+        <input
+          aria-label={`Pilih ${menu.name}`}
+          checked={terpilih}
+          className={gayaKotakCentang}
+          onChange={() => onPilih(menu.id)}
+          type="checkbox"
+        />
+        <TandaCentang />
+      </label>
+      <PiringMenu src={menu.imageDataUrl} />
+      <div className="min-w-0 flex-1 @3xl:flex @3xl:items-center @3xl:gap-5">
+        <div className="min-w-0 @3xl:flex-1">
+          <Link
+            className="line-clamp-2 text-[15px] leading-5 font-semibold tracking-[-0.01em] wrap-anywhere text-ink no-underline focus-visible:rounded focus-visible:outline-2 focus-visible:outline-accent @3xl:text-base"
+            href={`/dashboard/menu/${menu.id}`}
+          >
+            {menu.name}
+          </Link>
+          {keterangan.length > 0 ? (
+            <p className="mt-0.5 truncate text-[13px] leading-5 text-muted @max-3xl:hidden">{keterangan.join(", ")}</p>
+          ) : null}
+        </div>
+        {columns.stock ? (
+          <div
+            className="text-[13px] leading-5 @max-3xl:mt-1 @3xl:w-40 @3xl:shrink-0"
+            title={lokasi ? `Lokasi ${lokasi}` : undefined}
+          >
+            <span className={porsi === 0 ? "font-medium text-[#b42318]" : "text-ink"}>
+              {porsi === null ? "Tidak dilacak" : porsi === 0 ? "Habis" : `${porsi} porsi`}
+            </span>
+            {porsi === null ? null : (
+              <span aria-hidden="true" className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-[#e7e7e4] @max-3xl:hidden">
+                <span
+                  className="block h-full origin-left rounded-full bg-[#101010] transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] starting:scale-x-0 motion-reduce:transition-none"
+                  style={{ transform: `scaleX(${porsi / porsiTerbanyak})` }}
+                />
+              </span>
+            )}
+          </div>
+        ) : null}
+      </div>
+      <div className="flex shrink-0 flex-col-reverse items-end gap-2 @3xl:flex-row @3xl:items-center @3xl:gap-5">
+        {columns.status ? (
+          <span className="@3xl:w-[112px]">
+            <span
+              className={`inline-flex h-6 items-center rounded-full px-2.5 text-xs whitespace-nowrap ${
+                menu.status === "Aktif"
+                  ? "bg-[#101010] text-white"
+                  : menu.status === "Draf"
+                    ? "bg-white text-ink shadow-[inset_0_0_0_1px_#c9c9c5]"
+                    : "bg-[#e7e7e4] text-ink"
+              }`}
+            >
+              {menu.status}
+            </span>
+          </span>
+        ) : null}
+        {columns.price ? (
+          <span className="text-[15px] leading-5 font-semibold whitespace-nowrap text-ink tabular-nums transition-[translate] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none @3xl:w-44 @3xl:text-right @3xl:group-hover/baris:-translate-x-12">
+            {menu.variants.length ? <span className="text-[13px] font-normal text-muted">Mulai </span> : null}
+            {formatRupiah(menuStartingPrice(menu))}
+          </span>
+        ) : null}
+      </div>
+      {/* Petunjuk saja: menekan barisnya sudah membuka menu. */}
+      <span
+        aria-hidden="true"
+        className="absolute right-3.5 hidden size-9 translate-x-2 place-items-center rounded-full bg-[#101010] text-white opacity-0 transition-[opacity,translate] duration-200 group-hover/baris:translate-x-0 group-hover/baris:opacity-100 motion-reduce:transition-none @3xl:grid"
+      >
+        <HugeiconsIcon icon={PencilEdit02Icon} size={16} strokeWidth={1.5} />
+      </span>
+    </li>
+  );
+});
 
 export function MenuList() {
   const router = useRouter();
@@ -188,19 +284,17 @@ export function MenuList() {
     menus,
     notice,
     ready,
+    setMenusStatus,
     storageWarning,
   } = useMenuCatalog();
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<StatusFilter>("Semua");
-  const [metricRange, setMetricRange] = useState<MetricRange>("30 hari terakhir");
-  const [metricRangeOpen, setMetricRangeOpen] = useState(false);
   const [service, setService] = useState<ServiceFilter>("Semua layanan");
   const [categoryId, setCategoryId] = useState("");
   const [locationId, setLocationId] = useState("");
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [desktopActionsOpen, setDesktopActionsOpen] = useState(false);
-  const [mobileActionsOpen, setMobileActionsOpen] = useState(false);
-  const [statusPopoverOpen, setStatusPopoverOpen] = useState(false);
+  const [actionsOpen, setActionsOpen] = useState(false);
+  const [sortOpen, setSortOpen] = useState(false);
   const [columnsPopoverOpen, setColumnsPopoverOpen] = useState(false);
   const [sort, setSort] = useState<SortState>({ key: "name", direction: "asc" });
   const [columns, setColumns] = useState(defaultColumns);
@@ -240,7 +334,10 @@ export function MenuList() {
     }
   }, [locationId, locations]);
 
-  const normalizedQuery = query.trim().toLocaleLowerCase("id-ID");
+  // Penanda yang ditekan pindah saat itu juga, baris-barisnya menyusul di belakang.
+  const normalizedQuery = useDeferredValue(query.trim().toLocaleLowerCase("id-ID"));
+  const statusDaftar = useDeferredValue(status);
+  const sortDaftar = useDeferredValue(sort);
   const sortedMenus = useMemo(
     () =>
       [...menus].sort((left, right) => {
@@ -248,12 +345,9 @@ export function MenuList() {
           (menuStockAt(left, locationId) ?? 0) -
           (menuStockAt(right, locationId) ?? 0);
         let comparison = 0;
-        switch (sort.key) {
+        switch (sortDaftar.key) {
           case "name":
             comparison = left.name.localeCompare(right.name, "id-ID");
-            break;
-          case "status":
-            comparison = left.status.localeCompare(right.status, "id-ID");
             break;
           case "stock":
             comparison = stockDifference;
@@ -264,19 +358,13 @@ export function MenuList() {
               "id-ID",
             );
             break;
-          case "service":
-            comparison = left.service.localeCompare(right.service, "id-ID");
-            break;
-          case "portion":
-            comparison = left.portionLabel.localeCompare(right.portionLabel, "id-ID");
-            break;
           case "price":
             comparison = menuStartingPrice(left) - menuStartingPrice(right);
             break;
         }
-        return sort.direction === "asc" ? comparison : -comparison;
+        return sortDaftar.direction === "asc" ? comparison : -comparison;
       }),
-    [categoryNames, locationId, menus, sort],
+    [categoryNames, locationId, menus, sortDaftar],
   );
   const visibleMenus = useMemo(
     () =>
@@ -286,32 +374,62 @@ export function MenuList() {
           `${menu.name} ${menuDescriptionText(menu.description)} ${menu.portionLabel} ${menu.sku} ${menu.barcodes.map((barcode) => barcode.value).join(" ")} ${menu.variants.map((variant) => variant.label).join(" ")}`
             .toLocaleLowerCase("id-ID")
             .includes(normalizedQuery);
-        const matchesStatus = status === "Semua" || status === menu.status;
+        const matchesStatus =
+          statusDaftar === "Semua" ||
+          (statusDaftar === "Habis"
+            ? menuStockAt(menu, locationId) === 0
+            : statusDaftar === menu.status);
         const matchesService =
           service === "Semua layanan" || menu.service === service;
         const matchesCategory = !categoryId || menu.categoryId === categoryId;
         return matchesSearch && matchesStatus && matchesService && matchesCategory;
       }),
-    [categoryId, normalizedQuery, service, sortedMenus, status],
+    [categoryId, locationId, normalizedQuery, service, sortedMenus, statusDaftar],
   );
 
-  const selectedMenus = useMemo(
-    () => sortedMenus.filter((menu) => selectedIds.includes(menu.id)),
-    [selectedIds, sortedMenus],
+  const jumlahMenu = useMemo(
+    () =>
+      new Map(
+        statusFilters.map((filter) => [
+          filter,
+          menus.filter((menu) =>
+            filter === "Semua"
+              ? true
+              : filter === "Habis"
+                ? menuStockAt(menu, locationId) === 0
+                : menu.status === filter,
+          ).length,
+        ]),
+      ),
+    [locationId, menus],
   );
-  const bulkStatusAction = selectedMenus.every((menu) => menu.status === "Aktif")
-    ? "Atur sebagai draf"
-    : "Atur sebagai aktif";
+  /** Batang porsi dibandingkan dengan menu yang porsinya paling banyak. */
+  const porsiTerbanyak = useMemo(
+    () => menus.reduce((banyak, menu) => Math.max(banyak, menuStockAt(menu, locationId) ?? 0), 1),
+    [locationId, menus],
+  );
+  const terpilih = useMemo(() => new Set(selectedIds), [selectedIds]);
+  const selectedMenus = useMemo(
+    () => sortedMenus.filter((menu) => terpilih.has(menu.id)),
+    [sortedMenus, terpilih],
+  );
+  // Tanpa pilihan, daftar "yang dipilih saja" hanya akan kosong.
+  if (showSelectedOnly && terpilih.size === 0) setShowSelectedOnly(false);
+  const semuaAktif = selectedMenus.every((menu) => menu.status === "Aktif");
+  const bulkStatusAction = semuaAktif ? "Jadikan draf" : "Jadikan aktif";
   const displayedMenus = showSelectedOnly ? selectedMenus : visibleMenus;
   // Hanya jumlah baris yang digambar. Pilih semua dan aksi massal tetap memakai semuanya.
   const tahap = useBertahap(
-    [normalizedQuery, status, service, categoryId, showSelectedOnly, sort.key, sort.direction].join("|"),
+    [normalizedQuery, statusDaftar, service, categoryId, showSelectedOnly, sortDaftar.key, sortDaftar.direction].join("|"),
   );
+  const namaUrutan = urutanMenu.find(
+    (pilihan) => pilihan.key === sort.key && pilihan.direction === sort.direction,
+  )?.label;
   const semuaTerpilih =
     displayedMenus.length > 0 &&
-    displayedMenus.every((menu) => selectedIds.includes(menu.id));
+    displayedMenus.every((menu) => terpilih.has(menu.id));
   const sebagianTerpilih =
-    displayedMenus.some((menu) => selectedIds.includes(menu.id)) && !semuaTerpilih;
+    displayedMenus.some((menu) => terpilih.has(menu.id)) && !semuaTerpilih;
 
   useEffect(() => {
     if (selectAllRef.current) {
@@ -319,28 +437,12 @@ export function MenuList() {
     }
   }, [sebagianTerpilih]);
 
-  function urutkan(column: SortKey) {
-    setSort((current) => ({
-      key: column,
-      direction:
-        current.key === column && current.direction === "asc" ? "desc" : "asc",
-    }));
-  }
-
-  function toggleSelection(id: string) {
-    if (
-      showSelectedOnly &&
-      selectedMenus.length === 1 &&
-      selectedIds.includes(id)
-    ) {
-      setSelectedIds([]);
-      setShowSelectedOnly(false);
-      return;
-    }
+  const toggleSelection = useCallback((id: string) => {
     setSelectedIds((current) =>
       current.includes(id) ? current.filter((item) => item !== id) : [...current, id],
     );
-  }
+  }, []);
+  const bukaMenu = useCallback((id: string) => router.push(`/dashboard/menu/${id}`), [router]);
 
   function toggleSelectAll() {
     if (showSelectedOnly) {
@@ -360,6 +462,17 @@ export function MenuList() {
       position: "top-center",
     });
     setBulkDialog(null);
+  }
+
+  function hapusPilihan() {
+    setSelectedIds([]);
+    setShowSelectedOnly(false);
+    setSelectionCountOpen(false);
+  }
+
+  function ubahStatusTerpilih() {
+    setMenusStatus(selectedMenus.map((menu) => menu.id), semuaAktif ? "Draf" : "Aktif");
+    hapusPilihan();
   }
 
   function exportSelected() {
@@ -407,20 +520,27 @@ export function MenuList() {
     setImportPreview(null);
   }
 
+  const tindakan = [
+    { label: "Lihat sebagai", ikon: EyeIcon, jalankan: openViewAs, mati: false },
+    { label: "Impor", ikon: Upload01Icon, jalankan: () => importFileRef.current?.click(), mati: viewAs !== null },
+    { label: "Ekspor", ikon: Download01Icon, jalankan: exportSelected, mati: viewAs !== null },
+  ];
+
   return (
     <div className="px-5 py-4 sm:px-6 sm:pb-5">
-      <header className="kepala-lekat flex min-h-7 flex-wrap items-center justify-between gap-4">
+      <header className="kepala-lekat flex min-h-7 items-center justify-between gap-3 max-md:min-h-11">
         <DashboardPageHeading
           icon={
             <HugeiconsIcon
               aria-hidden="true"
+              className="max-md:hidden"
               color="currentColor"
               icon={RiceBowl01Icon}
               size={20}
               strokeWidth={1.5}
             />
           }
-          title="Menu"
+          title={<span className="max-md:text-[26px] max-md:leading-8">Menu</span>}
         />
         <div className="flex items-center gap-2">
           <input
@@ -433,116 +553,44 @@ export function MenuList() {
             type="file"
           />
           <div className="hidden items-center gap-2 lg:flex">
-            <button
-              className="inline-flex h-7 items-center gap-1 rounded-full border border-line bg-white px-2.5 text-xs font-normal text-ink hover:bg-[#f5f7f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-              onClick={openViewAs}
-              type="button"
-            >
-              <HugeiconsIcon aria-hidden="true" color="currentColor" icon={EyeIcon} size={14} strokeWidth={1.5} />
-              Lihat sebagai
-            </button>
-            <button
-              className="inline-flex h-7 items-center gap-1 rounded-full border border-line bg-white px-2.5 text-xs font-normal text-ink hover:bg-[#f5f7f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40"
-              disabled={viewAs !== null}
-              onClick={() => importFileRef.current?.click()}
-              type="button"
-            >
-              <HugeiconsIcon aria-hidden="true" color="currentColor" icon={Upload01Icon} size={14} strokeWidth={1.5} />
-              Impor
-            </button>
-            <button
-              className="inline-flex h-7 items-center gap-1 rounded-full border border-line bg-white px-2.5 text-xs font-normal text-ink hover:bg-[#f5f7f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40"
-              disabled={viewAs !== null}
-              onClick={exportSelected}
-              type="button"
-            >
-              <HugeiconsIcon aria-hidden="true" color="currentColor" icon={Download01Icon} size={14} strokeWidth={1.5} />
-              Ekspor
-            </button>
+            {tindakan.map(({ label, ikon, jalankan, mati }) => (
+              <button className={tombolKepala} disabled={mati} key={label} onClick={jalankan} type="button">
+                <HugeiconsIcon aria-hidden="true" color="currentColor" icon={ikon} size={14} strokeWidth={1.5} />
+                {label}
+              </button>
+            ))}
           </div>
-          <div className="hidden items-center gap-2 md:flex lg:hidden">
-            <button
-              className="inline-flex h-7 items-center gap-1 rounded-full border border-line bg-white px-2.5 text-xs font-normal text-ink hover:bg-[#f5f7f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-              onClick={openViewAs}
-              type="button"
-            >
-              <HugeiconsIcon aria-hidden="true" color="currentColor" icon={EyeIcon} size={14} strokeWidth={1.5} />
-              Lihat sebagai
-            </button>
-            <button
-              className="inline-flex h-7 items-center gap-1 rounded-full border border-line bg-white px-2.5 text-xs font-normal text-ink hover:bg-[#f5f7f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40"
-              disabled={viewAs !== null}
-              onClick={() => importFileRef.current?.click()}
-              type="button"
-            >
-              <HugeiconsIcon aria-hidden="true" color="currentColor" icon={Upload01Icon} size={14} strokeWidth={1.5} />
-              Impor
-            </button>
-            <AnimatePopover.Root open={desktopActionsOpen} onOpenChange={setDesktopActionsOpen}>
-              <AnimatePopover.Trigger asChild>
-                <button
-                  aria-expanded={desktopActionsOpen}
-                  aria-label="Tindakan lainnya"
-                  className="grid h-7 w-7 cursor-pointer place-items-center rounded-full border border-line bg-white text-sm text-ink hover:bg-[#f5f7f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                  type="button"
-                >
-                  <HugeiconsIcon aria-hidden="true" color="currentColor" icon={MoreHorizontalIcon} size={16} strokeWidth={1.5} />
-                </button>
-              </AnimatePopover.Trigger>
-              <AnimatePopover.Portal>
-                <AnimatePopover.Content
-                  align="end"
-                  className={`z-30 min-w-32 p-1.5 ${gayaMelayang}`}
-                  side="bottom"
-                  sideOffset={4}
-                >
-                  <button
-                    className={`flex h-7 w-full items-center rounded-md px-2.5 text-left text-xs leading-4 text-ink hover:bg-[#f5f6f5] focus-visible:outline-2 focus-visible:outline-accent ${popupItemMotion}`}
-                    onClick={() => {
-                      setDesktopActionsOpen(false);
-                      exportSelected();
-                    }}
-                    type="button"
-                  >
-                    Ekspor
-                  </button>
-                </AnimatePopover.Content>
-              </AnimatePopover.Portal>
-            </AnimatePopover.Root>
-          </div>
-          <AnimatePopover.Root open={mobileActionsOpen} onOpenChange={setMobileActionsOpen}>
+          <AnimatePopover.Root open={actionsOpen} onOpenChange={setActionsOpen}>
             <AnimatePopover.Trigger asChild>
               <button
-                aria-expanded={mobileActionsOpen}
-                aria-label="Tindakan halaman"
-                className="grid h-7 w-7 cursor-pointer place-items-center rounded-full border border-line bg-white text-sm text-ink hover:bg-[#f5f7f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:hidden"
+                aria-expanded={actionsOpen}
+                aria-label="Tindakan lainnya"
+                className="grid size-7 cursor-pointer place-items-center rounded-full bg-[#f2f2f0] text-ink transition-colors hover:bg-[#e8e8e5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent max-md:size-11 motion-reduce:transition-none lg:hidden"
                 type="button"
               >
-                <HugeiconsIcon aria-hidden="true" color="currentColor" icon={MoreHorizontalIcon} size={16} strokeWidth={1.5} />
+                <HugeiconsIcon aria-hidden="true" color="currentColor" icon={MoreHorizontalIcon} size={20} strokeWidth={1.8} />
               </button>
             </AnimatePopover.Trigger>
             <AnimatePopover.Portal>
               <AnimatePopover.Content
                 align="end"
-                className={`z-30 min-w-40 p-1.5 md:hidden ${gayaMelayang}`}
+                className={`z-30 min-w-52 p-1.5 lg:hidden ${gayaMelayang}`}
                 side="bottom"
-                sideOffset={4}
+                sideOffset={8}
               >
-                {[
-                  ["Lihat sebagai", openViewAs],
-                  ["Impor", () => importFileRef.current?.click()],
-                  ["Ekspor", exportSelected],
-                ].map(([label, action]) => (
+                {tindakan.map(({ label, ikon, jalankan, mati }) => (
                   <button
-                    className={`flex h-7 w-full items-center rounded-md px-2.5 text-left text-xs leading-4 text-ink hover:bg-[#f5f6f5] focus-visible:outline-2 focus-visible:outline-accent ${popupItemMotion}`}
-                    key={label as string}
+                    className={`${pilihanMelayang} disabled:cursor-not-allowed disabled:opacity-40`}
+                    disabled={mati}
+                    key={label}
                     onClick={() => {
-                      setMobileActionsOpen(false);
-                      (action as () => void)();
+                      setActionsOpen(false);
+                      jalankan();
                     }}
                     type="button"
                   >
-                    {label as string}
+                    <HugeiconsIcon aria-hidden="true" color="currentColor" icon={ikon} size={18} strokeWidth={1.5} />
+                    {label}
                   </button>
                 ))}
               </AnimatePopover.Content>
@@ -550,119 +598,54 @@ export function MenuList() {
           </AnimatePopover.Root>
           <Link
             aria-label="Tambah menu"
-            className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-b from-[#303030] to-[#202020] text-xs font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_1px_2px_rgba(0,0,0,0.24)] no-underline hover:from-[#383838] hover:to-[#252525] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:h-7 md:w-auto md:px-3 md:text-xs"
+            className="inline-flex h-7 items-center justify-center gap-1 rounded-full bg-gradient-to-b from-[#303030] to-[#202020] px-3 text-xs font-medium whitespace-nowrap text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_1px_2px_rgba(0,0,0,0.24)] no-underline transition-[scale] duration-150 hover:from-[#383838] hover:to-[#252525] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent max-md:h-11 max-md:gap-1.5 max-md:pr-5 max-md:pl-4 max-md:text-sm motion-reduce:transition-none"
             href="/dashboard/menu/baru"
           >
-            <span className="md:hidden">
-              <HugeiconsIcon aria-hidden="true" color="currentColor" icon={Add01Icon} size={16} strokeWidth={1.5} />
-            </span>
-            <span className="hidden items-center gap-1 md:inline-flex">
-              <HugeiconsIcon aria-hidden="true" color="currentColor" icon={Add01Icon} size={14} strokeWidth={1.5} />
-              Tambah menu
-            </span>
+            <HugeiconsIcon aria-hidden="true" className="size-3.5 max-md:size-[18px]" color="currentColor" icon={Add01Icon} strokeWidth={1.8} />
+            Tambah<span className="max-md:hidden"> menu</span>
           </Link>
         </div>
       </header>
 
       <MenuNavigation aktif="menu" />
 
-      <TooltipProvider delayDuration={250}>
-        <div
-          aria-label="Ringkasan menu"
-          className="mt-3 grid grid-cols-1 gap-x-4 gap-y-3 text-[13px] sm:grid-cols-[110px_1fr_1fr_1.2fr] sm:gap-0"
-        >
-        <div className="relative flex items-center border-line pr-3 sm:border-r">
-          <AnimatePopover.Root open={metricRangeOpen} onOpenChange={setMetricRangeOpen}>
-            <AnimatePopover.Trigger asChild>
-              <button
-                aria-expanded={metricRangeOpen}
-                aria-label={`Kontrol tanggal: ${metricRange}`}
-                className="flex h-7 cursor-pointer items-center gap-1.5 rounded-lg bg-[#f4f5f4] px-2.5 text-[13px] text-ink transition-colors hover:bg-[#eef0ee] active:bg-[#e8eae8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                type="button"
-              >
-                <HugeiconsIcon
-                  aria-hidden="true"
-                  className="size-4 shrink-0 text-ink"
-                  color="currentColor"
-                  icon={Calendar01Icon}
-                  size={16}
-                  strokeWidth={1.5}
-                />
-                {metricRange === "30 hari terakhir" ? "30 hari" : metricRange}
-              </button>
-            </AnimatePopover.Trigger>
-            <AnimatePopover.Portal>
-              <AnimatePopover.Content
-                align="start"
-                className={`z-30 grid min-w-[340px] gap-1 p-1 ${gayaMelayang}`}
-                side="bottom"
-                sideOffset={4}
-              >
-                <AnimateRadioGroup.Root
-                  aria-label="Periode ringkasan menu"
-                  className="grid gap-1"
-                  onValueChange={(value) => {
-                    const selected = metricRanges.find((range) => range.value === value);
-                    if (!selected) return;
-                    setMetricRange(selected.value);
-                    setMetricRangeOpen(false);
-                  }}
-                  value={metricRange}
+      <div
+        aria-label="Saring menu"
+        className="-mx-5 mt-4 flex overflow-x-auto px-5 [scrollbar-width:none] sm:-mx-6 sm:px-6 md:mx-0 md:mt-5 md:border-b md:border-line md:px-0"
+        role="group"
+      >
+        {statusFilters.map((filter) => {
+          const jumlah = jumlahMenu.get(filter) ?? 0;
+          const aktif = status === filter;
+          return (
+            <button
+              aria-pressed={aktif}
+              className="group/angka relative flex min-w-[88px] flex-1 cursor-pointer flex-col pb-3 text-left whitespace-nowrap focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent max-md:pr-4"
+              key={filter}
+              onClick={() => setStatus(filter)}
+              type="button"
+            >
+              {aktif ? <GarisTab id="saring-menu" /> : null}
+              <span className={`text-[13px] leading-5 ${aktif ? "font-medium text-ink" : "text-muted"}`}>{filter}</span>
+              {ready ? (
+                <span
+                  className={`text-[40px] leading-[44px] font-semibold tracking-[-0.05em] tabular-nums transition-colors motion-reduce:transition-none max-md:text-[34px] max-md:leading-[38px] ${
+                    filter === "Habis" && jumlah > 0
+                      ? "text-[#b42318]"
+                      : aktif
+                        ? "text-ink"
+                        : "text-[#8f8f8a] group-hover/angka:text-ink"
+                  }`}
                 >
-                  {metricRanges.map((range) => (
-                    <AnimateRadioGroup.Item
-                      className="group flex w-full cursor-pointer items-start gap-2 rounded-lg px-1.5 py-1 text-left text-ink outline-none hover:bg-[#f5f6f5] active:bg-[#eef0ee] focus-visible:ring-2 focus-visible:ring-accent/40"
-                      key={range.value}
-                      value={range.value}
-                    >
-                      <span className="mt-0.5 grid size-4 shrink-0 place-items-center rounded-full border border-[#c9c9c9] bg-white group-data-[state=checked]:border-[#111] group-data-[state=checked]:bg-[#111]">
-                        <AnimateRadioGroup.Indicator className="grid size-4 place-items-center">
-                          <span className="size-1.5 rounded-full bg-white" />
-                        </AnimateRadioGroup.Indicator>
-                      </span>
-                      <span className="min-w-0">
-                        <span className="block text-sm text-ink">{range.value}</span>
-                        <span className="mt-1 block text-xs leading-4 text-muted">
-                          {range.comparison}
-                        </span>
-                      </span>
-                    </AnimateRadioGroup.Item>
-                  ))}
-                </AnimateRadioGroup.Root>
-              </AnimatePopover.Content>
-            </AnimatePopover.Portal>
-          </AnimatePopover.Root>
-        </div>
-        <div className="min-w-0 sm:pl-4">
-          <MetricTooltip
-            title="Rata-rata tingkat penjualan"
-            description="Tingkat penjualan selama periode tertentu"
-            formula="Tingkat penjualan = unit inventaris terjual / (unit inventaris terjual + unit inventaris akhir)"
-          />
-          <p className="mt-1 text-ink">—</p>
-        </div>
-        <div className="min-w-0">
-          <MetricTooltip
-            title="Produk berdasarkan jumlah hari inventaris tersisa"
-            description="Perkiraan jumlah hari sisa inventaris"
-            formula="Sisa hari inventaris = unit inventaris akhir / unit inventaris terjual per hari"
-          />
-          <p className="mt-1 text-ink">Tidak ada data</p>
-        </div>
-        <div className="min-w-0">
-          <MetricTooltip
-            title="Analisis produk ABC"
-            description="Nilai semua unit dalam inventaris pada akhir periode yang ditentukan, berdasarkan biayanya"
-            formula="Nilai inventaris akhir = unit inventaris akhir × biaya item inventaris"
-          />
-          <p className="mt-1">
-            <span className="inline-block border-b-2 border-[#0e9db0] pb-0.5 font-semibold text-ink">
-              Rp 0 C
-            </span>
-          </p>
-        </div>
-        </div>
-      </TooltipProvider>
+                  {jumlah}
+                </span>
+              ) : (
+                <Tulang className="my-1.5 h-8 w-9 max-md:h-[26px]" />
+              )}
+            </button>
+          );
+        })}
+      </div>
 
       {storageWarning ? (
         <p
@@ -689,51 +672,11 @@ export function MenuList() {
         </div>
       ) : null}
 
-      <section
-        aria-label="Daftar menu"
-        aria-busy={!ready}
-        className="mt-8"
-      >
-        <div className="relative z-20 flex h-10 items-center gap-3 rounded-full border border-line bg-white px-3">
-          <AnimatePopover.Root open={statusPopoverOpen} onOpenChange={setStatusPopoverOpen}>
-            <AnimatePopover.Trigger asChild>
-              <button
-                aria-expanded={statusPopoverOpen}
-                className="flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-full px-1.5 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                type="button"
-              >
-                {status}
-                <HugeiconsIcon aria-hidden="true" color="currentColor" icon={ArrowUpDownIcon} size={14} strokeWidth={1.5} />
-              </button>
-            </AnimatePopover.Trigger>
-            <AnimatePopover.Portal>
-              <AnimatePopover.Content
-                align="start"
-                aria-label="Tampilan status menu"
-                className={`z-30 grid min-w-36 gap-1 p-1.5 ${gayaMelayang}`}
-                side="bottom"
-                sideOffset={4}
-              >
-                {statusFilters.map((filter) => (
-                  <button
-                    aria-pressed={status === filter}
-                    className={`flex h-7 max-md:h-10 items-center rounded-xl px-2.5 text-left text-xs leading-4 text-ink hover:bg-[#f5f6f5] focus-visible:outline-2 focus-visible:outline-accent ${popupItemMotion}`}
-                    key={filter}
-                    onClick={() => {
-                      setStatus(filter);
-                      setStatusPopoverOpen(false);
-                    }}
-                    type="button"
-                  >
-                    {filter}
-                  </button>
-                ))}
-              </AnimatePopover.Content>
-            </AnimatePopover.Portal>
-          </AnimatePopover.Root>
+      <section aria-busy={!ready} aria-label="Daftar menu" className="@container mt-4">
+        <div className="relative z-20 flex h-11 items-center gap-2 rounded-full bg-[#f3f3f1] pr-1 pl-4 focus-within:shadow-[0_0_0_2px_#101010] max-md:h-12">
           <AnimatePopover.Root open={filtersOpen} onOpenChange={setFiltersOpen}>
             <AnimatePopover.Anchor asChild>
-              <div className="relative flex h-full min-w-0 flex-1 items-center gap-2">
+              <div className="relative flex h-full min-w-0 flex-1 items-center gap-2.5">
                 <HugeiconsIcon aria-hidden="true" className="shrink-0 text-muted" color="currentColor" icon={Search01Icon} size={17} strokeWidth={1.5} />
                 <input
                   aria-controls="menu-filter-options"
@@ -823,7 +766,7 @@ export function MenuList() {
                 <button
                   aria-expanded={columnsPopoverOpen}
                   aria-label="Opsi tampilan"
-                  className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-ink hover:bg-[#f5f6f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  className="grid size-9 shrink-0 max-md:size-11 cursor-pointer place-items-center rounded-full text-ink hover:bg-[#f5f6f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                   type="button"
                 >
                   <HugeiconsIcon
@@ -842,9 +785,9 @@ export function MenuList() {
                   side="bottom"
                   sideOffset={4}
                 >
-                  <p className="text-xs font-semibold text-ink">Kolom tabel</p>
+                  <p className="text-xs font-semibold text-ink">Yang ditampilkan</p>
                   {tableColumns.map((column) => (
-                    <label className="flex min-h-7 items-center gap-2 text-xs leading-4 text-ink" key={column.id}>
+                    <label className="flex min-h-7 items-center gap-2 text-xs leading-4 text-ink max-md:min-h-11 max-md:text-sm" key={column.id}>
                       <input
                         checked={columns[column.id]}
                         onChange={(event) =>
@@ -881,100 +824,210 @@ export function MenuList() {
             </AnimatePopover.Root>
           )}
         </div>
-        <div className="relative z-10">
+
+        {viewAs || (ready && menus.length === 0) ? null : (
+          <div className="mt-3 flex h-9 items-center justify-between gap-3 text-[13px] max-md:h-11">
+            <label className="group/centang flex h-full cursor-pointer items-center gap-2.5 pl-3.5 text-muted select-none hover:text-ink @max-3xl:pl-1.5">
+              <span className="grid place-items-center">
+                <input
+                  aria-checked={sebagianTerpilih ? "mixed" : semuaTerpilih}
+                  checked={semuaTerpilih}
+                  className={gayaKotakCentang}
+                  disabled={displayedMenus.length === 0}
+                  onChange={toggleSelectAll}
+                  ref={selectAllRef}
+                  type="checkbox"
+                />
+                <TandaCentang />
+              </span>
+              Pilih semua
+            </label>
+            <AnimatePopover.Root open={sortOpen} onOpenChange={setSortOpen}>
+              <AnimatePopover.Trigger asChild>
+                <button
+                  aria-expanded={sortOpen}
+                  aria-label={`Urutkan: ${namaUrutan}`}
+                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 text-ink transition-colors hover:bg-[#f3f3f1] focus-visible:outline-2 focus-visible:outline-accent max-md:h-11 motion-reduce:transition-none"
+                  type="button"
+                >
+                  <HugeiconsIcon aria-hidden="true" color="currentColor" icon={ArrowUpDownIcon} size={15} strokeWidth={1.5} />
+                  {namaUrutan}
+                </button>
+              </AnimatePopover.Trigger>
+              <AnimatePopover.Portal>
+                <AnimatePopover.Content
+                  align="end"
+                  aria-label="Urutkan menu"
+                  className={`z-30 min-w-52 p-1.5 ${gayaMelayang}`}
+                  side="bottom"
+                  sideOffset={4}
+                >
+                  {urutanMenu.map(({ label, ...pilihan }) => (
+                    <button
+                      aria-pressed={label === namaUrutan}
+                      className={`${pilihanMelayang} aria-pressed:bg-[#f0f0ee] aria-pressed:font-medium`}
+                      key={label}
+                      onClick={() => {
+                        setSort(pilihan);
+                        setSortOpen(false);
+                      }}
+                      type="button"
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </AnimatePopover.Content>
+              </AnimatePopover.Portal>
+            </AnimatePopover.Root>
+          </div>
+        )}
+
+        {viewAs ? (
+          <ViewAsTable
+            categoryNames={categoryNames}
+            menus={visibleMenus.slice(0, tahap.banyak)}
+            price={(menu) => `${menu.variants.length ? "Mulai " : ""}${formatRupiah(menuStartingPrice(menu))}`}
+            stockAt={(menu) => menuStockAt(menu, viewAs.locationId) ?? 0}
+            view={viewAs}
+          />
+        ) : !ready ? (
+          <BarisRangkaMenu label="Memuat menu" />
+        ) : menus.length === 0 ? null : displayedMenus.length === 0 ? (
+          <div className="grid min-h-52 place-content-center justify-items-center gap-3 text-center">
+            <p className="text-sm text-muted">Tidak ada menu yang cocok.</p>
+            <button
+              className={gayaTombolLain}
+              onClick={() => {
+                setQuery("");
+                setStatus("Semua");
+                setService("Semua layanan");
+                setCategoryId("");
+                setShowSelectedOnly(false);
+              }}
+              type="button"
+            >
+              Tampilkan semua menu
+            </button>
+          </div>
+        ) : (
+          <ul className="mt-1">
+            {displayedMenus.slice(0, tahap.banyak).map((menu, i) => (
+              <BarisMenu
+                columns={columns}
+                kategori={categoryNames.get(menu.categoryId) || "Tanpa kategori"}
+                key={menu.id}
+                lokasi={location?.name}
+                menu={menu}
+                onBuka={bukaMenu}
+                onPilih={toggleSelection}
+                porsi={menuStockAt(menu, locationId)}
+                porsiTerbanyak={porsiTerbanyak}
+                terpilih={terpilih.has(menu.id)}
+                urutan={Math.min(i, 8)}
+              />
+            ))}
+          </ul>
+        )}
+        <MuatLagi {...tahap} semua={viewAs ? visibleMenus.length : displayedMenus.length} />
+        {ready && !viewAs && menus.length === 0 ? (
+          <DaftarKosong
+            aksi={{ label: "Tambah menu", href: "/dashboard/menu/baru" }}
+            gambar="/assets/sajiola-empty-menu.svg"
+            judul="Belum ada menu"
+            keterangan="Tambahkan menu untuk mulai mengelola katalog."
+          />
+        ) : null}
         <AnimatePresence onExitComplete={() => setBulkDialog(null)}>
           {selectedMenus.length > 0 ? (
             <motion.div
-              aria-label="Pilihan menu"
-              animate={shouldReduceMotion ? { opacity: 1 } : { clipPath: "inset(0 0 0% 0)", y: 0 }}
-              className={`absolute inset-x-0 -top-5 z-10 flex items-center gap-2 rounded-b-[20px] border border-t-0 border-line bg-[#f8f9f8] pt-8 pr-3 text-xs ${
-                bulkDialog === "delete" ? "min-h-[84px] pl-4" : "h-[84px] overflow-x-auto pl-14 whitespace-nowrap"
-              }`}
-              exit={shouldReduceMotion ? { opacity: 0 } : { clipPath: "inset(0 0 100% 0)", y: -12 }}
-              initial={shouldReduceMotion ? { opacity: 0 } : { clipPath: "inset(0 0 100% 0)", y: -12 }}
-              role="group"
-              transition={{ duration: 0.22, ease: [0.2, 0.8, 0, 1] }}
+              animate={{ opacity: 1, y: 0 }}
+              className="pointer-events-none sticky bottom-[calc(var(--nav-ponsel,0px)+0.5rem)] md:bottom-4 z-30 mt-4 flex justify-center"
+              exit={{ opacity: 0, y: shouldReduceMotion ? 0 : 20, transition: { duration: 0.16 } }}
+              initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 26 }}
               key="menu-selection-toolbar"
+              transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
             >
               {bulkDialog === "delete" ? (
-                <KonfirmasiDiTempat
-                  idPemicu="tindakan-menu-massal"
-                  judul={`Hapus ${selectedMenus.length} menu?`}
-                  keterangan="Masih pratinjau. Data menu dan porsi belum berubah."
-                  label="Hapus menu"
-                  onBatal={() => setBulkDialog(null)}
-                  onSetuju={() => notifyMenuAction("Hapus menu")}
-                />
+                <div className={`pointer-events-auto flex w-full max-w-[560px] px-4 py-1.5 ${gayaMelayang}`}>
+                  <KonfirmasiDiTempat
+                    idPemicu="tindakan-menu-massal"
+                    judul={`Hapus ${selectedMenus.length} menu?`}
+                    keterangan="Masih pratinjau. Data menu dan porsi belum berubah."
+                    label="Hapus menu"
+                    onBatal={() => setBulkDialog(null)}
+                    onSetuju={() => notifyMenuAction("Hapus menu")}
+                  />
+                </div>
               ) : (
-                <>
+                <div
+                  aria-label="Pilihan menu"
+                  className="pointer-events-auto flex max-w-full items-center rounded-full bg-[#101010] p-1 shadow-[0_10px_30px_rgba(0,0,0,0.26)]"
+                  role="group"
+                >
                   <AnimatePopover.Root open={selectionCountOpen} onOpenChange={setSelectionCountOpen}>
                     <AnimatePopover.Trigger asChild>
-                      <button
-                        aria-expanded={selectionCountOpen}
-                        className={`flex h-7 cursor-pointer items-center gap-1 rounded-full bg-[#f0f0f0] px-2.5 text-xs leading-4 font-medium text-ink hover:bg-[#e8e8e8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${buttonMotion}`}
-                        type="button"
-                      >
-                        {showSelectedOnly
-                          ? `Menampilkan ${selectedMenus.length} yang dipilih`
-                          : `${selectedMenus.length} dipilih`}
+                      <button aria-expanded={selectionCountOpen} className={`${tombolBilah} tabular-nums`} type="button">
+                        {selectedMenus.length} dipilih
                         <HugeiconsIcon aria-hidden="true" color="currentColor" icon={ChevronDownIcon} size={14} strokeWidth={1.5} />
                       </button>
                     </AnimatePopover.Trigger>
                     <AnimatePopover.Portal>
                       <AnimatePopover.Content
                         align="start"
-                        className={`z-30 min-w-44 p-1.5 ${gayaMelayang}`}
-                        side="bottom"
-                        sideOffset={4}
+                        className={`z-30 min-w-52 p-1.5 ${gayaMelayang}`}
+                        side="top"
+                        sideOffset={8}
                       >
                         <button
-                          className={`flex h-7 max-md:h-10 w-full items-center rounded-xl px-2.5 text-left text-xs leading-4 text-ink hover:bg-[#f2f2f2] focus-visible:outline-2 focus-visible:outline-accent ${popupItemMotion}`}
+                          aria-pressed={showSelectedOnly}
+                          className={pilihanMelayang}
                           onClick={() => {
-                            setSelectedIds([]);
-                            setShowSelectedOnly(false);
+                            setShowSelectedOnly(!showSelectedOnly);
                             setSelectionCountOpen(false);
                           }}
                           type="button"
                         >
-                          Batal pilih semua
+                          {showSelectedOnly ? "Tampilkan semua menu" : "Tampilkan yang dipilih saja"}
                         </button>
                       </AnimatePopover.Content>
                     </AnimatePopover.Portal>
                   </AnimatePopover.Root>
-                  <button
-                    className={`inline-flex h-7 items-center rounded-full bg-[#f0f0f0] px-3 font-medium text-ink hover:bg-[#e8e8e8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${buttonMotion}`}
-                    onClick={() => setBulkDialog("edit")}
-                    type="button"
-                  >
-                    Edit massal
-                  </button>
-                  <button
-                    className={`inline-flex h-7 items-center rounded-full bg-[#f0f0f0] px-3 font-medium text-ink hover:bg-[#e8e8e8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${buttonMotion}`}
-                    onClick={() => notifyMenuAction(bulkStatusAction)}
-                    type="button"
-                  >
+                  <button className={tombolBilah} onClick={ubahStatusTerpilih} type="button">
                     {bulkStatusAction}
+                  </button>
+                  <button className={`${tombolBilah} max-md:hidden`} onClick={() => setBulkDialog("edit")} type="button">
+                    Edit massal
                   </button>
                   <AnimatePopover.Root open={bulkActionsOpen} onOpenChange={setBulkActionsOpen}>
                     <AnimatePopover.Trigger asChild>
                       <button
                         aria-expanded={bulkActionsOpen}
-                        id="tindakan-menu-massal"
                         aria-label="Tindakan lainnya"
-                        className={`grid size-7 cursor-pointer place-items-center rounded-full bg-[#f0f0f0] text-ink hover:bg-[#e8e8e8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${buttonMotion}`}
+                        className={`${tombolBilah} w-8 justify-center px-0! max-md:w-10`}
+                        id="tindakan-menu-massal"
                         title="Tindakan lainnya"
                         type="button"
                       >
-                        <HugeiconsIcon aria-hidden="true" color="currentColor" icon={MoreHorizontalIcon} size={16} strokeWidth={1.5} />
+                        <HugeiconsIcon aria-hidden="true" color="currentColor" icon={MoreHorizontalIcon} size={18} strokeWidth={1.5} />
                       </button>
                     </AnimatePopover.Trigger>
                     <AnimatePopover.Portal>
                       <AnimatePopover.Content
-                        align="start"
+                        align="end"
                         className={`z-30 max-h-[min(420px,calc(100dvh-8rem))] min-w-64 overflow-y-auto p-1.5 ${gayaMelayang}`}
-                        side="bottom"
-                        sideOffset={4}
+                        side="top"
+                        sideOffset={8}
                       >
+                        <button
+                          className={`${pilihanMelayang} md:hidden`}
+                          onClick={() => {
+                            setBulkActionsOpen(false);
+                            setBulkDialog("edit");
+                          }}
+                          type="button"
+                        >
+                          Edit massal
+                        </button>
                         {[
                           ["Arsipkan menu", "Batalkan pencantuman menu", "Hapus menu"],
                           ["Sertakan di saluran penjualan", "Kecualikan dari saluran penjualan", "Sertakan di katalog", "Kecualikan dari katalog"],
@@ -984,7 +1037,7 @@ export function MenuList() {
                           <div className={groupIndex ? "mt-1 border-t border-line pt-1" : ""} key={groupIndex}>
                             {group.map((action) => (
                               <button
-                                className={`flex h-7 max-md:h-10 w-full cursor-pointer items-center gap-2 rounded-xl px-2.5 text-left text-xs leading-4 ${
+                                className={`flex h-7 max-md:h-11 w-full cursor-pointer items-center gap-2 rounded-xl px-2.5 text-left text-xs leading-4 ${
                                   action === "Hapus menu"
                                     ? "text-[#b42318] hover:bg-[#fff2f0]"
                                     : "text-ink hover:bg-[#f2f2f2]"
@@ -1010,264 +1063,20 @@ export function MenuList() {
                       </AnimatePopover.Content>
                     </AnimatePopover.Portal>
                   </AnimatePopover.Root>
-                  <label className="ml-auto flex cursor-pointer select-none items-center gap-2 rounded-full px-2 py-1 text-xs text-ink hover:bg-white active:bg-[#eef0ee]">
-                    <input
-                      checked={showSelectedOnly}
-                      className="peer sr-only"
-                      onChange={(event) => setShowSelectedOnly(event.target.checked)}
-                      role="switch"
-                      type="checkbox"
-                    />
-                    <span
-                      aria-hidden="true"
-                      className="relative h-5 w-9 rounded-full bg-[#d7d7d7] transition-colors after:absolute after:left-0.5 after:top-0.5 after:size-4 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:bg-black peer-checked:after:translate-x-4 peer-focus-visible:ring-2 peer-focus-visible:ring-accent/40 motion-reduce:transition-none motion-reduce:after:transition-none"
-                    />
-                    <span>Tampilkan semua yang dipilih</span>
-                  </label>
-                </>
+                  <button
+                    aria-label="Batalkan pilihan"
+                    className={`${tombolBilah} w-8 justify-center px-0! max-md:w-10`}
+                    onClick={hapusPilihan}
+                    title="Batalkan pilihan"
+                    type="button"
+                  >
+                    <HugeiconsIcon aria-hidden="true" color="currentColor" icon={Cancel01Icon} size={16} strokeWidth={1.5} />
+                  </button>
+                </div>
               )}
             </motion.div>
           ) : null}
         </AnimatePresence>
-        </div>
-
-        {viewAs ? (
-          <ViewAsTable
-            categoryNames={categoryNames}
-            menus={visibleMenus.slice(0, tahap.banyak)}
-            price={(menu) => `${menu.variants.length ? "Mulai " : ""}${formatRupiah(menuStartingPrice(menu))}`}
-            stockAt={(menu) => menuStockAt(menu, viewAs.locationId) ?? 0}
-            view={viewAs}
-          />
-        ) : (
-        <div className="mt-3 overflow-x-auto">
-          <table className="w-full min-w-[1040px] border-separate border-spacing-0 text-left text-[13px]">
-            <caption className="sr-only">Menu katering Sajiola</caption>
-            <thead>
-              <tr className="bg-[#f3f4f3] text-muted">
-                <th className="w-10 rounded-l-lg px-3 py-2.5" scope="col">
-                  <span className={`group relative z-20 grid size-8 shrink-0 grid-cols-1 grid-rows-1 place-items-center rounded-lg transition-colors hover:bg-[#f2f2f2] motion-reduce:transition-none ${bulkDialog === "delete" ? "invisible" : ""}`}>
-                    <input
-                      aria-checked={sebagianTerpilih ? "mixed" : semuaTerpilih}
-                      aria-label="Pilih semua menu yang ditampilkan"
-                      checked={semuaTerpilih}
-                      className="col-start-1 row-start-1 size-4 cursor-pointer place-self-center appearance-none rounded-sm border border-[#777] bg-white checked:border-[#1a1a1a] checked:bg-[#1a1a1a] indeterminate:border-[#1a1a1a] indeterminate:bg-[#1a1a1a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50 forced-colors:appearance-auto"
-                      disabled={displayedMenus.length === 0}
-                      onChange={toggleSelectAll}
-                      ref={selectAllRef}
-                      type="checkbox"
-                    />
-                    <svg
-                      aria-hidden="true"
-                      className="pointer-events-none col-start-1 row-start-1 size-3 self-center justify-self-center stroke-white forced-colors:hidden"
-                      fill="none"
-                      viewBox="0 0 14 14"
-                    >
-                      <path
-                        className="opacity-0 group-has-checked:opacity-100"
-                        d="M3 8L6 11L11 3.5"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                      />
-                      <path
-                        className="opacity-0 group-has-indeterminate:opacity-100"
-                        d="M3 7H11"
-                        strokeLinecap="round"
-                        strokeWidth={2}
-                      />
-                    </svg>
-                  </span>
-                </th>
-                <th className="w-14 px-2 py-2.5" scope="col">
-                  <span className="sr-only">Foto</span>
-                </th>
-                <SortHeader column="name" label="Menu" onSort={urutkan} sort={sort} />
-                {columns.status ? (
-                  <SortHeader column="status" label="Status" onSort={urutkan} sort={sort} />
-                ) : null}
-                {columns.stock ? (
-                  <SortHeader
-                    column="stock"
-                    label="Porsi tersedia"
-                    onSort={urutkan}
-                    sort={sort}
-                  />
-                ) : null}
-                {columns.category ? (
-                  <SortHeader column="category" label="Kategori" onSort={urutkan} sort={sort} />
-                ) : null}
-                {columns.service ? (
-                  <SortHeader column="service" label="Layanan" onSort={urutkan} sort={sort} />
-                ) : null}
-                {columns.portion ? (
-                  <SortHeader
-                    column="portion"
-                    label="Ukuran porsi"
-                    onSort={urutkan}
-                    sort={sort}
-                  />
-                ) : null}
-                {columns.price ? (
-                    <SortHeader column="price" label="Harga" onSort={urutkan} sort={sort} />
-                ) : null}
-              </tr>
-            </thead>
-            <tbody>
-              {!ready ? (
-                <RangkaTabel
-                  centang
-                  gambar
-                  kolom={3 + tableColumns.filter((column) => columns[column.id]).length}
-                  label="Memuat menu"
-                />
-              ) : menus.length === 0 ? null : displayedMenus.length === 0 ? (
-                <tr>
-                  <td
-                    className="h-44 text-center"
-                    colSpan={3 + tableColumns.filter((column) => columns[column.id]).length}
-                  >
-                    {showSelectedOnly ? (
-                      <p className="text-sm text-muted">Belum ada menu yang dipilih.</p>
-                    ) : (
-                      <p className="text-sm text-muted">
-                        Tidak ada menu yang cocok. Ubah pencarian atau filter.
-                      </p>
-                    )}
-                  </td>
-                </tr>
-              ) : (
-                displayedMenus.slice(0, tahap.banyak).map((menu) => {
-                  const portionCount = menuStockAt(menu, locationId);
-                  return (
-                    <tr
-                      className={`cursor-pointer transition-colors motion-reduce:transition-none ${
-                        selectedIds.includes(menu.id)
-                          ? "bg-[#f1f2f1] hover:bg-[#ebedeb]"
-                          : "hover:bg-[#fafbfa]"
-                      }`}
-                      key={menu.id}
-                      onClick={(event) => {
-                        if (
-                          event.target instanceof Element &&
-                          event.target.closest("a, button, input")
-                        ) {
-                          return;
-                        }
-                        router.push(`/dashboard/menu/${menu.id}`);
-                      }}
-                    >
-                      <td className="border-b border-line px-3 py-3">
-                        <span className="group grid size-8 shrink-0 grid-cols-1 grid-rows-1 place-items-center rounded-lg transition-colors hover:bg-[#f2f2f2] motion-reduce:transition-none">
-                          <input
-                            aria-label={`Pilih ${menu.name}`}
-                            checked={selectedIds.includes(menu.id)}
-                            className="col-start-1 row-start-1 size-4 cursor-pointer place-self-center appearance-none rounded-sm border border-[#777] bg-white checked:border-[#1a1a1a] checked:bg-[#1a1a1a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent forced-colors:appearance-auto"
-                            onChange={() => toggleSelection(menu.id)}
-                            type="checkbox"
-                          />
-                          <svg
-                            aria-hidden="true"
-                            className="pointer-events-none col-start-1 row-start-1 size-3 self-center justify-self-center stroke-white forced-colors:hidden"
-                            fill="none"
-                            viewBox="0 0 14 14"
-                          >
-                            <path
-                              className="opacity-0 group-has-checked:opacity-100"
-                              d="M3 8L6 11L11 3.5"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                            />
-                          </svg>
-                        </span>
-                      </td>
-                      <td className="border-b border-line px-2 py-2">
-                        {menu.imageDataUrl ? (
-                          <Image
-                            alt=""
-                            className="size-11 rounded-lg bg-[#f5f6f5] object-cover"
-                            height={44}
-                            src={menu.imageDataUrl}
-                            unoptimized
-                            width={44}
-                          />
-                        ) : (
-                          <span
-                            aria-hidden="true"
-                            className="grid size-11 place-items-center rounded-lg bg-[#f5f6f5] text-muted"
-                          >
-                            <HugeiconsIcon
-                              color="currentColor"
-                              icon={RiceBowl01Icon}
-                              size={20}
-                              strokeWidth={1.5}
-                            />
-                          </span>
-                        )}
-                      </td>
-                      <td className="border-b border-line px-3 py-3">
-                        <Link
-                          className="font-medium text-ink no-underline hover:underline focus-visible:rounded focus-visible:outline-2 focus-visible:outline-accent"
-                          href={`/dashboard/menu/${menu.id}`}
-                        >
-                          {menu.name}
-                        </Link>
-                      </td>
-                      {columns.status ? (
-                        <td className="border-b border-line px-3 py-3">
-                          <span className="inline-flex rounded-md bg-[#f0f1f0] px-2 py-1 text-xs text-ink">
-                            {menu.status}
-                          </span>
-                        </td>
-                      ) : null}
-                      {columns.stock ? (
-                        <td
-                          className="border-b border-line px-3 py-3"
-                          title={location ? `Lokasi ${location.name}` : undefined}
-                        >
-                          <span className={portionCount === 0 ? "text-[#c5280c]" : "text-ink"}>
-                            {portionCount === null ? "Tidak dilacak" : `${portionCount} porsi tersedia`}
-                          </span>
-                        </td>
-                      ) : null}
-                      {columns.category ? (
-                        <td className="border-b border-line px-3 py-3 text-ink">
-                          {categoryNames.get(menu.categoryId) || "Tanpa kategori"}
-                        </td>
-                      ) : null}
-                      {columns.service ? (
-                        <td className="border-b border-line px-3 py-3 text-ink">
-                          {menu.service}
-                        </td>
-                      ) : null}
-                      {columns.portion ? (
-                        <td className="border-b border-line px-3 py-3 text-ink">
-                          {menu.portionLabel}
-                        </td>
-                      ) : null}
-                      {columns.price ? (
-                      <td className="whitespace-nowrap border-b border-line px-3 py-3 text-ink">
-                          {menu.variants.length ? "Mulai " : ""}{formatRupiah(menuStartingPrice(menu))}
-                        </td>
-                      ) : null}
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-        )}
-        <MuatLagi {...tahap} semua={viewAs ? visibleMenus.length : displayedMenus.length} />
-        {ready && !viewAs && menus.length === 0 ? (
-          <DaftarKosong
-            aksi={{ label: "Tambah menu", href: "/dashboard/menu/baru" }}
-            gambar="/assets/sajiola-empty-menu.svg"
-            judul="Belum ada menu"
-            keterangan="Tambahkan menu untuk mulai mengelola katalog."
-          />
-        ) : null}
       </section>
       <ViewAsBar locations={locations} onChange={setViewAs} onClose={closeViewAs} view={viewAs} />
       <PanelSamping

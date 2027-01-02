@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 const destinations = [
-  { id: "menu", href: "/dashboard/menu", label: "Menu dan Porsi" },
+  { id: "menu", href: "/dashboard/menu", label: "Semua menu" },
   { id: "kategori", href: "/dashboard/menu/kategori", label: "Kategori" },
   { id: "koleksi", href: "/dashboard/menu/koleksi", label: "Koleksi" },
   { id: "inventaris", href: "/dashboard/menu/inventaris", label: "Inventaris" },
@@ -15,12 +15,12 @@ export function MenuNavigation({
   return (
     <nav
       aria-label="Bagian Menu dan Porsi"
-      className="mt-5 flex gap-1 border-b border-line md:hidden"
+      className="-mx-5 mt-3 flex gap-5 overflow-x-auto border-b border-line px-5 [scrollbar-width:none] sm:-mx-6 sm:px-6 md:hidden"
     >
       {destinations.map((destination) => (
         <Link
           aria-current={aktif === destination.id ? "page" : undefined}
-          className={`inline-flex h-8 items-center border-b-2 px-2.5 text-xs leading-4 font-medium no-underline ${
+          className={`inline-flex h-11 shrink-0 items-center border-b-2 text-sm font-medium whitespace-nowrap no-underline ${
             aktif === destination.id
               ? "border-black text-ink"
               : "border-transparent text-muted"

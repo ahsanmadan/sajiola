@@ -4,7 +4,7 @@ export function DashboardPageHeading({
   title,
   icon,
 }: {
-  title: string;
+  title: ReactNode;
   icon: ReactNode;
 }) {
   return (
