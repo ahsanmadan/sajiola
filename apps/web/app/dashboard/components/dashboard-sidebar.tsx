@@ -246,6 +246,7 @@ function SubTokoOnline({ current }: { current: string }) {
 export function DashboardSidebar({ current }: { current: string }) {
   const { open, toggleSidebar } = useSidebar();
   const { jumlahBelum } = useNotifikasi();
+  const [kursor, setKursor] = useState(false);
   const agentikAktif = current.startsWith("/dashboard/agentik");
   const tokoAktif = current.startsWith("/dashboard/toko-online");
 
@@ -296,7 +297,14 @@ export function DashboardSidebar({ current }: { current: string }) {
         className="sticky top-0 hidden h-dvh w-60 flex-col group-data-[collapsible=icon]:w-[3.75rem] md:flex overflow-hidden whitespace-nowrap transition-[width] duration-[250ms] ease-[cubic-bezier(0.2,0.8,0,1)] motion-reduce:transition-none"
         role="complementary"
       >
-        <Highlight className="flex size-full flex-col">
+        <Highlight
+          animateOnHover={kursor}
+          className="flex size-full flex-col"
+          // Pengukurannya berat, dan di layar sentuh tidak pernah terlihat.
+          onPointerEnter={(e) => {
+            if (e.pointerType === "mouse") setKursor(true);
+          }}
+        >
           <div
             className={`flex items-center justify-between px-5 pb-4 pt-5 transition-[padding] group-data-[collapsible=icon]:px-3 ${gerakMenu}`}
           >
