@@ -13,6 +13,8 @@ const nextConfig: NextConfig = {
       }
     : {}),
   images: {
+    // AVIF lebih kecil. Browser yang belum mendukungnya tetap menerima WebP.
+    formats: ["image/avif", "image/webp"],
     qualities: [75, 90],
   },
 };

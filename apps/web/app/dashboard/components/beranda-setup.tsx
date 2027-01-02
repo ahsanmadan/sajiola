@@ -732,6 +732,7 @@ export const BerandaSetup = memo(function BerandaSetup({
                       height={600}
                       key={ilustrasi.src}
                       loading={urutan < KOLOM ? "eager" : "lazy"}
+                      sizes="136px"
                       src={ilustrasi.src}
                       width={600}
                     />
