@@ -42,6 +42,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { MuatLagi, useBertahap } from "../components/bertahap";
 import { DashboardSelect } from "../components/dashboard-select";
 import { ViewAsBar, ViewAsTable, type ViewAs } from "./menu-view-as";
 import { DaftarKosong } from "../components/daftar-kosong";
@@ -302,6 +303,10 @@ export function MenuList() {
     ? "Atur sebagai draf"
     : "Atur sebagai aktif";
   const displayedMenus = showSelectedOnly ? selectedMenus : visibleMenus;
+  // Hanya jumlah baris yang digambar. Pilih semua dan aksi massal tetap memakai semuanya.
+  const tahap = useBertahap(
+    [normalizedQuery, status, service, categoryId, showSelectedOnly, sort.key, sort.direction].join("|"),
+  );
   const semuaTerpilih =
     displayedMenus.length > 0 &&
     displayedMenus.every((menu) => selectedIds.includes(menu.id));
@@ -1029,7 +1034,7 @@ export function MenuList() {
         {viewAs ? (
           <ViewAsTable
             categoryNames={categoryNames}
-            menus={visibleMenus}
+            menus={visibleMenus.slice(0, tahap.banyak)}
             price={(menu) => `${menu.variants.length ? "Mulai " : ""}${formatRupiah(menuStartingPrice(menu))}`}
             stockAt={(menu) => menuStockAt(menu, viewAs.locationId) ?? 0}
             view={viewAs}
@@ -1132,7 +1137,7 @@ export function MenuList() {
                   </td>
                 </tr>
               ) : (
-                displayedMenus.map((menu) => {
+                displayedMenus.slice(0, tahap.banyak).map((menu) => {
                   const portionCount = menuStockAt(menu, locationId);
                   return (
                     <tr
@@ -1254,6 +1259,7 @@ export function MenuList() {
           </table>
         </div>
         )}
+        <MuatLagi {...tahap} semua={viewAs ? visibleMenus.length : displayedMenus.length} />
         {ready && !viewAs && menus.length === 0 ? (
           <DaftarKosong
             aksi={{ label: "Tambah menu", href: "/dashboard/menu/baru" }}

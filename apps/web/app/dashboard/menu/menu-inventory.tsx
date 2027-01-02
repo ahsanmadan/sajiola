@@ -14,6 +14,7 @@ import { ID_USAHA } from "../../_usaha/pengaturan-usaha";
 import { kebutuhanPorsi } from "../../_usaha/analitik";
 import { muatPesanan } from "../../_usaha/pesanan";
 import { PengaturJumlah } from "../components/bagian-formulir";
+import { MuatLagi, useBertahap } from "../components/bertahap";
 import { DaftarKosong } from "../components/daftar-kosong";
 import { DashboardPageHeading } from "../components/dashboard-page-heading";
 import { DashboardSelect } from "../components/dashboard-select";
@@ -203,6 +204,7 @@ export function MenuInventory() {
   const tanggalPilihan = kebutuhan[hari]?.tanggal;
 
   const search = query.trim().toLocaleLowerCase("id-ID");
+  const tahap = useBertahap(`${saringan}|${search}`);
   // Yang paling banyak dipesan minggu ini di atas. Urutannya tetap saat hari diganti.
   const shown = data
     .filter(
@@ -362,7 +364,7 @@ export function MenuInventory() {
 
           <form className="mt-2" id="inventory-form" noValidate onSubmit={save}>
             <ul aria-label={`Porsi menu di ${location.name}`}>
-              {shown.map(({ row, id, key, before, quantity, lain, perlu, dilacak, siap: tersedia }) => {
+              {shown.slice(0, tahap.banyak).map(({ row, id, key, before, quantity, lain, perlu, dilacak, siap: tersedia }) => {
                 const { menu, variant } = row;
                 const name = rowName(row);
                 return (
@@ -426,6 +428,7 @@ export function MenuInventory() {
                 );
               })}
             </ul>
+            <MuatLagi {...tahap} semua={shown.length} />
             {shown.length === 0 ? (
               <p className="px-4 py-10 text-center text-sm text-muted" role="status">
                 {search

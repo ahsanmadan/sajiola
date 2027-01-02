@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import type { PerluDicek } from "../../_usaha/langganan";
+import { MuatLagi, useBertahap } from "../components/bertahap";
 import { IsianDiTempat } from "../components/isian-di-tempat";
 import {
   alamatHarian,
@@ -23,6 +24,7 @@ export function DaftarDicek({
   onBerubah: () => void;
 }) {
   const [tambah, setTambah] = useState<string | null>(null);
+  const tahap = useBertahap("dicek");
 
   function tutup() {
     setTambah(null);
@@ -47,7 +49,7 @@ export function DaftarDicek({
   return (
     <>
       <ul>
-        {daftar.map((p) => {
+        {daftar.slice(0, tahap.banyak).map((p) => {
           if (p.jenis === "belum ditandai") {
             const hari = formatHariTanggal(p.tanggal);
             return (
@@ -120,6 +122,7 @@ export function DaftarDicek({
           );
         })}
       </ul>
+      <MuatLagi {...tahap} semua={daftar.length} />
     </>
   );
 }

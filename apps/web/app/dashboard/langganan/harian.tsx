@@ -28,9 +28,11 @@ import {
   type KirimanHari,
   type RingkasanHari,
 } from "../../_usaha/langganan";
+import { potongKelompok } from "../../_usaha/notifikasi";
 import { ID_USAHA } from "../../_usaha/pengaturan-usaha";
 import { gayaTombolLain } from "../components/bagian-formulir";
 import { DashboardSelect } from "../components/dashboard-select";
+import { MuatLagi, useBertahap } from "../components/bertahap";
 import { IsianDiTempat } from "../components/isian-di-tempat";
 import { PilihJam } from "../components/pilih-jam";
 import { Segmen } from "../components/segmen";
@@ -65,7 +67,7 @@ const kelompokJam = (kiriman: KirimanHari[]) => {
     if (jam) jam.push(k);
     else kelompok.set(k.jadwal.jam, [k]);
   }
-  return [...kelompok];
+  return [...kelompok].map(([jam, isi]) => ({ jam, kiriman: isi, isi }));
 };
 
 export function Harian({
@@ -87,6 +89,7 @@ export function Harian({
   const diam = useReducedMotion();
   /** "batas", atau id langganan yang sedang ditandai gagal. */
   const [terbuka, setTerbuka] = useState<string | null>(null);
+  const tahap = useBertahap(tanggal);
   const arah = useRef(0);
   const hariIni = tanggalIso(kini);
   const ringkas = ringkasHari(data, tanggal, kini);
@@ -291,7 +294,7 @@ export function Harian({
                   </p>
                 )}
               </div>
-              {kelompokJam(ringkas.kiriman).map(([jam, kiriman]) => {
+              {potongKelompok(kelompokJam(ringkas.kiriman), tahap.banyak).map(({ jam, kiriman, isi }) => {
                 const sisa = kiriman.filter((k) => !k.jadwal.catatan);
                 return (
                   <div className="mt-2" key={jam}>
@@ -324,7 +327,7 @@ export function Harian({
                       ) : null}
                     </div>
                     <ul>
-                      {kiriman.map((k) => (
+                      {isi.map((k) => (
                         <BarisKirim
                           bisaDitandai={bisaDitandai}
                           key={k.langganan.id}
@@ -366,6 +369,7 @@ export function Harian({
                   </div>
                 );
               })}
+              <MuatLagi {...tahap} semua={ringkas.kiriman.length} />
             </section>
           </div>
         )}
@@ -748,7 +752,7 @@ function LembarCetak({
           </li>
         ))}
       </ul>
-      {kelompokJam(ringkas.kiriman).map(([jam, kiriman]) => (
+      {kelompokJam(ringkas.kiriman).map(({ jam, kiriman }) => (
         <section key={jam}>
           <h2 className="mt-4 text-sm font-semibold">Kirim pukul {formatJam(jam)}</h2>
           <ul>

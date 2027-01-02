@@ -13,6 +13,7 @@ import {
   totalJatah,
   type DataLangganan,
 } from "../../_usaha/langganan";
+import { MuatLagi, useBertahap } from "../components/bertahap";
 import { Segmen } from "../components/segmen";
 import {
   alamatRincian,
@@ -46,7 +47,9 @@ export function SemuaLangganan({
   const sampai = geserTanggal(hariIni, 60);
   const kata = cari.trim().toLowerCase();
 
-  const daftar = data.langganan
+  const tahap = useBertahap(`${saring}|${kata}`);
+
+  const cocok = data.langganan
     .map((l) => ({ l, status: statusLangganan(l) }))
     .filter(
       ({ l, status }) =>
@@ -55,15 +58,15 @@ export function SemuaLangganan({
           [l.pelanggan.nama, l.paket.nama, `#${l.nomor}`].some((teks) =>
             teks.toLowerCase().includes(kata),
           )),
-    )
-    .map(({ l, status }) => ({
-      l,
-      status,
-      berikut: jadwalLangganan(l, data.batas, sampai, kini).find(
-        (j) =>
-          j.tanggal >= hariIni && j.keadaan === "kirim" && j.catatan === null,
-      ),
-    }));
+    );
+  const daftar = cocok.slice(0, tahap.banyak).map(({ l, status }) => ({
+    l,
+    status,
+    berikut: jadwalLangganan(l, data.batas, sampai, kini).find(
+      (j) =>
+        j.tanggal >= hariIni && j.keadaan === "kirim" && j.catatan === null,
+    ),
+  }));
 
   return (
     <>
@@ -121,86 +124,89 @@ export function SemuaLangganan({
           Tidak ada langganan yang cocok. Ubah pencarian atau saringan.
         </p>
       ) : (
-        <table className="mt-3 w-full border-separate border-spacing-0 text-left text-[13px]">
-          <caption className="sr-only">Daftar semua langganan</caption>
-          <thead>
-            <tr className="bg-[#f3f4f3] text-muted">
-              <th className="px-4 py-2.5 font-medium" scope="col">
-                Pelanggan
-              </th>
-              <th className="px-4 py-2.5 font-medium max-md:hidden" scope="col">
-                Paket
-              </th>
-              <th className="px-4 py-2.5 font-medium max-md:hidden" scope="col">
-                Status
-              </th>
-              <th className="px-4 py-2.5 font-medium max-md:hidden" scope="col">
-                Hari kirim
-              </th>
-              <th className="px-4 py-2.5 font-medium" scope="col">
-                Sisa jatah
-              </th>
-              <th className="px-4 py-2.5 font-medium max-md:hidden" scope="col">
-                Kiriman berikutnya
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {daftar.map(({ l, status, berikut }) => {
-              const pola = l.pola.at(-1);
-              const hari = pola ? formatHariKirim(pola.hari) : "Belum diatur";
-              const kiriman = berikut ? formatSingkat(berikut.tanggal) : "Tidak ada";
-              return (
-                <tr
-                  className="align-top text-ink transition-colors hover:bg-[#fafbfa] motion-reduce:transition-none [&>td]:border-b [&>td]:border-line [&>td]:px-4 [&>td]:py-3"
-                  key={l.id}
-                >
-                  <td className="wrap-anywhere">
-                    <Link
-                      className="font-medium text-ink no-underline hover:underline focus-visible:rounded focus-visible:outline-2 focus-visible:outline-accent"
-                      href={alamatRincian(l.id)}
-                    >
-                      {l.pelanggan.nama}
-                    </Link>
-                    <span className="block text-muted">#{l.nomor}</span>
-                    <div className="mt-1.5 grid gap-1 text-muted md:hidden">
-                      <p>{l.paket.nama}</p>
-                      <p>
-                        <LabelStatus status={status} />
-                      </p>
-                      <p>
-                        Hari kirim: {hari}
-                        {pola ? `, ${pola.porsi} porsi per kirim` : ""}
-                      </p>
-                      <p>Kiriman berikutnya: {kiriman}</p>
-                    </div>
-                  </td>
-                  <td className="wrap-anywhere max-md:hidden">{l.paket.nama}</td>
-                  <td className="max-md:hidden">
-                    <LabelStatus status={status} />
-                  </td>
-                  <td className="wrap-anywhere max-md:hidden">
-                    {hari}
-                    {pola ? (
-                      <span className="block text-muted">
-                        {pola.porsi} porsi per kirim
+        <>
+          <table className="mt-3 w-full border-separate border-spacing-0 text-left text-[13px]">
+            <caption className="sr-only">Daftar semua langganan</caption>
+            <thead>
+              <tr className="bg-[#f3f4f3] text-muted">
+                <th className="px-4 py-2.5 font-medium" scope="col">
+                  Pelanggan
+                </th>
+                <th className="px-4 py-2.5 font-medium max-md:hidden" scope="col">
+                  Paket
+                </th>
+                <th className="px-4 py-2.5 font-medium max-md:hidden" scope="col">
+                  Status
+                </th>
+                <th className="px-4 py-2.5 font-medium max-md:hidden" scope="col">
+                  Hari kirim
+                </th>
+                <th className="px-4 py-2.5 font-medium" scope="col">
+                  Sisa jatah
+                </th>
+                <th className="px-4 py-2.5 font-medium max-md:hidden" scope="col">
+                  Kiriman berikutnya
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {daftar.map(({ l, status, berikut }) => {
+                const pola = l.pola.at(-1);
+                const hari = pola ? formatHariKirim(pola.hari) : "Belum diatur";
+                const kiriman = berikut ? formatSingkat(berikut.tanggal) : "Tidak ada";
+                return (
+                  <tr
+                    className="align-top text-ink transition-colors hover:bg-[#fafbfa] motion-reduce:transition-none [&>td]:border-b [&>td]:border-line [&>td]:px-4 [&>td]:py-3"
+                    key={l.id}
+                  >
+                    <td className="wrap-anywhere">
+                      <Link
+                        className="font-medium text-ink no-underline hover:underline focus-visible:rounded focus-visible:outline-2 focus-visible:outline-accent"
+                        href={alamatRincian(l.id)}
+                      >
+                        {l.pelanggan.nama}
+                      </Link>
+                      <span className="block text-muted">#{l.nomor}</span>
+                      <div className="mt-1.5 grid gap-1 text-muted md:hidden">
+                        <p>{l.paket.nama}</p>
+                        <p>
+                          <LabelStatus status={status} />
+                        </p>
+                        <p>
+                          Hari kirim: {hari}
+                          {pola ? `, ${pola.porsi} porsi per kirim` : ""}
+                        </p>
+                        <p>Kiriman berikutnya: {kiriman}</p>
+                      </div>
+                    </td>
+                    <td className="wrap-anywhere max-md:hidden">{l.paket.nama}</td>
+                    <td className="max-md:hidden">
+                      <LabelStatus status={status} />
+                    </td>
+                    <td className="wrap-anywhere max-md:hidden">
+                      {hari}
+                      {pola ? (
+                        <span className="block text-muted">
+                          {pola.porsi} porsi per kirim
+                        </span>
+                      ) : null}
+                    </td>
+                    <td>
+                      <span className="block">
+                        {sisaJatah(l)} dari {totalJatah(l)} porsi
                       </span>
-                    ) : null}
-                  </td>
-                  <td>
-                    <span className="block">
-                      {sisaJatah(l)} dari {totalJatah(l)} porsi
-                    </span>
-                    <div className="mt-1.5">
-                      <BatangJatah langganan={l} />
-                    </div>
-                  </td>
-                  <td className="whitespace-nowrap max-md:hidden">{kiriman}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+                      <div className="mt-1.5">
+                        <BatangJatah langganan={l} />
+                      </div>
+                    </td>
+                    <td className="whitespace-nowrap max-md:hidden">{kiriman}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          <MuatLagi {...tahap} semua={cocok.length} />
+        </>
       )}
     </>
   );

@@ -1,9 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { startTransition, useCallback, useEffect, useRef, useState } from "react";
 import { tombolPutih } from "../langganan/bagian";
 
-const LANGKAH = 50;
+/** Di layar HP separuhnya sudah melewati ujung layar, dan prosesornya lebih lambat. */
+const langkahAwal = () =>
+  typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches ? 25 : 50;
+/** Sedikit saja tiap kali, supaya menggambarnya muat di antara dua bingkai guliran. */
+const LANGKAH_LANJUT = 15;
 
 /**
  * Jumlah baris per langkah riwayat browser, supaya tombol kembali mendarat di
@@ -24,15 +28,16 @@ const kunciIngatan = (kunci: string) => {
  * berubah, misalnya karena pencarian atau saringannya diganti.
  */
 export function useBertahap(kunci: string) {
+  const [langkah] = useState(langkahAwal);
   const [keadaan, setKeadaan] = useState(() => ({
     kunci,
-    banyak: ingatan.get(kunciIngatan(kunci) ?? "") ?? LANGKAH,
+    banyak: ingatan.get(kunciIngatan(kunci) ?? "") ?? langkah,
   }));
-  const banyak = keadaan.kunci === kunci ? keadaan.banyak : LANGKAH;
+  const banyak = keadaan.kunci === kunci ? keadaan.banyak : langkah;
   const tambah = useCallback(() => {
     const ingat = kunciIngatan(kunci);
-    if (ingat) ingatan.set(ingat, banyak + LANGKAH);
-    setKeadaan({ kunci, banyak: banyak + LANGKAH });
+    if (ingat) ingatan.set(ingat, banyak + LANGKAH_LANJUT);
+    startTransition(() => setKeadaan({ kunci, banyak: banyak + LANGKAH_LANJUT }));
   }, [banyak, kunci]);
   return { banyak, tambah };
 }
