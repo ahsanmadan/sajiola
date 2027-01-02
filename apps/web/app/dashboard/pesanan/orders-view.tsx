@@ -30,6 +30,7 @@ import {
 import { PesananNavigation } from "./pesanan-navigation";
 import { RangkaTabel } from "../components/rangka";
 import { GarisTab } from "../components/segmen";
+import { MuatLagi, useBertahap } from "../components/bertahap";
 
 const tampilanPesanan = ["Semua", ...kelompokPesanan] as const;
 
@@ -74,6 +75,7 @@ export function OrdersView() {
       ),
   );
   const dipilih = pesanan?.find((p) => p.id === terbuka);
+  const bertahap = useBertahap(`${tampilan}:${kunci}`);
 
   return (
     <div className="px-5 py-4 sm:px-6 sm:pb-5">
@@ -179,7 +181,7 @@ export function OrdersView() {
               </tr>
             </thead>
             <tbody>
-              {tampil.map((p) => (
+              {tampil.slice(0, bertahap.banyak).map((p) => (
                 <tr
                   className="cursor-pointer text-ink transition-colors hover:bg-[#fafbfa] motion-reduce:transition-none [&>td]:border-b [&>td]:border-line [&>td]:px-4 [&>td]:py-3"
                   key={p.id}
@@ -225,6 +227,7 @@ export function OrdersView() {
             </tbody>
           </table>
         </div>
+        <MuatLagi {...bertahap} semua={tampil.length} />
         {pesanan !== null && tampil.length === 0 ? (
           <div aria-live="polite">
             {pesanan.length === 0 ? (

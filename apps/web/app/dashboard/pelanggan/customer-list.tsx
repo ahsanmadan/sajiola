@@ -19,6 +19,7 @@ import { DashboardPageHeading } from "../components/dashboard-page-heading";
 import { DashboardSelect } from "../components/dashboard-select";
 import { useCustomerCatalog, type CustomerRecord } from "./customer-catalog";
 import { RangkaTabel } from "../components/rangka";
+import { MuatLagi, useBertahap } from "../components/bertahap";
 
 const columnLabels = [
   ["email", "Email"],
@@ -67,6 +68,7 @@ export function CustomerList() {
       .toLocaleLowerCase("id-ID")
       .includes(normalizedSearch),
   );
+  const bertahap = useBertahap(`${source}:${normalizedSearch}`);
 
   return (
     <div className="px-5 py-4 sm:px-6 sm:pb-5">
@@ -204,7 +206,7 @@ export function CustomerList() {
                   </td>
                 </tr>
               ) : (
-                displayedCustomers.map((customer) => (
+                displayedCustomers.slice(0, bertahap.banyak).map((customer) => (
                   <tr className="transition-colors hover:bg-[#fafbfa] motion-reduce:transition-none" key={customer.id}>
                     <td className="border-b border-line px-3 py-3">
                       <Link
@@ -245,6 +247,7 @@ export function CustomerList() {
             </tbody>
           </table>
         </div>
+        <MuatLagi {...bertahap} semua={displayedCustomers.length} />
         {ready && customers.length === 0 ? (
           <DaftarKosong
             aksi={{ label: "Tambah pelanggan", href: "/dashboard/pelanggan/baru" }}

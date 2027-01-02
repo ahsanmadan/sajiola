@@ -20,6 +20,7 @@ import {
   belumDibaca,
   kelompokkan,
   kelompokWaktu,
+  potongKelompok,
   type JenisNotifikasi,
   type Notifikasi,
 } from "../../_usaha/notifikasi";
@@ -29,6 +30,7 @@ import { tombolKepalaPutih } from "../langganan/bagian";
 import { tandaiDibaca, useNotifikasi } from "./use-notifikasi";
 import { RangkaDaftar } from "../components/rangka";
 import { GarisTab } from "../components/segmen";
+import { MuatLagi, useBertahap } from "../components/bertahap";
 
 const rupa: Record<
   JenisNotifikasi,
@@ -169,7 +171,11 @@ export function NotifikasiView() {
       pilihan === "Semua" ||
       (pilihan === "Belum dibaca" ? belumDibaca(n, isi!.dibaca) : n.aksi !== null),
   );
-  const kelompok = isi ? kelompokkan(tampil, isi.kini) : [];
+  const bertahap = useBertahap(pilihan);
+  // Dipotong setelah dikelompokkan, supaya jumlah di baris gabungan tetap utuh.
+  const semuaKelompok = isi ? kelompokkan(tampil, isi.kini) : [];
+  const semuaBaris = semuaKelompok.reduce((n, k) => n + k.isi.length, 0);
+  const kelompok = potongKelompok(semuaKelompok, bertahap.banyak);
 
   function tandaiSemua() {
     const id = daftar
@@ -278,6 +284,7 @@ export function NotifikasiView() {
           </section>
         ))
       )}
+      <MuatLagi {...bertahap} semua={semuaBaris} />
     </div>
   );
 }

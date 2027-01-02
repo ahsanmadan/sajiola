@@ -10,7 +10,7 @@ registerHooks({
 });
 const { hitungAnalitik, jumlahHari, kebutuhanPorsi, periksaRentang, perubahan, porsiMendatang, rentangDari, rentangSebelum } =
   await import("./analitik.ts");
-const { belumDibaca, kelompokkan, muatDibaca, simpanDibaca, susunNotifikasi } =
+const { belumDibaca, kelompokkan, muatDibaca, potongKelompok, simpanDibaca, susunNotifikasi } =
   await import("./notifikasi.ts");
 const { dataContoh } = await import("./contoh.ts");
 
@@ -127,6 +127,13 @@ test("notifikasi sejenis digabung mulai tiga", () => {
   assert.equal(isi(2).length, 2);
   assert.equal(isi(3).length, 1);
   assert.equal(isi(3)[0].id.length, 3);
+});
+
+test("potong kelompok: batasnya dihitung lintas kelompok", () => {
+  const k = [{ waktu: "Hari ini", isi: [1, 2] }, { waktu: "Kemarin", isi: [3, 4, 5] }];
+  assert.deepEqual(potongKelompok(k, 3), [k[0], { waktu: "Kemarin", isi: [3] }]);
+  assert.deepEqual(potongKelompok(k, 2), [k[0]]);
+  assert.deepEqual(potongKelompok(k, 50), k);
 });
 
 test("tanda dibaca tersimpan, id lama dibuang, simpanan rusak aman", () => {

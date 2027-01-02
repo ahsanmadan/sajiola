@@ -221,6 +221,19 @@ export function kelompokkan(
   });
 }
 
+/** Kelompok yang memuat `banyak` baris pertama. */
+export function potongKelompok<K extends { isi: unknown[] }>(
+  kelompok: K[],
+  banyak: number,
+): K[] {
+  let sisa = banyak;
+  return kelompok.flatMap((k) => {
+    const isi = k.isi.slice(0, sisa);
+    sisa -= isi.length;
+    return isi.length > 0 ? [{ ...k, isi }] : [];
+  });
+}
+
 export const belumDibaca = (n: Notifikasi, dibaca: ReadonlySet<string>) =>
   !n.selesai && n.id.some((id) => !dibaca.has(id));
 
